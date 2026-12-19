@@ -44,6 +44,7 @@ def test_full_measurement_flow_with_timer(app, tmp_path):
     res = app.report_res
     assert res["errors"] == [] and os.path.exists(res["html"]) and os.path.exists(res["xlsx"])
     assert "Gia nhiệt" in open(res["html"], encoding="utf-8").read()
+    assert "Lỗi giao diện" not in app.v_info.get()
 
 
 def test_start_refused_when_not_connected(app, monkeypatch):
@@ -89,3 +90,12 @@ def test_no_sleep_if_user_was_active(app, monkeypatch):
     app.begin_sleep_wait()
     app._sleep_poll()
     assert app.sleep_state["countdown"] is None and calls == []
+
+
+def test_report_button_toggles(app):
+    app.show_report_btn(True)
+    app.update()
+    assert app.btn_report.winfo_ismapped()
+    app.show_report_btn(False)
+    app.update()
+    assert not app.btn_report.winfo_ismapped()

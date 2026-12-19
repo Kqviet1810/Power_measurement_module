@@ -293,7 +293,6 @@ class App(ctk.CTk):
         bt.pack(side="bottom", fill="x", padx=18, pady=(0, 14))
         self.btn_report = ctk.CTkButton(bt, text="Mở báo cáo", height=34, font=F(12, "bold"), corner_radius=8,
                                         fg_color=ACCENT, command=self.open_report)
-        self._btn_report_opts = {"fill": "x", "pady": (0, 6), "before": None}
         ghost = dict(height=34, font=F(12), corner_radius=8, fg_color="#e2e8f0", text_color=TXT, hover_color="#cbd5e1")
         ctk.CTkButton(bt, text="Mở thư mục log", command=self.open_logs, **ghost).pack(fill="x", pady=(0, 6))
         ctk.CTkButton(bt, text="Tạo báo cáo từ CSV…", command=self.report_from_csv, **ghost).pack(fill="x")
@@ -311,10 +310,14 @@ class App(ctk.CTk):
         return _Mode(self.v_mode_txt)
 
     def show_report_btn(self, show: bool) -> None:
-        if show:
-            self.btn_report.pack(in_=self._report_holder, fill="x", pady=(0, 6), before=self._report_holder.winfo_children()[0])
-        else:
+        if not show:
             self.btn_report.pack_forget()
+            return
+        others = [w for w in self._report_holder.pack_slaves() if w is not self.btn_report]
+        opts = {"fill": "x", "pady": (0, 6)}
+        if others:
+            opts["before"] = others[0]
+        self.btn_report.pack(**opts)
 
     # ------------------------------------------------------------ kết nối
     def refresh_ports(self) -> None:
