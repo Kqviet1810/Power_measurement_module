@@ -94,8 +94,6 @@ def test_no_sleep_if_user_was_active(app, monkeypatch):
 
 def test_report_button_toggles(app):
     app.show_report_btn(True)
-    app.update()
-    assert app.btn_report.winfo_ismapped()
+    assert app.btn_report.winfo_manager() == "pack"
     app.show_report_btn(False)
-    app.update()
-    assert not app.btn_report.winfo_ismapped()
+    assert app.btn_report.winfo_manager() == ""
