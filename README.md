@@ -12,6 +12,13 @@ Một file `DoCongSuatLo.exe`, không cần cài đặt, không cần Python.
 
 Lần đầu mở Windows có thể báo "Windows protected your PC" (file chưa ký số): bấm **More info → Run anyway**.
 
+### Nếu Windows 11 chặn exe (Smart App Control)
+
+File exe chưa ký số nên Smart App Control có thể chặn hẳn, không có nút "Run anyway". Có 2 cách:
+
+1. **Chạy từ mã nguồn, không cần exe:** cài Python 3.12 (python.org, tick "Add python.exe to PATH"), giải nén mã nguồn rồi bấm đúp `chay_phan_mem.bat`. Lần đầu cần internet để cài thư viện.
+2. Tắt Smart App Control: Cài đặt → Quyền riêng tư & bảo mật → Bảo mật Windows → Kiểm soát ứng dụng và trình duyệt → Cài đặt Smart App Control → Tắt. Lưu ý: tắt rồi không bật lại được nếu không cài lại Windows.
+
 ## Nối phần cứng
 
 - Đồng hồ DTSU666: cổng RS485 A/B nối với USB-RS485 (A↔A/D+, B↔B/D−). Mặc định đồng hồ 9600, N-8-1, địa chỉ 1.
