@@ -9,7 +9,9 @@ import threading
 import time
 import tkinter as tk
 from datetime import datetime
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox
+
+import customtkinter as ctk
 from typing import Optional
 
 from . import __version__, power
@@ -20,9 +22,11 @@ from .settings import Settings, base_dir, save
 from .worker import MeterWorker, list_ports
 
 FAMILY = "Segoe UI" if sys.platform.startswith("win") else "DejaVu Sans"
-FONT = (FAMILY, 10)
-BIG = (FAMILY, 20, "bold")
-MID = (FAMILY, 14, "bold")
+# màu sắc (giao diện sáng, phẳng)
+BG, CARD, LINE = "#f1f5f9", "#ffffff", "#e2e8f0"
+TXT, MUTED = "#0f172a", "#64748b"
+ACCENT, GREEN, RED, AMBER = "#2563eb", "#16a34a", "#dc2626", "#d97706"
+INFO_BG, OK_BG, WARN_BG, ERR_BG = "#e0ecff", "#dcfce7", "#fef3c7", "#fee2e2"
 PHASES = ["Gia nhiệt", "Giữ nhiệt", "Làm nguội", "Hút chân không", "Nạp khí", "Mở cửa lò", "Dừng tải"]
 CHART_WINDOWS = {"10 phút": 600, "1 giờ": 3600, "8 giờ": 28800, "24 giờ": 86400}
 AFTER = {"Cho máy ngủ nếu không ai thao tác": "sleep_idle", "Không làm gì (Windows tự quyết)": "none"}
@@ -44,16 +48,32 @@ def open_path(path: str) -> None:
         messagebox.showerror("Không mở được", str(e))
 
 
-class App(tk.Tk):
+class _Mode:
+    """Chuyển chữ trên nút chọn thành mã chế độ biểu đồ."""
+
+    def __init__(self, var: tk.StringVar):
+        self.var = var
+
+    def get(self) -> str:
+        return "i" if self.var.get().startswith("Dòng") else "kw"
+
+
+def F(size: int = 12, weight: str = "normal") -> ctk.CTkFont:
+    return ctk.CTkFont(family=FAMILY, size=size, weight=weight)
+
+
+class App(ctk.CTk):
     def __init__(self, base: Optional[str] = None, settings: Optional[Settings] = None, smoke: bool = False):
-        super().__init__()
+        ctk.set_appearance_mode("light")
+        ctk.set_default_color_theme("blue")
+        super().__init__(fg_color=BG)
         self.base = base or base_dir()
         self.s = settings or Settings()
         self.smoke = smoke
         self.smoke_ok: Optional[bool] = None
         self.title(f"Đo công suất lò VTB-669  v{__version__}")
-        self.geometry(f"1060x{min(800, max(640, self.winfo_screenheight() - 90))}")
-        self.minsize(940, 620)
+        self.geometry(f"1240x{min(780, max(660, self.winfo_screenheight() - 90))}")
+        self.minsize(1100, 640)
         self.keep = power.KeepAwake()
         self.worker: Optional[MeterWorker] = None
         self.rec: Optional[SessionRecorder] = None
@@ -62,7 +82,7 @@ class App(tk.Tk):
         self.sleep_state: Optional[dict] = None
         self.finishing = False
         self.tick_n = 0
-        self._style()
+        self._ports: list = []
         self._build()
         self.refresh_ports()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -71,192 +91,260 @@ class App(tk.Tk):
             self.after(300, self._smoke_start)
 
     # ------------------------------------------------------------ giao diện
-    def _style(self) -> None:
-        st = ttk.Style(self)
-        if "vista" in st.theme_names() and sys.platform.startswith("win"):
-            st.theme_use("vista")
-        else:
-            st.theme_use("clam")
-        st.configure(".", font=FONT)
-        st.configure("Start.TButton", font=(FAMILY, 11, "bold"), padding=(14, 6))
-        st.configure("Small.TLabel", font=(FAMILY, 9), foreground="#666")
+    def _card(self, parent, **kw) -> ctk.CTkFrame:
+        return ctk.CTkFrame(parent, fg_color=CARD, corner_radius=14, border_width=1, border_color=LINE, **kw)
 
-    def _tile(self, parent, title: str, unit: str, var: tk.StringVar, big: bool = True) -> tk.Frame:
-        f = tk.Frame(parent, bg="#ffffff", highlightthickness=1, highlightbackground="#d4d4d4", padx=10, pady=5)
-        tk.Label(f, text=title, bg="#ffffff", fg="#666666", font=(FAMILY, 9)).pack(anchor="w")
-        row = tk.Frame(f, bg="#ffffff")
-        row.pack(anchor="w")
-        tk.Label(row, textvariable=var, bg="#ffffff", fg="#1a1a1a", font=BIG if big else MID).pack(side="left")
-        tk.Label(row, text=" " + unit, bg="#ffffff", fg="#666666", font=FONT).pack(side="left", pady=(6, 0))
+    def _tile(self, parent, title: str, unit: str, var: tk.StringVar, big: bool = True, accent: bool = False) -> ctk.CTkFrame:
+        f = self._card(parent)
+        ctk.CTkLabel(f, text=title, font=F(11), text_color=MUTED, anchor="w").pack(anchor="w", padx=14, pady=(9, 0))
+        row = ctk.CTkFrame(f, fg_color="transparent")
+        row.pack(anchor="w", padx=14, pady=(0, 9))
+        ctk.CTkLabel(row, textvariable=var, font=F(26 if big else 17, "bold"),
+                     text_color=ACCENT if accent else TXT).pack(side="left")
+        if unit:
+            ctk.CTkLabel(row, text=" " + unit, font=F(12), text_color=MUTED).pack(side="left", pady=(6, 0))
         return f
 
-    def _build(self) -> None:
-        pad = {"padx": 12}
-        # --- kết nối
-        c = ttk.LabelFrame(self, text="Kết nối đồng hồ DTSU666", padding=8)
-        c.pack(fill="x", pady=(10, 4), **pad)
-        ttk.Label(c, text="Cổng").grid(row=0, column=0, padx=(0, 4))
-        self.v_port = tk.StringVar(value=self.s.port)
-        self.cb_port = ttk.Combobox(c, textvariable=self.v_port, width=24, state="readonly")
-        self.cb_port.grid(row=0, column=1)
-        ttk.Button(c, text="Làm mới", command=self.refresh_ports).grid(row=0, column=2, padx=6)
-        ttk.Label(c, text="Baud").grid(row=0, column=3, padx=(10, 4))
-        self.v_baud = tk.StringVar(value=str(self.s.baud))
-        ttk.Combobox(c, textvariable=self.v_baud, width=7, state="readonly",
-                     values=["1200", "2400", "4800", "9600", "19200"]).grid(row=0, column=4)
-        ttk.Label(c, text="Địa chỉ").grid(row=0, column=5, padx=(10, 4))
-        self.v_addr = tk.IntVar(value=self.s.address)
-        ttk.Spinbox(c, from_=1, to=247, width=5, textvariable=self.v_addr).grid(row=0, column=6)
-        ttk.Label(c, text="Parity").grid(row=0, column=7, padx=(10, 4))
-        self.v_parity = tk.StringVar(value=next(k for k, v in PARITY.items() if v == self.s.parity))
-        ttk.Combobox(c, textvariable=self.v_parity, width=6, state="readonly",
-                     values=list(PARITY)).grid(row=0, column=8)
-        self.v_demo = tk.BooleanVar(value=self.s.demo)
-        ttk.Checkbutton(c, text="Chạy thử (Demo)", variable=self.v_demo).grid(row=0, column=9, padx=12)
-        self.btn_conn = ttk.Button(c, text="Kết nối", command=self.toggle_connect)
-        self.btn_conn.grid(row=0, column=10, padx=(4, 8))
-        self.v_status = tk.StringVar(value="Chưa kết nối")
-        self.lbl_status = ttk.Label(c, textvariable=self.v_status, foreground="#666")
-        self.lbl_status.grid(row=1, column=0, columnspan=10, sticky="w", pady=(6, 0))
-        ttk.Button(c, text="Nâng cao…", command=self.advanced).grid(row=0, column=11, padx=(8, 0))
-        c.columnconfigure(10, weight=1)
+    def _field(self, parent, caption: str) -> ctk.CTkFrame:
+        f = ctk.CTkFrame(parent, fg_color="transparent")
+        ctk.CTkLabel(f, text=caption, font=F(11), text_color=MUTED, anchor="w").pack(anchor="w")
+        return f
 
-        # --- số đo
-        g = ttk.Frame(self)
-        g.pack(fill="x", pady=4, **pad)
-        names = [("Công suất P tổng", "kW", "p"), ("Điện năng", "kWh", "kwh"), ("Hệ số công suất PF", "", "pf"),
+    def _entry(self, parent, var: tk.StringVar, width: int = 56) -> ctk.CTkEntry:
+        return ctk.CTkEntry(parent, textvariable=var, width=width, height=32, justify="center", font=F(13),
+                            fg_color="#f8fafc", border_color=LINE, corner_radius=8)
+
+    def _menu(self, parent, var: tk.StringVar, values: list, width: int = 120, command=None) -> ctk.CTkOptionMenu:
+        return ctk.CTkOptionMenu(parent, variable=var, values=values, width=width, height=32, font=F(12),
+                                 dropdown_font=F(12), fg_color="#f8fafc", text_color=TXT, button_color="#e2e8f0",
+                                 button_hover_color="#cbd5e1", corner_radius=8, command=command, anchor="w")
+
+    def _build(self) -> None:
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_columnconfigure(1, weight=0)
+        self.grid_rowconfigure(1, weight=1)
+
+        # ---- đầu trang
+        hd = ctk.CTkFrame(self, fg_color="transparent")
+        hd.grid(row=0, column=0, columnspan=2, sticky="ew", padx=18, pady=(14, 6))
+        ctk.CTkLabel(hd, text="Đo công suất lò VTB-669", font=F(21, "bold"), text_color=TXT).pack(side="left")
+        ctk.CTkLabel(hd, text="  đồng hồ CHINT DTSU666", font=F(13), text_color=MUTED).pack(side="left", pady=(5, 0))
+        ctk.CTkButton(hd, text="Nâng cao", width=84, height=32, font=F(12), fg_color="transparent", text_color=MUTED,
+                      hover_color="#e2e8f0", border_width=1, border_color=LINE, corner_radius=8,
+                      command=self.advanced).pack(side="right")
+        self.v_status = tk.StringVar(value="●  Chưa kết nối")
+        self.lbl_status = ctk.CTkLabel(hd, textvariable=self.v_status, font=F(12, "bold"), text_color=MUTED,
+                                       fg_color="#e2e8f0", corner_radius=14, height=28)
+        self.lbl_status.pack(side="right", padx=12)
+
+        # ---- cột trái
+        left = ctk.CTkFrame(self, fg_color="transparent")
+        left.grid(row=1, column=0, sticky="nsew", padx=(18, 8), pady=(0, 8))
+        left.grid_columnconfigure(0, weight=1)
+        left.grid_rowconfigure(2, weight=1)
+
+        c = self._card(left)
+        c.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        inner = ctk.CTkFrame(c, fg_color="transparent")
+        inner.pack(fill="x", padx=12, pady=10)
+        self.v_port = tk.StringVar(value=self.s.port)
+        f = self._field(inner, "Cổng COM")
+        self.cb_port = self._menu(f, tk.StringVar(), ["-"], width=220)
+        self.cb_port.pack()
+        f.pack(side="left")
+        ctk.CTkButton(inner, text="Làm mới", width=70, height=32, font=F(12), fg_color="#e2e8f0", text_color=TXT,
+                      hover_color="#cbd5e1", corner_radius=8, command=self.refresh_ports).pack(side="left", padx=(6, 14), pady=(16, 0))
+        f = self._field(inner, "Baud")
+        self.v_baud = tk.StringVar(value=str(self.s.baud))
+        self._menu(f, self.v_baud, ["1200", "2400", "4800", "9600", "19200"], width=84).pack()
+        f.pack(side="left", padx=(0, 10))
+        f = self._field(inner, "Địa chỉ")
+        self.v_addr = tk.StringVar(value=str(self.s.address))
+        self._entry(f, self.v_addr, 54).pack()
+        f.pack(side="left", padx=(0, 10))
+        f = self._field(inner, "Parity")
+        self.v_parity = tk.StringVar(value=next(k for k, v in PARITY.items() if v == self.s.parity))
+        self._menu(f, self.v_parity, list(PARITY), width=84).pack()
+        f.pack(side="left", padx=(0, 14))
+        self.v_demo = tk.BooleanVar(value=self.s.demo)
+        ctk.CTkSwitch(inner, text="Chạy thử (Demo)", variable=self.v_demo, font=F(12), text_color=TXT,
+                      progress_color=ACCENT).pack(side="left", pady=(16, 0))
+        self.btn_conn = ctk.CTkButton(inner, text="Kết nối", width=110, height=36, font=F(13, "bold"),
+                                      corner_radius=10, fg_color=ACCENT, command=self.toggle_connect)
+        self.btn_conn.pack(side="right", pady=(12, 0))
+
+        g = ctk.CTkFrame(left, fg_color="transparent")
+        g.grid(row=1, column=0, sticky="ew", pady=(0, 8))
+        names = [("Công suất P tổng", "kW", "p"), ("Điện năng", "kWh", "kwh"), ("Hệ số công suất", "", "pf"),
                  ("Tần số", "Hz", "hz"), ("Dòng Ia", "A", "ia"), ("Dòng Ib", "A", "ib"), ("Dòng Ic", "A", "ic")]
         self.mv: dict[str, tk.StringVar] = {}
         for k, (t, u, key) in enumerate(names):
             self.mv[key] = tk.StringVar(value="--")
-            self._tile(g, t, u, self.mv[key]).grid(row=k // 4, column=k % 4, sticky="nsew", padx=3, pady=3)
+            self._tile(g, t, u, self.mv[key], accent=(key == "p")).grid(
+                row=k // 4, column=k % 4, sticky="nsew", padx=4, pady=4)
         self.mv["u"] = tk.StringVar(value="-- / -- / --")
-        self._tile(g, "Điện áp Ua / Ub / Uc", "V", self.mv["u"], big=False).grid(row=1, column=3, sticky="nsew", padx=3, pady=3)
+        self._tile(g, "Điện áp Ua / Ub / Uc", "V", self.mv["u"], big=False).grid(row=1, column=3, sticky="nsew", padx=4, pady=4)
         for k in range(4):
-            g.columnconfigure(k, weight=1, uniform="m")
+            g.grid_columnconfigure(k, weight=1, uniform="m")
 
-        # --- biểu đồ
-        ch = ttk.Frame(self)
-        ch.pack(fill="both", expand=True, pady=4, **pad)
-        bar = ttk.Frame(ch)
-        bar.pack(fill="x")
-        ttk.Label(bar, text="Biểu đồ trực tiếp:", font=(FAMILY, 10, "bold")).pack(side="left")
-        self.v_mode = tk.StringVar(value="kw")
-        ttk.Radiobutton(bar, text="Công suất kW", variable=self.v_mode, value="kw").pack(side="left", padx=8)
-        ttk.Radiobutton(bar, text="Dòng 3 pha", variable=self.v_mode, value="i").pack(side="left")
-        ttk.Label(bar, text="Khoảng xem").pack(side="left", padx=(20, 4))
+        ch = self._card(left)
+        ch.grid(row=2, column=0, sticky="nsew", pady=(0, 8))
+        bar = ctk.CTkFrame(ch, fg_color="transparent")
+        bar.pack(fill="x", padx=14, pady=(10, 0))
+        ctk.CTkLabel(bar, text="Biểu đồ trực tiếp", font=F(14, "bold"), text_color=TXT).pack(side="left")
         self.v_win = tk.StringVar(value=next((k for k, v in CHART_WINDOWS.items() if v == self.s.chart_window_min * 60), "1 giờ"))
-        ttk.Combobox(bar, textvariable=self.v_win, width=8, state="readonly", values=list(CHART_WINDOWS)).pack(side="left")
+        self._menu(bar, self.v_win, list(CHART_WINDOWS), width=96).pack(side="right")
+        ctk.CTkLabel(bar, text="Khoảng xem", font=F(11), text_color=MUTED).pack(side="right", padx=8)
+        self.v_mode_txt = tk.StringVar(value="Công suất kW")
+        self.seg = ctk.CTkSegmentedButton(bar, values=["Công suất kW", "Dòng 3 pha"], variable=self.v_mode_txt,
+                                          font=F(12), height=30, selected_color=ACCENT, unselected_color="#e2e8f0",
+                                          unselected_hover_color="#cbd5e1", text_color=TXT)
+        self.seg.pack(side="right", padx=(0, 18))
         self.chart = LiveChart(ch)
-        self.chart.pack(fill="both", expand=True, pady=(4, 0))
+        self.chart.pack(fill="both", expand=True, padx=12, pady=(6, 12))
 
-        # --- thống kê phiên đo
-        sf = ttk.Frame(self)
-        sf.pack(fill="x", pady=4, **pad)
+        sf = ctk.CTkFrame(left, fg_color="transparent")
+        sf.grid(row=3, column=0, sticky="ew")
         self.sv = {k: tk.StringVar(value="--") for k in ("peak", "avg", "dem", "kwh", "time")}
         for k, (t, u, key, big) in enumerate([("kW đỉnh", "kW", "peak", True), ("kW trung bình", "kW", "avg", True),
                                               ("Demand đỉnh", "kW", "dem", True), ("kWh phiên này", "kWh", "kwh", True),
-                                              ("Đã đo", "", "time", False)]):
-            self._tile(sf, t, u, self.sv[key], big=big).grid(row=0, column=k, sticky="nsew", padx=3)
-            sf.columnconfigure(k, weight=1, uniform="s")
+                                              ("Đã đo", "", "time", True)]):
+            self._tile(sf, t, u, self.sv[key], big=big).grid(row=0, column=k, sticky="nsew", padx=4)
+            sf.grid_columnconfigure(k, weight=1, uniform="s")
 
-        # --- điều khiển phiên đo
-        m = ttk.LabelFrame(self, text="Phiên đo", padding=8)
-        m.pack(fill="x", pady=4, **pad)
-        ttk.Label(m, text="Thời gian đo").grid(row=0, column=0, sticky="w")
-        self.v_h = tk.IntVar(value=self.s.hours)
-        self.v_m = tk.IntVar(value=self.s.minutes)
-        self.sp_h = ttk.Spinbox(m, from_=0, to=720, width=5, textvariable=self.v_h)
-        self.sp_h.grid(row=0, column=1, padx=(6, 2))
-        ttk.Label(m, text="giờ").grid(row=0, column=2)
-        self.sp_m = ttk.Spinbox(m, from_=0, to=59, width=4, textvariable=self.v_m)
-        self.sp_m.grid(row=0, column=3, padx=(8, 2))
-        ttk.Label(m, text="phút   (0 giờ 0 phút = đo đến khi bấm Dừng)", style="Small.TLabel").grid(row=0, column=4, sticky="w")
-        ttk.Label(m, text="Ghi mỗi").grid(row=0, column=5, padx=(20, 4))
-        self.v_int = tk.IntVar(value=self.s.interval_s)
-        self.sp_int = ttk.Spinbox(m, from_=1, to=600, width=5, textvariable=self.v_int)
-        self.sp_int.grid(row=0, column=6)
-        ttk.Label(m, text="giây").grid(row=0, column=7, padx=(2, 0))
-        self.btn_start = ttk.Button(m, text="Bắt đầu đo", style="Start.TButton", command=self.start_measure)
-        self.btn_start.grid(row=0, column=8, rowspan=2, padx=(24, 0), sticky="e")
-        m.columnconfigure(8, weight=1)
+        # ---- cột phải: phiên đo
+        side = self._card(self, width=350)
+        side.grid(row=1, column=1, sticky="ns", padx=(8, 18), pady=(0, 8))
+        side.grid_propagate(False)
+        side.pack_propagate(False)
+        ctk.CTkLabel(side, text="Phiên đo", font=F(16, "bold"), text_color=TXT).pack(anchor="w", padx=18, pady=(14, 2))
 
-        ttk.Label(m, text="Hết giờ").grid(row=1, column=0, sticky="w", pady=(8, 0))
+        r = ctk.CTkFrame(side, fg_color="transparent")
+        r.pack(fill="x", padx=18, pady=(6, 0))
+        self.v_h = tk.StringVar(value=str(self.s.hours))
+        self.v_m = tk.StringVar(value=str(self.s.minutes))
+        ctk.CTkLabel(r, text="Thời gian đo", font=F(11), text_color=MUTED).grid(row=0, column=0, columnspan=4, sticky="w")
+        self.sp_h = self._entry(r, self.v_h, 64)
+        self.sp_h.grid(row=1, column=0)
+        ctk.CTkLabel(r, text="giờ", font=F(12), text_color=TXT).grid(row=1, column=1, padx=(6, 12))
+        self.sp_m = self._entry(r, self.v_m, 52)
+        self.sp_m.grid(row=1, column=2)
+        ctk.CTkLabel(r, text="phút", font=F(12), text_color=TXT).grid(row=1, column=3, padx=6)
+        ctk.CTkLabel(side, text="0 giờ 0 phút = đo đến khi bấm Dừng", font=F(11), text_color=MUTED).pack(anchor="w", padx=18, pady=(3, 0))
+
+        r = ctk.CTkFrame(side, fg_color="transparent")
+        r.pack(fill="x", padx=18, pady=(10, 0))
+        self.v_int = tk.StringVar(value=str(self.s.interval_s))
+        ctk.CTkLabel(r, text="Ghi dữ liệu mỗi", font=F(12), text_color=TXT).pack(side="left")
+        self.sp_int = self._entry(r, self.v_int, 54)
+        self.sp_int.pack(side="left", padx=8)
+        ctk.CTkLabel(r, text="giây", font=F(12), text_color=TXT).pack(side="left")
+
+        ctk.CTkLabel(side, text="Khi hết giờ", font=F(11), text_color=MUTED).pack(anchor="w", padx=18, pady=(10, 0))
         self.v_after = tk.StringVar(value=next(k for k, v in AFTER.items() if v == self.s.after_action))
-        self.cb_after = ttk.Combobox(m, textvariable=self.v_after, width=34, state="readonly", values=list(AFTER))
-        self.cb_after.grid(row=1, column=1, columnspan=4, sticky="w", padx=(6, 0), pady=(8, 0))
-        ttk.Label(m, text="sau").grid(row=1, column=5, padx=(20, 4), pady=(8, 0))
-        self.v_idle = tk.IntVar(value=self.s.idle_minutes)
-        self.sp_idle = ttk.Spinbox(m, from_=1, to=120, width=5, textvariable=self.v_idle)
-        self.sp_idle.grid(row=1, column=6, pady=(8, 0))
-        ttk.Label(m, text="phút không thao tác").grid(row=1, column=7, columnspan=1, sticky="w", padx=(2, 0), pady=(8, 0))
+        self.cb_after = self._menu(side, self.v_after, list(AFTER), width=312)
+        self.cb_after.pack(padx=18, anchor="w")
+        r = ctk.CTkFrame(side, fg_color="transparent")
+        r.pack(fill="x", padx=18, pady=(6, 0))
+        self.v_idle = tk.StringVar(value=str(self.s.idle_minutes))
+        ctk.CTkLabel(r, text="Ngủ sau", font=F(12), text_color=TXT).pack(side="left")
+        self.sp_idle = self._entry(r, self.v_idle, 48)
+        self.sp_idle.pack(side="left", padx=8)
+        ctk.CTkLabel(r, text="phút không ai thao tác", font=F(12), text_color=TXT).pack(side="left")
 
-        ttk.Label(m, text="Tên mẻ / ghi chú").grid(row=2, column=0, sticky="w", pady=(8, 0))
+        ctk.CTkLabel(side, text="Tên mẻ / ghi chú", font=F(11), text_color=MUTED).pack(anchor="w", padx=18, pady=(10, 0))
         self.v_note = tk.StringVar()
-        ttk.Entry(m, textvariable=self.v_note).grid(row=2, column=1, columnspan=7, sticky="ew", padx=(6, 0), pady=(8, 0))
-        ttk.Label(m, text="Ngưỡng điện lực").grid(row=3, column=0, sticky="w", pady=(8, 0))
-        self.v_thr = tk.DoubleVar(value=self.s.threshold_kw)
-        self.sp_thr = ttk.Spinbox(m, from_=0, to=5000, increment=5, width=7, textvariable=self.v_thr)
-        self.sp_thr.grid(row=3, column=1, padx=(6, 2), pady=(8, 0), sticky="w")
-        ttk.Label(m, text="kW (0 = không dùng), tính demand trung bình trượt", style="Small.TLabel").grid(
-            row=3, column=2, columnspan=6, sticky="w", pady=(8, 0))
+        ctk.CTkEntry(side, textvariable=self.v_note, height=32, font=F(12), fg_color="#f8fafc", border_color=LINE,
+                     corner_radius=8).pack(fill="x", padx=18)
+        r = ctk.CTkFrame(side, fg_color="transparent")
+        r.pack(fill="x", padx=18, pady=(10, 0))
+        self.v_thr = tk.StringVar(value=f"{self.s.threshold_kw:g}")
+        ctk.CTkLabel(r, text="Ngưỡng demand", font=F(12), text_color=TXT).pack(side="left")
+        self.sp_thr = self._entry(r, self.v_thr, 64)
+        self.sp_thr.pack(side="left", padx=8)
+        ctk.CTkLabel(r, text="kW (0 = tắt)", font=F(12), text_color=MUTED).pack(side="left")
 
-        pr = ttk.Frame(self)
-        pr.pack(fill="x", pady=(2, 0), **pad)
-        self.pb = ttk.Progressbar(pr, mode="determinate", maximum=100)
-        self.pb.pack(side="left", fill="x", expand=True)
+        self.btn_start = ctk.CTkButton(side, text="Bắt đầu đo", height=48, font=F(16, "bold"), corner_radius=12,
+                                       fg_color=GREEN, hover_color="#15803d", command=self.start_measure)
+        self.btn_start.pack(fill="x", padx=18, pady=(16, 0))
+        self.pb = ctk.CTkProgressBar(side, height=8, corner_radius=4, progress_color=ACCENT, fg_color="#e2e8f0")
+        self.pb.set(0)
+        self.pb.pack(fill="x", padx=18, pady=(12, 0))
         self.v_remain = tk.StringVar(value="")
-        ttk.Label(pr, textvariable=self.v_remain, width=34, anchor="e").pack(side="left", padx=(8, 0))
+        ctk.CTkLabel(side, textvariable=self.v_remain, font=F(12), text_color=MUTED, anchor="w").pack(fill="x", padx=18, pady=(4, 0))
 
-        # --- nhãn giai đoạn
-        lf = ttk.Frame(self)
-        lf.pack(fill="x", pady=4, **pad)
-        ttk.Label(lf, text="Gắn nhãn giai đoạn:").pack(side="left")
+        ctk.CTkFrame(side, height=1, fg_color=LINE).pack(fill="x", padx=18, pady=10)
+        ctk.CTkLabel(side, text="Gắn nhãn giai đoạn", font=F(11), text_color=MUTED).pack(anchor="w", padx=18)
+        r = ctk.CTkFrame(side, fg_color="transparent")
+        r.pack(fill="x", padx=18, pady=(2, 0))
         self.v_label = tk.StringVar()
-        self.cb_label = ttk.Combobox(lf, textvariable=self.v_label, width=24, values=PHASES)
-        self.cb_label.pack(side="left", padx=6)
-        self.cb_label.bind("<Return>", lambda e: self.mark())
-        ttk.Button(lf, text="Đánh dấu", command=self.mark).pack(side="left")
+        self.cb_label = ctk.CTkComboBox(r, variable=self.v_label, values=PHASES, height=32, width=200, font=F(12),
+                                        dropdown_font=F(12), fg_color="#f8fafc", border_color=LINE, corner_radius=8,
+                                        button_color="#e2e8f0")
+        self.cb_label.set("")
+        self.cb_label.pack(side="left")
+        ctk.CTkButton(r, text="Đánh dấu", width=96, height=32, font=F(12, "bold"), corner_radius=8, fg_color=ACCENT,
+                      command=self.mark).pack(side="right")
         self.v_marked = tk.StringVar()
-        ttk.Label(lf, textvariable=self.v_marked, style="Small.TLabel").pack(side="left", padx=10)
-        ttk.Button(lf, text="Tạo báo cáo từ CSV…", command=self.report_from_csv).pack(side="right")
-        ttk.Button(lf, text="Mở thư mục log", command=self.open_logs).pack(side="right", padx=6)
-        self.btn_report = ttk.Button(lf, text="Mở báo cáo", command=self.open_report)
+        ctk.CTkLabel(side, textvariable=self.v_marked, font=F(11), text_color=MUTED, anchor="w", wraplength=310,
+                     justify="left").pack(fill="x", padx=18, pady=(4, 0))
 
-        # --- thanh thông báo
+        bt = ctk.CTkFrame(side, fg_color="transparent")
+        bt.pack(side="bottom", fill="x", padx=18, pady=(0, 14))
+        self.btn_report = ctk.CTkButton(bt, text="Mở báo cáo", height=34, font=F(12, "bold"), corner_radius=8,
+                                        fg_color=ACCENT, command=self.open_report)
+        self._btn_report_opts = {"fill": "x", "pady": (0, 6), "before": None}
+        ghost = dict(height=34, font=F(12), corner_radius=8, fg_color="#e2e8f0", text_color=TXT, hover_color="#cbd5e1")
+        ctk.CTkButton(bt, text="Mở thư mục log", command=self.open_logs, **ghost).pack(fill="x", pady=(0, 6))
+        ctk.CTkButton(bt, text="Tạo báo cáo từ CSV…", command=self.report_from_csv, **ghost).pack(fill="x")
+        self._report_holder = bt
+
+        # ---- thanh thông báo
         self.v_info = tk.StringVar(value="Cắm cáp USB-RS485, chọn cổng COM rồi bấm Kết nối.")
-        self.lbl_info = tk.Label(self, textvariable=self.v_info, anchor="w", justify="left", bg="#e8eef6",
-                                 fg="#1a1a1a", padx=12, pady=6, font=FONT, wraplength=1000)
-        self.lbl_info.pack(fill="x", side="bottom")
-        self.bind("<Configure>", lambda e: self.lbl_info.configure(wraplength=max(300, self.winfo_width() - 30)))
+        self.lbl_info = ctk.CTkLabel(self, textvariable=self.v_info, anchor="w", justify="left", fg_color=INFO_BG,
+                                     text_color=TXT, corner_radius=10, font=F(12), wraplength=1000)
+        self.lbl_info.grid(row=2, column=0, columnspan=2, sticky="ew", padx=18, pady=(0, 14), ipady=6, ipadx=8)
+        self.bind("<Configure>", lambda e: self.lbl_info.configure(wraplength=max(300, self.winfo_width() - 70)))
+
+    @property
+    def v_mode(self) -> "_Mode":
+        return _Mode(self.v_mode_txt)
+
+    def show_report_btn(self, show: bool) -> None:
+        if show:
+            self.btn_report.pack(in_=self._report_holder, fill="x", pady=(0, 6), before=self._report_holder.winfo_children()[0])
+        else:
+            self.btn_report.pack_forget()
 
     # ------------------------------------------------------------ kết nối
     def refresh_ports(self) -> None:
         ports = list_ports()
         self._ports = ports
-        self.cb_port["values"] = [f"{d}  {desc}" if desc else d for d, desc in ports]
-        cur = self.v_port.get()
-        match = next((v for v, (d, _) in zip(self.cb_port["values"], ports) if d == cur), None)
-        if match:
-            self.cb_port.set(match)
-        elif ports:
-            self.cb_port.current(0)
-        else:
-            self.cb_port.set("")
+        vals = [f"{d}  {desc}" if desc else d for d, desc in ports]
+        cur = self.s.port
+        if not vals:
+            self.cb_port.configure(values=["Không thấy cổng COM"])
+            self.cb_port.set("Không thấy cổng COM")
+            return
+        self.cb_port.configure(values=vals)
+        match = next((v for v, (d, _) in zip(vals, ports) if d == cur), vals[0])
+        self.cb_port.set(match)
 
     def _read_settings(self) -> None:
         s = self.s
         port = self.cb_port.get().split("  ")[0].strip()
+        if port not in [d for d, _ in self._ports]:
+            port = ""
         s.port, s.demo = port, bool(self.v_demo.get())
         s.baud = int(self.v_baud.get() or 9600)
-        s.address = int(self.v_addr.get() or 1)
+        s.address = int(float(self.v_addr.get() or 1))
         s.parity = PARITY[self.v_parity.get()]
-        s.interval_s = max(1, int(self.v_int.get() or 5))
-        s.hours = max(0, int(self.v_h.get() or 0))
-        s.minutes = max(0, min(59, int(self.v_m.get() or 0)))
+        s.interval_s = max(1, int(float(self.v_int.get() or 5)))
+        s.hours = max(0, int(float(self.v_h.get() or 0)))
+        s.minutes = max(0, min(59, int(float(self.v_m.get() or 0))))
         s.after_action = AFTER[self.v_after.get()]
-        s.idle_minutes = max(1, int(self.v_idle.get() or 5))
-        s.threshold_kw = max(0.0, float(self.v_thr.get() or 0))
+        s.idle_minutes = max(1, int(float(self.v_idle.get() or 5)))
+        s.threshold_kw = max(0.0, float(str(self.v_thr.get() or 0).replace(",", ".")))
         s.chart_window_min = CHART_WINDOWS[self.v_win.get()] // 60
 
     def toggle_connect(self) -> None:
@@ -268,9 +356,9 @@ class App(tk.Tk):
                 self.stop_measure("user")
             self.worker.stop()
             self.worker = None
-            self.btn_conn.configure(text="Kết nối")
-            self.v_status.set("Chưa kết nối")
-            self.lbl_status.configure(foreground="#666")
+            self.btn_conn.configure(text="Kết nối", fg_color=ACCENT)
+            self.v_status.set("●  Chưa kết nối")
+            self.lbl_status.configure(text_color=MUTED, fg_color="#e2e8f0")
             return
         try:
             self._read_settings()
@@ -284,8 +372,8 @@ class App(tk.Tk):
         save(self.base, self.s)
         self.worker = MeterWorker(self.s)
         self.worker.start()
-        self.btn_conn.configure(text="Ngắt")
-        self.v_status.set("Đang kết nối…")
+        self.btn_conn.configure(text="Ngắt", fg_color="#64748b")
+        self.v_status.set("●  Đang kết nối…")
 
     # ------------------------------------------------------------ phiên đo
     def start_measure(self, duration_s: Optional[float] = None) -> None:
@@ -335,10 +423,10 @@ class App(tk.Tk):
         self.last_dir = folder
         self.keep.start()
         self.cancel_sleep()
-        self.btn_start.configure(text="Dừng đo")
+        self.btn_start.configure(text="Dừng đo", fg_color=RED, hover_color="#b91c1c")
         for wdg in (self.sp_h, self.sp_m, self.sp_int, self.cb_after, self.sp_idle, self.sp_thr):
             wdg.configure(state="disabled")
-        self.btn_report.pack_forget()
+        self.show_report_btn(False)
         self.v_marked.set("")
         save(self.base, self.s)
         if duration_s:
@@ -357,12 +445,11 @@ class App(tk.Tk):
         rec.stop(reason)
         self.rec = None
         self.keep.stop()
-        self.btn_start.configure(text="Bắt đầu đo")
-        for wdg, st in ((self.sp_h, "normal"), (self.sp_m, "normal"), (self.sp_int, "normal"),
-                        (self.cb_after, "readonly"), (self.sp_idle, "normal"), (self.sp_thr, "normal")):
-            wdg.configure(state=st)
+        self.btn_start.configure(text="Bắt đầu đo", fg_color=GREEN, hover_color="#15803d")
+        for wdg in (self.sp_h, self.sp_m, self.sp_int, self.cb_after, self.sp_idle, self.sp_thr):
+            wdg.configure(state="normal")
         self.set_info("Đã dừng ghi. Đang tạo báo cáo…", "#fdf1d8")
-        self.pb["value"] = 0
+        self.pb.set(0)
 
         def job() -> None:
             res = generate_reports(rec.csv_path)
@@ -384,9 +471,9 @@ class App(tk.Tk):
         self.v_marked.set(f"Đã gắn '{label}' lúc {datetime.now().strftime('%H:%M:%S')}")
 
     # ------------------------------------------------------------ vòng cập nhật
-    def set_info(self, text: str, bg: str = "#e8eef6") -> None:
+    def set_info(self, text: str, bg: str = INFO_BG) -> None:
         self.v_info.set(text)
-        self.lbl_info.configure(bg=bg)
+        self.lbl_info.configure(fg_color={"#fde7e7": ERR_BG, "#fdf1d8": WARN_BG, "#e6f4ea": OK_BG}.get(bg, bg))
 
     def tick(self) -> None:
         self.tick_n += 1
@@ -407,15 +494,14 @@ class App(tk.Tk):
             snap, status, err, ct = w.latest, w.status, w.error, w.ct_ratio
         fresh = snap is not None and time.time() - snap.t < 4 and status == "ok"
         if status == "ok":
-            self.v_status.set(f"● Đã kết nối  (CT cài trong đồng hồ: {ct:g}/5)" if not self.s.demo
-                              else f"● Demo  (CT {ct:g}/5)")
-            self.lbl_status.configure(foreground="#0a7a2a")
+            self.v_status.set(f"●  Đã kết nối · CT {ct:g}/5" if not self.s.demo else f"●  Demo · CT {ct:g}/5")
+            self.lbl_status.configure(text_color="#166534", fg_color=OK_BG)
         elif status == "lost":
-            self.v_status.set("● Mất kết nối, đang nối lại…")
-            self.lbl_status.configure(foreground="#c62828")
+            self.v_status.set("●  Mất kết nối, đang nối lại…")
+            self.lbl_status.configure(text_color="#991b1b", fg_color=ERR_BG)
         else:
-            self.v_status.set("● Đang kết nối…")
-            self.lbl_status.configure(foreground="#b26a00")
+            self.v_status.set("●  Đang kết nối…")
+            self.lbl_status.configure(text_color="#92400e", fg_color=WARN_BG)
         if fresh and snap is not None:
             self.mv["p"].set(f"{snap.p_kw:.1f}")
             self.mv["kwh"].set(f"{snap.kwh:,.1f}")
@@ -434,7 +520,7 @@ class App(tk.Tk):
         if self.finishing or self.sleep_state:
             return
         msgs: list[str] = []
-        level = "#e8eef6"
+        level = INFO_BG
         if status != "ok" and err:
             msgs.append(err)
             level = "#fde7e7" if status == "lost" else "#fdf1d8"
@@ -449,12 +535,12 @@ class App(tk.Tk):
                     m = energy_check(st["kwh_meter"], st["kwh_integral"], ct)
                     if m:
                         msgs.insert(0, m)
-            if msgs and level == "#e8eef6":
+            if msgs and level == INFO_BG:
                 level = "#fdf1d8"
         if msgs:
             self.set_info("\n".join(msgs[:3]), level)
         elif self.rec is None and status == "ok":
-            self.set_info("Đã kết nối. Chọn thời gian đo rồi bấm 'Bắt đầu đo'.", "#e8eef6")
+            self.set_info("Đã kết nối. Chọn thời gian đo rồi bấm 'Bắt đầu đo'.", INFO_BG)
 
     def _update_session(self) -> None:
         rec = self.rec
@@ -471,12 +557,12 @@ class App(tk.Tk):
         self.sv["time"].set(hms(el))
         if self.rec_end:
             total = self.rec_end - self.rec_start
-            self.pb["value"] = min(100, el / total * 100)
+            self.pb.set(min(1.0, el / total))
             self.v_remain.set(f"Còn {hms(self.rec_end - now)}  ·  xong lúc {datetime.fromtimestamp(self.rec_end):%H:%M}")
             if now >= self.rec_end:
                 self.stop_measure("timer")
         else:
-            self.pb["value"] = 0
+            self.pb.set(0)
             self.v_remain.set("Không giới hạn thời gian")
 
     def _drain(self) -> None:
@@ -495,7 +581,7 @@ class App(tk.Tk):
         self.v_remain.set("")
         self.report_res = res
         if res["html"]:
-            self.btn_report.pack(side="right", padx=6)
+            self.show_report_btn(True)
         if res["errors"]:
             self.set_info("Đã lưu dữ liệu nhưng báo cáo có lỗi: " + " ".join(res["errors"]), "#fde7e7")
         else:
@@ -541,13 +627,14 @@ class App(tk.Tk):
         if st["countdown"] is None:
             if idle >= self.s.idle_minutes * 60:
                 st["countdown"] = 60
-                dlg = tk.Toplevel(self)
+                dlg = ctk.CTkToplevel(self, fg_color=CARD)
                 dlg.title("Sắp vào chế độ ngủ")
                 dlg.attributes("-topmost", True)
                 dlg.resizable(False, False)
                 st["lbl"] = tk.StringVar()
-                ttk.Label(dlg, textvariable=st["lbl"], padding=18, font=(FAMILY, 11)).pack()
-                ttk.Button(dlg, text="Hủy, không ngủ", command=self.cancel_sleep).pack(pady=(0, 14))
+                ctk.CTkLabel(dlg, textvariable=st["lbl"], font=F(14), text_color=TXT, justify="left").pack(padx=28, pady=(22, 14))
+                ctk.CTkButton(dlg, text="Hủy, không ngủ", height=38, font=F(13, "bold"), corner_radius=10,
+                              command=self.cancel_sleep).pack(padx=28, pady=(0, 22))
                 st["dlg"] = dlg
                 st["last"] = time.time()
         else:
@@ -557,11 +644,11 @@ class App(tk.Tk):
                 st["last"] = now
             if idle < 2.0:        # có người thao tác
                 self.cancel_sleep()
-                self.set_info("Đã hủy tự ngủ vì có người thao tác.", "#e8eef6")
+                self.set_info("Đã hủy tự ngủ vì có người thao tác.", INFO_BG)
                 return
             if st["countdown"] <= 0:
                 self.cancel_sleep()
-                self.set_info("Đang cho máy vào chế độ ngủ…", "#e8eef6")
+                self.set_info("Đang cho máy vào chế độ ngủ…", INFO_BG)
                 self.update_idletasks()
                 power.sleep_now()
                 return
@@ -593,32 +680,35 @@ class App(tk.Tk):
             return
         self.report_res = res
         self.last_dir = os.path.dirname(res["html"])
-        self.btn_report.pack(side="right", padx=6)
+        self.show_report_btn(True)
         self.set_info(f"Đã tạo báo cáo trong: {self.last_dir}", "#e6f4ea")
         open_path(res["html"])
 
     def advanced(self) -> None:
-        d = tk.Toplevel(self)
+        d = ctk.CTkToplevel(self, fg_color=CARD)
         d.title("Nâng cao")
         d.transient(self)
         d.resizable(False, False)
         v1 = tk.BooleanVar(value=self.s.scale_secondary)
         v2 = tk.BooleanVar(value=self.s.scale_energy)
         v3 = tk.BooleanVar(value=self.s.swap_words)
-        v4 = tk.IntVar(value=self.s.demand_min)
-        f = ttk.Frame(d, padding=14)
-        f.pack()
-        ttk.Checkbutton(f, text="Nhân dòng/công suất/điện áp với tỉ số CT, PT (theo tài liệu hãng, nên bật)",
-                        variable=v1).pack(anchor="w")
-        ttk.Checkbutton(f, text="Nhân kWh với tỉ số CT (chỉ bật nếu kWh trên phần mềm nhỏ hơn màn hình đồng hồ đúng CT lần)",
-                        variable=v2).pack(anchor="w", pady=4)
-        ttk.Checkbutton(f, text="Đảo thứ tự word của số thực (hiếm, chỉ khi số liệu vô lý)", variable=v3).pack(anchor="w")
-        r = ttk.Frame(f)
-        r.pack(anchor="w", pady=8)
-        ttk.Label(r, text="Chu kỳ demand điện lực:").pack(side="left")
-        ttk.Combobox(r, textvariable=v4, values=[15, 30, 60], width=5, state="readonly").pack(side="left", padx=6)
-        ttk.Label(r, text="phút").pack(side="left")
-        ttk.Label(f, text="Thay đổi có hiệu lực ở lần Kết nối / Bắt đầu đo kế tiếp.", style="Small.TLabel").pack(anchor="w")
+        v4 = tk.StringVar(value=str(self.s.demand_min))
+        f = ctk.CTkFrame(d, fg_color="transparent")
+        f.pack(padx=22, pady=18)
+        ctk.CTkLabel(f, text="Cài đặt nâng cao", font=F(16, "bold"), text_color=TXT).pack(anchor="w", pady=(0, 10))
+        kw = dict(font=F(12), text_color=TXT, checkbox_width=20, checkbox_height=20)
+        ctk.CTkCheckBox(f, text="Nhân dòng / công suất / điện áp với tỉ số CT, PT (theo tài liệu hãng, nên bật)",
+                        variable=v1, **kw).pack(anchor="w")
+        ctk.CTkCheckBox(f, text="Nhân kWh với tỉ số CT (chỉ bật nếu kWh trên phần mềm nhỏ hơn đồng hồ đúng CT lần)",
+                        variable=v2, **kw).pack(anchor="w", pady=8)
+        ctk.CTkCheckBox(f, text="Đảo thứ tự word của số thực (hiếm, chỉ khi số liệu vô lý)", variable=v3, **kw).pack(anchor="w")
+        r = ctk.CTkFrame(f, fg_color="transparent")
+        r.pack(anchor="w", pady=12)
+        ctk.CTkLabel(r, text="Chu kỳ demand điện lực:", font=F(12), text_color=TXT).pack(side="left")
+        self._menu(r, v4, ["15", "30", "60"], width=70).pack(side="left", padx=8)
+        ctk.CTkLabel(r, text="phút", font=F(12), text_color=TXT).pack(side="left")
+        ctk.CTkLabel(f, text="Thay đổi có hiệu lực ở lần Kết nối / Bắt đầu đo kế tiếp.", font=F(11),
+                     text_color=MUTED).pack(anchor="w")
 
         def ok() -> None:
             self.s.scale_secondary, self.s.scale_energy, self.s.swap_words = v1.get(), v2.get(), v3.get()
@@ -626,7 +716,9 @@ class App(tk.Tk):
             save(self.base, self.s)
             d.destroy()
 
-        ttk.Button(f, text="Lưu", command=ok).pack(anchor="e", pady=(8, 0))
+        ctk.CTkButton(f, text="Lưu", width=100, height=36, font=F(13, "bold"), corner_radius=10, command=ok).pack(
+            anchor="e", pady=(12, 0))
+        d.after(100, d.grab_set)
 
     # ------------------------------------------------------------ thoát
     def on_close(self) -> None:
@@ -647,7 +739,7 @@ class App(tk.Tk):
     # ------------------------------------------------------------ chạy thử tự động (CI)
     def _smoke_start(self) -> None:
         self.v_demo.set(True)
-        self.v_int.set(1)
+        self.v_int.set("1")
         self.s.after_action = "none"
         self.v_after.set(next(k for k, v in AFTER.items() if v == "none"))
         self.toggle_connect()

@@ -21,7 +21,7 @@ def nice_step(rng: float, n: int = 4) -> float:
 
 class LiveChart(tk.Canvas):
     def __init__(self, master, **kw):
-        super().__init__(master, bg="white", highlightthickness=1, highlightbackground="#d0d0d0", height=200, **kw)
+        super().__init__(master, bg="white", highlightthickness=0, height=200, **kw)
 
     def draw(self, snaps: Sequence, mode: str, window_s: float) -> None:
         self.delete("all")
