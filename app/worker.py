@@ -22,10 +22,17 @@ def list_ports() -> list[tuple[str, str]]:
 def friendly_error(e: Exception) -> str:
     text = str(e)
     low = text.lower()
-    if "could not open port" in low or "permissionerror" in low or "access is denied" in low:
-        return "Không mở được cổng COM (đang bị phần mềm khác dùng, hoặc đã rút cáp)."
-    if "filenotfound" in low or "no such file" in low:
+    if any(k in low for k in ("filenotfound", "no such file", "cannot find the file", "cannot find the path")):
         return "Không tìm thấy cổng COM, kiểm tra cáp USB-RS485 và driver."
+    if "could not open port" in low or "permissionerror" in low or "access is denied" in low \
+            or "permission denied" in low or "resource busy" in low:
+        if "could not open port" in low or "resource busy" in low:
+            return "Không mở được cổng COM (đang bị phần mềm khác dùng, hoặc đã rút cáp)."
+        return "Mất cổng COM giữa chừng (cáp USB-RS485 bị rút hoặc cổng bị phần mềm khác chiếm), đang thử nối lại…"
+    if any(k in low for k in ("clearcommerror", "readfile failed", "writefile failed", "read failed",
+                              "write failed", "device reports readiness", "input/output error",
+                              "does not recognize the command", "device which does not exist")):
+        return "Mất cổng COM giữa chừng (cáp USB-RS485 bị rút hoặc nhiễu), đang thử nối lại…"
     return text or e.__class__.__name__
 
 
@@ -99,7 +106,7 @@ class MeterWorker(threading.Thread):
                     continue
             try:
                 snap = self._client.read()
-            except (ModbusError, OSError) as e:
+            except Exception as e:      # noqa: BLE001 - lỗi lạ của driver cũng chỉ tính là mất kết nối, không để luồng chết
                 self._fails += 1
                 with self.lock:
                     self.error = friendly_error(e)
@@ -117,7 +124,7 @@ class MeterWorker(threading.Thread):
                 if rec is not None:
                     try:
                         rec.add(snap)
-                    except OSError as e:      # đĩa đầy, thư mục bị khóa...
+                    except Exception as e:      # noqa: BLE001 - đĩa đầy, thư mục bị khóa...
                         with self.lock:
                             self.error = f"Không ghi được file: {e}"
             self.stop_event.wait(max(0.05, self.POLL_S - (time.monotonic() - started)))

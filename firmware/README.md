@@ -1,0 +1,67 @@
+# Bộ ghi công suất lò VTB-669 bằng ESP32-CAM
+
+ESP32-CAM (đã tháo camera) đọc đồng hồ CHINT DTSU666 qua RS485 (Modbus RTU), ghi CSV mỗi ngày một file vào thẻ SD, và có trang web để xem trực tiếp trên điện thoại hoặc máy tính. File CSV mở được bằng Excel và bằng app PC trong repo này.
+
+## Tình trạng kiểm tra (đọc trước khi lắp thật)
+
+| Hạng mục | Đã kiểm | Chưa kiểm |
+|---|---|---|
+| Lõi đọc Modbus, thống kê, ghi CSV, hàng đợi, đèn báo | Chạy trên PC với đồng hồ giả: 2 giờ bình thường, mất đồng hồ, rút thẻ SD, mất điện giữa chừng, qua nửa đêm, nhiễu đường truyền, millis tràn số. Đối chiếu với code Python của app (giải mã, kWh, đổi giờ, CRC) | Chưa chạy với đồng hồ thật |
+| File `.ino` (WiFi, web, SD, đèn) | Kiểm cú pháp bằng thư viện ESP32 giả | **Chưa biên dịch bằng lõi ESP32 thật, chưa nạp vào mạch** |
+| Trang web `docs/index.html` | Khớp app Python 282/282 ô, thử giao diện trên Chrome | Chưa thử trên điện thoại thật |
+
+Hai điều cần xác nhận trên đồng hồ thật: (1) dữ liệu qua RS485 là phía thứ cấp hay đã nhân CT (chỉnh ở Cài đặt, mục Nâng cao); (2) thứ tự word float (mặc định tự dò).
+
+## Chạy thử trên PC
+
+```
+firmware/test/run_tests.sh     # lõi + mô phỏng + đối chiếu với app Python
+firmware/test/check_ino.sh     # kiểm cú pháp .ino với thư viện giả
+```
+
+## Nạp vào ESP32-CAM
+
+1. Arduino IDE, cài core **esp32 của Espressif** (2.0.17 hoặc 3.x).
+2. Board: **ESP32 Dev Module**, PSRAM: **Disabled**. Không dùng profile "AI Thinker ESP32-CAM" vì PSRAM bật sẽ chiếm GPIO16.
+3. Mở `esp32_power_logger/esp32_power_logger.ino`, nạp bằng đế ESP32-CAM-MB.
+4. Thẻ SD định dạng FAT32.
+
+## Đấu dây
+
+| ESP32-CAM | Module TTL-RS485 |
+|---|---|
+| GPIO13 | TXD |
+| GPIO16 | RXD |
+| 3V3 | VCC (3,3 V) |
+| GND | GND |
+
+A/B của module nối vào cổng RS485 của DTSU666 (A với A, B với B; nếu không đọc được thì đổi A/B). Đồng hồ: địa chỉ 1, 9600, 8N1, CT = 80 (400/5).
+
+Tránh GPIO0, 1, 3, 12. GPIO13 dùng chung với chân dữ liệu thẻ SD; chế độ 1-bit nên vẫn chạy bình thường.
+
+## Đèn báo (dùng sẵn trên ESP32-CAM)
+
+| Đèn | Nhịp | Ý nghĩa |
+|---|---|---|
+| Đỏ nhỏ | nháy 1 lần mỗi 2 giây | đang chạy |
+| Đỏ nhỏ | nháy 2 lần liên tiếp | chưa có giờ thật |
+| Trắng (flash) | nháy nhanh 2,5 Hz | lỗi thẻ SD (ưu tiên cao nhất) |
+| Trắng | 2 xung mỗi 2 giây | mất kết nối đồng hồ |
+| Trắng | nháy 1 Hz | vượt ngưỡng công suất |
+| Trắng | tắt | bình thường |
+
+Khi bật nguồn: đèn trắng sáng ngắn, đèn đỏ nháy 3 lần.
+
+## WiFi và trang web
+
+- Chưa cài WiFi nhà máy: thiết bị phát WiFi **VTB669-DO** (mật khẩu trong `.ino`, nên đổi), mở `http://192.168.4.1/`.
+- Đã nhập WiFi nhà máy ở trang Cài đặt: thiết bị vào mạng đó và lấy giờ NTP; nếu mất mạng vẫn phát WiFi riêng.
+- Không có internet: bấm "Đặt giờ theo điện thoại/máy tính" trên trang chủ.
+- Trang chủ: số liệu trực tiếp, ô đánh dấu mốc giai đoạn (ví dụ "Giữ nhiệt 1200"), tải file, cài đặt.
+- Trang xem tĩnh `docs/index.html` (đưa lên GitHub Pages): kéo thả file CSV để xem biểu đồ, thống kê, báo cáo. Trang https không gọi trực tiếp được ESP32 (trình duyệt chặn); xem trực tiếp thì mở `http://<IP>/` của ESP32.
+
+## Định dạng CSV
+
+`du_lieu_YYYY-MM-DD.csv`, UTF-8 có BOM, xuống dòng `\r\n`. 12 cột đầu giống hệt app PC: Thời gian; P (kW); Điện năng (kWh); Ia, Ib, Ic (A); Ua, Ub, Uc (V); PF; Tần số (Hz); Nhãn. Thêm 2 cột: "P TB 15 phút (kW)" và "Vượt ngưỡng". Mặc định kiểu Excel tiếng Việt (`;` và dấu phẩy thập phân), đổi được ở Cài đặt. Sự kiện (mất đồng hồ, lỗi thẻ, khởi động) ghi vào `loi.log`.
+
+Mất điện: mỗi dòng ghi theo kiểu mở-ghi-đóng nên chỉ có thể mất dòng đang ghi. Khi chưa có giờ hoặc thẻ lỗi, tối đa 300 mẫu được giữ trong RAM và ghi bù khi có lại.

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Chạy toàn bộ kiểm thử firmware trên PC: sinh dữ liệu chuẩn từ app Python, biên dịch C++11, chạy, rồi kiểm tra file CSV bằng app Python.
+set -euo pipefail
+cd "$(dirname "$0")"
+PY=${PYTHON:-python3}
+mkdir -p build
+$PY gen_golden.py
+g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+    test_firmware.cpp -o build/test_firmware
+./build/test_firmware
+TZ=Asia/Ho_Chi_Minh $PY verify_outputs.py

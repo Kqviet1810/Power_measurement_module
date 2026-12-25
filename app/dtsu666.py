@@ -117,6 +117,15 @@ class SerialTransport:
             head = self._read_exact(5, deadline)
             if len(head) < 5:
                 raise ModbusTimeout("Không nhận được phản hồi từ đồng hồ")
+            if head == req[:5]:
+                # Một số module USB-RS485 (tự đảo chiều) nghe lại chính khung vừa gửi:
+                # bỏ phần echo rồi mới đọc phản hồi thật.
+                echo_rest = self._read_exact(len(req) - 5, deadline)
+                if len(echo_rest) < len(req) - 5:
+                    raise ModbusTimeout("Không nhận được phản hồi từ đồng hồ")
+                head = self._read_exact(5, deadline)
+                if len(head) < 5:
+                    raise ModbusTimeout("Không nhận được phản hồi từ đồng hồ")
             if head[1] & 0x80:
                 frame = head
             else:
@@ -183,17 +192,17 @@ class DtsuClient:
         return self.ct_ratio, self.pt_ratio
 
     def detect_word_order(self) -> bool:
-        """Thử đọc Ua theo hai thứ tự word, chọn thứ tự cho giá trị hợp lý."""
-        hi, lo = self._read(0x2006, 2)
+        """Đọc Ua, Ub, Uc theo hai thứ tự word, chọn thứ tự cho nhiều giá trị hợp lý hơn.
 
-        def ok(v: float) -> bool:
-            return math.isfinite(v) and 0 <= v < 50000
+        Giá trị hợp lý là số hữu hạn từ 1 đến 50000 (đơn vị 0.1 V). Word đảo thường cho
+        số rất nhỏ (~1e-41) hoặc NaN nên không được tính là hợp lý; hòa thì giữ thứ tự chuẩn."""
+        regs = self._read(REG_V_BLOCK, 6)
 
-        normal, swapped = regs_to_float(hi, lo), regs_to_float(hi, lo, True)
-        if ok(swapped) and not ok(normal):
-            self.swap_words = True
-        elif ok(normal):
-            self.swap_words = False
+        def score(swap: bool) -> int:
+            vals = [regs_to_float(regs[i], regs[i + 1], swap) for i in range(0, len(regs) - 1, 2)]
+            return sum(1 for v in vals if math.isfinite(v) and 1.0 <= v < 50000)
+
+        self.swap_words = score(True) > score(False)
         return self.swap_words
 
     def read(self) -> Snapshot:

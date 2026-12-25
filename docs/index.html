@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Đo công suất lò VTB-669</title>
+<style>
+:root{
+  --bg:#f4f6f9;--card:#ffffff;--fg:#14202e;--muted:#5b6b7c;--line:#dce3ea;--grid:#e8edf2;
+  --accent:#2563eb;--accent-fg:#ffffff;--bad:#d92d20;--good:#15803d;--warn:#b45309;
+  --c1:#2563eb;--c2:#d97706;--c3:#059669;--shadow:0 1px 2px rgba(16,24,40,.06);
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1620;--card:#162029;--fg:#e6edf3;--muted:#93a4b5;--line:#293644;--grid:#223040;
+    --accent:#4c8dff;--accent-fg:#06101c;--bad:#ff6b5e;--good:#3fcf8e;--warn:#fbbf24;
+    --c1:#60a5fa;--c2:#fbbf24;--c3:#34d399;--shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1620;--card:#162029;--fg:#e6edf3;--muted:#93a4b5;--line:#293644;--grid:#223040;
+  --accent:#4c8dff;--accent-fg:#06101c;--bad:#ff6b5e;--good:#3fcf8e;--warn:#fbbf24;
+  --c1:#60a5fa;--c2:#fbbf24;--c3:#34d399;--shadow:none;
+}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+:root.print-light.print-light.print-light{
+  --bg:#fff;--card:#fff;--fg:#14202e;--muted:#5b6b7c;--line:#dce3ea;--grid:#e8edf2;
+  --accent:#2563eb;--bad:#d92d20;--good:#15803d;--warn:#b45309;--c1:#2563eb;--c2:#d97706;--c3:#059669;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--font)}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px}
+h1{font-size:1.2rem;margin:0;line-height:1.2}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+h2{font-size:1rem;margin:0 0 8px}
+.btn{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:10px;
+  border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;box-shadow:var(--shadow)}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible,input:focus-visible,summary:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+.btn.small{min-height:34px;padding:3px 10px;font-size:.9rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tab{font:inherit;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:10px 14px;cursor:pointer;min-height:44px}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;background:var(--card)}
+.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.drop p{margin:0 0 10px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:.82rem;background:var(--bg);max-width:100%}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+.chip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1;min-width:28px;min-height:28px;border-radius:50%}
+.chip button:hover{color:var(--bad)}
+.msg{margin:8px 0 0;font-size:.9rem;color:var(--muted);min-height:1.2em}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--good)}
+.settings{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.settings label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+input[type=text],input[type=number]{font:inherit;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:10rem;max-width:100%}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;box-shadow:var(--shadow)}
+.card .k{font-size:.78rem;color:var(--muted)}
+.card .v{font-size:1.35rem;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.card .v small{font-size:.8rem;font-weight:500;color:var(--muted)}
+.card .s{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.card.bad .v{color:var(--bad)}.card.warn .v{color:var(--warn)}.card.good .v{color:var(--good)}
+.card.wide{grid-column:span 2}
+.warns{margin:8px 0}
+.warn-item{border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:.9rem;background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.warn-item.bad{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.chartbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.hint{font-size:.8rem;color:var(--muted)}
+.chartbox{margin-bottom:12px}
+.chartbox h2{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.legend{display:inline-flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;font-weight:400;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+canvas.ch{display:block;width:100%;height:280px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+canvas.ch.short{height:220px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:7rem}
+th{color:var(--muted);font-weight:600;font-size:.8rem}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.big{font-size:2.2rem}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.badge{border-radius:999px;padding:3px 10px;font-size:.82rem;border:1px solid var(--line);color:var(--muted)}
+.badge.ok{color:var(--good);border-color:var(--good)}.badge.bad{color:var(--bad);border-color:var(--bad)}.badge.warn{color:var(--warn);border-color:var(--warn)}
+.banner{border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:600;border:1px solid var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+details.guide{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:10px;background:var(--bg)}
+details.guide summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+details.guide li{margin:6px 0}
+code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:.88em;overflow-wrap:anywhere}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding:14px 0 24px}
+.print-head{display:none}
+[hidden]{display:none!important}
+@media (max-width:420px){
+  .wrap{padding:8px}
+  h1{font-size:1.05rem}
+  .btn{padding:6px 10px}
+  .card .v{font-size:1.15rem}
+  .big{font-size:1.8rem}
+  canvas.ch{height:240px}canvas.ch.short{height:200px}
+  .card.wide{grid-column:span 2}
+}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body{background:#fff;color:#000;font-size:11pt}
+  header.top,.tabs,.drop,#tab-live,.chartbar,.actions,footer,.settings .btn,.chip button,#fileMsg{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .panel,.card{box-shadow:none;break-inside:avoid}
+  .print-head{display:block;margin-bottom:8px}
+  .print-head h1{font-size:15pt}
+  .chartbox{break-inside:avoid}
+  canvas.ch{height:220px!important}
+  .cards{grid-template-columns:repeat(4,1fr)}
+  #tab-file[hidden]{display:block!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Đo công suất lò VTB-669</h1>
+      <p class="sub">Xem file CSV và số liệu trực tiếp từ ESP32</p>
+    </div>
+    <button class="btn small" id="themeBtn" type="button" title="Đổi giao diện sáng/tối">Giao diện: Tự động</button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabbtn-file" data-tab="file" aria-selected="true" type="button">Xem file CSV</button>
+    <button class="tab" role="tab" id="tabbtn-live" data-tab="live" aria-selected="false" type="button">Trực tiếp</button>
+  </div>
+
+  <!-- ===================== TAB FILE ===================== -->
+  <main id="tab-file">
+    <div class="drop" id="drop">
+      <p>Kéo thả một hoặc nhiều file CSV (mỗi ngày một file) vào đây. Các file sẽ được ghép lại theo thời gian.</p>
+      <div class="row">
+        <button class="btn primary" id="pickBtn" type="button">Chọn file CSV</button>
+        <button class="btn" id="demoBtn" type="button">Dữ liệu mẫu</button>
+        <button class="btn" id="clearBtn" type="button" hidden>Xóa hết</button>
+      </div>
+      <input type="file" id="fileInput" accept=".csv,.txt,text/csv,text/plain" multiple hidden>
+      <ul class="chips" id="fileList"></ul>
+      <p class="msg" id="fileMsg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div id="result" hidden>
+      <div class="print-head"><h1>Báo cáo công suất lò chân không VTB-669</h1><div id="printPeriod" class="sub"></div></div>
+      <div class="panel settings">
+        <label>Ngưỡng công suất (kW)
+          <input type="number" id="thr" min="0" step="1" inputmode="decimal" placeholder="Ví dụ 100">
+        </label>
+        <span class="hint">Để trống hoặc 0 nếu không dùng. Ngưỡng được so với công suất trung bình trượt 15 phút.</span>
+      </div>
+      <div class="warns" id="warns"></div>
+      <div class="cards" id="cards"></div>
+
+      <div class="panel" style="margin-top:12px">
+        <div class="chartbar">
+          <span class="hint">Cuộn chuột hoặc chụm 2 ngón để phóng to, kéo để di chuyển, chạm/rê để xem giá trị.</span>
+          <span class="row">
+            <button class="btn small" id="zoomIn" type="button" aria-label="Phóng to">+</button>
+            <button class="btn small" id="zoomOut" type="button" aria-label="Thu nhỏ">−</button>
+            <button class="btn small" id="resetView" type="button">Đặt lại</button>
+          </span>
+        </div>
+        <div class="chartbox">
+          <h2>Công suất P (kW)
+            <span class="legend"><span><i style="background:var(--c1)"></i>P tức thời</span><span><i style="background:var(--c2)"></i>Trung bình 15 phút</span><span id="legThr"><i style="background:var(--bad)"></i>Ngưỡng</span></span>
+          </h2>
+          <canvas class="ch" id="cvP" role="img" aria-label="Biểu đồ công suất theo thời gian"></canvas>
+        </div>
+        <div class="chartbox">
+          <h2>Dòng điện 3 pha (A)
+            <span class="legend"><span><i style="background:var(--c1)"></i>Ia</span><span><i style="background:var(--c2)"></i>Ib</span><span><i style="background:var(--c3)"></i>Ic</span></span>
+          </h2>
+          <canvas class="ch short" id="cvI" role="img" aria-label="Biểu đồ dòng điện 3 pha"></canvas>
+        </div>
+        <div class="chartbox" style="margin-bottom:0">
+          <h2>Điện áp 3 pha (V)
+            <span class="legend"><span><i style="background:var(--c1)"></i>Ua</span><span><i style="background:var(--c2)"></i>Ub</span><span><i style="background:var(--c3)"></i>Uc</span></span>
+          </h2>
+          <canvas class="ch short" id="cvU" role="img" aria-label="Biểu đồ điện áp 3 pha"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Các giai đoạn theo nhãn</h2>
+        <div class="tbl"><table id="segTable"></table></div>
+        <p class="hint" id="segNote"></p>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="dlReport" type="button">Tải báo cáo tóm tắt (CSV)</button>
+        <button class="btn" id="printBtn" type="button">In báo cáo</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== TAB LIVE ===================== -->
+  <main id="tab-live" hidden>
+    <div class="panel">
+      <h2>Xem trực tiếp từ ESP32</h2>
+      <div class="row" style="justify-content:flex-start">
+        <label for="ip" class="hint">Địa chỉ IP của ESP32</label>
+        <input type="text" id="ip" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.4.1">
+        <button class="btn primary" id="connBtn" type="button">Kết nối</button>
+        <button class="btn" id="discBtn" type="button" hidden>Ngắt</button>
+      </div>
+      <p class="msg" id="liveMsg" role="status" aria-live="polite">Chưa kết nối.</p>
+      <div class="banner" id="httpsBanner" hidden>Trang này đang mở bằng https nên trình duyệt sẽ chặn việc gọi http://địa-chỉ-ESP32. Hãy làm theo hướng dẫn bên dưới.</div>
+
+      <div id="liveBody" hidden>
+        <div class="banner" id="overBanner" hidden>VƯỢT NGƯỠNG</div>
+        <div class="badges" id="badges"></div>
+        <div class="live-grid" id="liveBig"></div>
+        <div class="live-grid" id="liveSmall"></div>
+        <p class="hint" id="liveFoot"></p>
+        <div class="chartbox" style="margin-top:10px">
+          <h2>Công suất gần đây (kW)
+            <span class="legend"><span><i style="background:var(--c1)"></i>P</span><span><i style="background:var(--c2)"></i>Trung bình 15 phút</span></span>
+          </h2>
+          <canvas class="ch short" id="cvL" role="img" aria-label="Biểu đồ công suất trực tiếp"></canvas>
+        </div>
+      </div>
+
+      <details class="guide" id="mixGuide">
+        <summary>Không kết nối được? Hướng dẫn (lỗi chặn nội dung hỗn hợp, “mixed content”)</summary>
+        <p>Trình duyệt không cho một trang https (như trang trên GitHub Pages) gọi sang địa chỉ http của ESP32, vì ESP32 không có chứng chỉ https. Có hai cách:</p>
+        <ol>
+          <li><b>Cách chính:</b> mở thẳng trang do chính ESP32 phục vụ: <a id="espLink" href="http://192.168.4.1/" target="_blank" rel="noopener">http://192.168.4.1/</a>. Trang này cùng nguồn với ESP32 nên không bị chặn. Điện thoại hoặc máy tính phải đang dùng cùng mạng Wi-Fi với ESP32 (hoặc nối vào Wi-Fi do chính ESP32 phát, thường có địa chỉ 192.168.4.1).</li>
+          <li><b>Cách phụ:</b> bấm nút <i>Tải trang này về</i> bên dưới, rồi mở file đã tải bằng trình duyệt trên máy tính (địa chỉ bắt đầu bằng <code>file://</code>). Trang mở từ file được phép gọi http nên chế độ trực tiếp chạy được. Trên điện thoại, nhất là iPhone, cách này thường không dùng được, hãy dùng cách chính.</li>
+          <li>Firmware ESP32 cần trả về header <code>Access-Control-Allow-Origin: *</code> ở địa chỉ <code>/api/live</code> thì trang mở từ file hoặc từ nơi khác mới đọc được.</li>
+          <li>Khi nối vào Wi-Fi của ESP32, điện thoại có thể báo “không có Internet” và tự chuyển sang 4G. Hãy chọn giữ kết nối Wi-Fi đó, hoặc tạm tắt dữ liệu di động.</li>
+        </ol>
+        <p><button class="btn" id="saveSelf" type="button">Tải trang này về</button></p>
+        <p class="hint" id="saveMsg"></p>
+      </details>
+    </div>
+  </main>
+
+  <footer>Trang chạy hoàn toàn trong trình duyệt, dữ liệu CSV không được gửi đi đâu. Biểu đồ tự vẽ nên dùng được khi không có mạng.
+    <br><button class="btn small" id="saveSelf2" type="button" style="margin-top:8px">Tải trang này về</button></footer>
+</div>
+
+<!-- ============================ LÕI XỬ LÝ (không phụ thuộc giao diện, được kiểm thử bằng Node) ============================ -->
+<script id="core-src">
+/*CORE-BEGIN*/
+const Core = (function () {
+  'use strict';
+  const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  const TS_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{1,2}):(\d{1,2})$/;
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtDT(t) {
+    const d = new Date(t * 1000);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+      pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function fmtHMS(t) {
+    const d = new Date(t * 1000);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function fmtNum(x, d, group) {
+    if (x === null || x === undefined || typeof x !== 'number' || !isFinite(x)) return '—';
+    const s = Math.abs(x).toFixed(d);
+    let parts = s.split('.'), ip = parts[0];
+    if (group) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (x < 0 && +s !== 0 ? '-' : '') + ip + (parts[1] ? ',' + parts[1] : '');
+  }
+  function fmtDur(s) {
+    s = Math.max(0, Math.round(s));
+    const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    if (d > 0) return d + ' ngày ' + h + ' giờ ' + pad(m) + ' phút';
+    if (h > 0) return h + ' giờ ' + pad(m) + ' phút';
+    if (m > 0) return m + ' phút ' + pad(sec) + ' giây';
+    return sec + ' giây';
+  }
+
+  function parseTS(s) {
+    const m = TS_RE.exec(s.trim());
+    if (!m) return NaN;
+    const y = +m[1], mo = +m[2], da = +m[3], h = +m[4], mi = +m[5], se = +m[6];
+    if (mo < 1 || mo > 12 || da < 1 || da > 31 || h > 23 || mi > 59 || se > 59) return NaN;
+    const d = new Date(y, mo - 1, da, h, mi, se);
+    if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return NaN;
+    return d.getTime() / 1000;
+  }
+  function parseNum(s, decimalComma) {
+    let x = s.trim();
+    if (decimalComma) x = x.replace(/,/g, '.');
+    return NUM_RE.test(x) ? Number(x) : NaN;
+  }
+  function splitLine(line, d) {
+    if (line.indexOf('"') < 0) return line.split(d);
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (q) {
+        if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === d) { out.push(cur); cur = ''; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  // Đọc CSV do ESP32 hoặc app PC ghi. Tự nhận ';' (thập phân ',') hoặc ',' ('.'), bỏ BOM, bỏ dòng hỏng.
+  function parseCSV(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const lines = text.split(/\r\n|\r|\n/);
+    let h = 0;
+    while (h < lines.length && lines[h].trim() === '') h++;
+    const res = { rows: [], bad: 0, delim: ',', decimalComma: false, extraCols: false, lines: 0 };
+    if (h >= lines.length) return res;
+    const first = lines[h];
+    const ns = first.split(';').length - 1, nc = first.split(',').length - 1;
+    const delim = (ns >= nc && ns > 0) ? ';' : ',';
+    const dc = delim === ';';
+    res.delim = delim; res.decimalComma = dc;
+    // Nếu dòng đầu không phải tiêu đề (bắt đầu bằng giờ) thì vẫn coi là dữ liệu.
+    const firstCell = splitLine(first, delim)[0] || '';
+    const start = TS_RE.test(firstCell.trim()) ? h : h + 1;
+    for (let i = start; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.trim() === '') continue;
+      res.lines++;
+      const c = splitLine(line, delim);
+      if (c.length < 11) { res.bad++; continue; }
+      const t = parseTS(c[0]);
+      if (!isFinite(t)) { res.bad++; continue; }
+      const v = new Array(10); let ok = true;
+      for (let k = 0; k < 10; k++) {
+        const x = parseNum(c[k + 1], dc);
+        if (!isFinite(x)) { ok = false; break; }
+        v[k] = x;
+      }
+      if (!ok) { res.bad++; continue; }
+      const row = { t: t, p: v[0], kwh: v[1], ia: v[2], ib: v[3], ic: v[4], ua: v[5], ub: v[6], uc: v[7],
+        pf: v[8], hz: v[9], label: c.length > 11 ? c[11].trim() : '' };
+      if (c.length > 12) {
+        res.extraCols = true;
+        row.avg = c[12].trim() === '' ? NaN : parseNum(c[12], dc);
+        row.over = c.length > 13 ? c[13].trim() : '';
+      }
+      res.rows.push(row);
+    }
+    return res;
+  }
+
+  // Ghép nhiều mảng dòng theo thời gian; trùng đúng giây thì giữ một dòng (giữ nhãn nếu có).
+  function mergeRows(list) {
+    let all = [];
+    for (const a of list) for (const r of a) all.push(r);
+    all = all.map(function (r, i) { return [r, i]; })
+      .sort(function (a, b) { return a[0].t - b[0].t || a[1] - b[1]; })
+      .map(function (x) { return x[0]; });
+    const out = [];
+    for (const r of all) {
+      const last = out.length ? out[out.length - 1] : null;
+      if (last && last.t === r.t) {
+        if (!last.label && r.label) out[out.length - 1] = Object.assign({}, last, { label: r.label });
+        continue;
+      }
+      out.push(r);
+    }
+    return out;
+  }
+
+  function median(a) {
+    a = a.slice().sort(function (x, y) { return x - y; });
+    const n = a.length;
+    return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2;
+  }
+
+  function segments(samples, gapMax) {
+    const segs = []; let cur = null, prev = null;
+    for (const s of samples) {
+      if (prev !== null && cur !== null) {
+        const dt = s.t - prev.t;
+        if (dt > 0 && dt <= gapMax) {
+          cur.kwh += (prev.p + s.p) / 2 * dt / 3600;
+          cur._cov += dt;
+        }
+        cur.end_t = s.t;
+      }
+      if (cur === null || s.label) {
+        cur = { name: s.label || 'Bắt đầu', start_t: s.t, end_t: s.t, kwh: 0, peak_kw: 0, _sum: 0, _n: 0, _cov: 0 };
+        segs.push(cur);
+      }
+      cur.peak_kw = Math.max(cur.peak_kw, s.p);
+      cur._sum += s.p; cur._n += 1;
+      prev = s;
+    }
+    for (const g of segs) {
+      g.avg_kw = g._cov > 0 ? g.kwh * 3600 / g._cov : (g._n ? g._sum / g._n : 0);
+      g.duration_s = g.end_t - g.start_t;
+      delete g._sum; delete g._n; delete g._cov;
+    }
+    return segs;
+  }
+
+  // Thống kê giống app PC (app/session.py: StatsAccumulator + analyze).
+  function analyze(samples, opts) {
+    opts = opts || {};
+    const demandMin = opts.demandMin == null ? 15 : opts.demandMin;
+    const thr = opts.threshold || 0;
+    const N = samples.length;
+    let interval = opts.intervalS;
+    if (interval == null) {
+      const dts = [];
+      for (let i = 0; i < 200 && i + 1 < N; i++) {
+        const dt = samples[i + 1].t - samples[i].t;
+        if (dt > 0) dts.push(dt);
+      }
+      interval = dts.length ? median(dts) : 5;
+    }
+    const iv = Math.max(1, interval), gapMax = Math.max(3 * iv, 10), windowS = demandMin * 60;
+    let n = 0, first = null, last = null, peak = 0, peakT = null, kwhInt = 0, cov = 0,
+      sumPf = 0, nPf = 0, peakDem = null, peakDemT = null, demNow = null, above = 0, gaps = 0;
+    const peakI = [0, 0, 0];
+    let wt = [], wp = [], head = 0, wsum = 0;
+    const dem = new Float64Array(N).fill(NaN);
+    for (let idx = 0; idx < N; idx++) {
+      const s = samples[idx], prev = last;
+      if (first === null) first = s;
+      if (prev !== null) {
+        const dt = s.t - prev.t;
+        if (dt <= 0) continue;
+        if (dt <= gapMax) {
+          kwhInt += (prev.p + s.p) / 2 * dt / 3600;
+          cov += dt;
+          if (demNow !== null && thr > 0 && demNow > thr) above += dt;
+        } else {
+          gaps++; wt = []; wp = []; head = 0; wsum = 0;
+        }
+      }
+      last = s; n++;
+      if (s.p >= peak) { peak = s.p; peakT = s.t; }
+      if (Math.abs(s.pf) > 0 && s.p > 1.0) { sumPf += Math.abs(s.pf); nPf++; }
+      if (s.ia > peakI[0]) peakI[0] = s.ia;
+      if (s.ib > peakI[1]) peakI[1] = s.ib;
+      if (s.ic > peakI[2]) peakI[2] = s.ic;
+      wt.push(s.t); wp.push(s.p); wsum += s.p;
+      while (head < wt.length && s.t - wt[head] > windowS) { wsum -= wp[head]; head++; }
+      if (head > 2048) { wt = wt.slice(head); wp = wp.slice(head); head = 0; }
+      if (head < wt.length && s.t - wt[head] >= windowS * 0.95) {
+        demNow = wsum / (wt.length - head);
+        if (peakDem === null || demNow > peakDem) { peakDem = demNow; peakDemT = s.t; }
+      } else demNow = null;
+      if (demNow !== null) dem[idx] = demNow;
+    }
+    const kwhMeter = (first && last && last.kwh >= first.kwh) ? last.kwh - first.kwh : null;
+    const avg = cov > 0 ? kwhInt * 3600 / cov : (last ? last.p : 0);
+    return {
+      samples: n,
+      start_t: first ? first.t : null,
+      end_t: last ? last.t : null,
+      elapsed_s: first && last ? last.t - first.t : 0,
+      peak_kw: peak, peak_kw_t: peakT,
+      avg_kw: avg,
+      kwh_integral: kwhInt,
+      kwh_meter: kwhMeter,
+      avg_pf: nPf ? sumPf / nPf : null,
+      peak_i: peakI,
+      peak_demand: peakDem, peak_demand_t: peakDemT,
+      demand_now: demNow,
+      above_threshold_s: above,
+      gaps: gaps,
+      interval_s: interval,
+      gap_max: gapMax,
+      segments: segments(samples, gapMax),
+      dem: dem
+    };
+  }
+
+  // Dữ liệu giả lập ~3 giờ, chu kỳ 5 giây, lò tăng tải 90 giây rồi giữ 110 kW.
+  function makeSample(startEpoch) {
+    let seed = 20261225;
+    function rnd() {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+    const rows = [], total = 3 * 3600, step = 5;
+    let kwh = 1234.5, prevT = null, prevP = 0;
+    for (let s = 0; s <= total; s += step) {
+      if (s > 7200 && s < 7320) continue;   // khoảng trống dữ liệu 2 phút
+      let p, label = '';
+      if (s < 120) { p = 2.2 + rnd() * 0.6; if (s === 0) label = 'Khởi động'; }
+      else if (s < 210) { p = 2.5 + (110 - 2.5) * (s - 120) / 90 + (rnd() - 0.5) * 2; if (s === 120) label = 'Tăng tải'; }
+      else if (s < 6600) { p = 110 + (rnd() - 0.5) * 3 + 1.2 * Math.sin(s / 300); if (s === 210) label = 'Giữ 110 kW'; }
+      else if (s < 9600) { p = 45 + (rnd() - 0.5) * 2; if (s === 6600) label = 'Giữ nhiệt (tủ 45 kW)'; }
+      else { p = 7 + (rnd() - 0.5) * 1.5; if (s === 9600) label = 'Làm nguội'; }
+      if (prevT !== null) kwh += (prevP + p) / 2 * (s - prevT) / 3600;
+      prevT = s; prevP = p;
+      const pf = 0.55 + 0.38 * Math.min(1, p / 60);
+      const ua = 228 + (rnd() - 0.5) * 1.6, ub = 226.5 + (rnd() - 0.5) * 1.6, uc = 229.5 + (rnd() - 0.5) * 1.6;
+      const ia = p * 1000 / (3 * ua * pf), ib = p * 1000 / (3 * ub * pf) * 0.98, ic = p * 1000 / (3 * uc * pf) * 1.02;
+      rows.push({ t: startEpoch + s, p: p, kwh: kwh, ia: ia, ib: ib, ic: ic, ua: ua, ub: ub, uc: uc, pf: pf,
+        hz: 50 + (rnd() - 0.5) * 0.1, label: label });
+    }
+    return rows;
+  }
+
+  // Báo cáo tóm tắt dạng CSV (dấu ';' và thập phân ',', mở thẳng bằng Excel tiếng Việt).
+  function buildReport(res, thr, fileNames) {
+    function q(s) { s = String(s); return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    function txt(s) { s = String(s); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; }
+    function n(x, d) { return (x === null || x === undefined || !isFinite(x)) ? '' : x.toFixed(d).replace('.', ','); }
+    const L = [];
+    function add() { L.push(Array.prototype.slice.call(arguments).map(q).join(';')); }
+    add('Báo cáo công suất lò chân không VTB-669');
+    add('Tạo lúc', fmtDT(Date.now() / 1000));
+    add('File nguồn', txt((fileNames || []).join(' | ')));
+    add('');
+    add('Mục', 'Giá trị', 'Đơn vị');
+    add('Bắt đầu', res.start_t == null ? '' : fmtDT(res.start_t), '');
+    add('Kết thúc', res.end_t == null ? '' : fmtDT(res.end_t), '');
+    add('Thời gian đo', n(res.elapsed_s, 0), 'giây');
+    add('Số mẫu', res.samples, 'mẫu');
+    add('Chu kỳ lấy mẫu', n(res.interval_s, 1), 'giây');
+    add('Công suất đỉnh', n(res.peak_kw, 3), 'kW');
+    add('Giờ đạt đỉnh', res.peak_kw_t == null ? '' : fmtDT(res.peak_kw_t), '');
+    add('Công suất trung bình', n(res.avg_kw, 3), 'kW');
+    add('Điện năng tích phân', n(res.kwh_integral, 2), 'kWh');
+    add('Điện năng đồng hồ (cuối trừ đầu)', n(res.kwh_meter, 2), 'kWh');
+    add('PF trung bình (khi P > 1 kW)', n(res.avg_pf, 3), '');
+    add('Dòng đỉnh Ia', n(res.peak_i[0], 2), 'A');
+    add('Dòng đỉnh Ib', n(res.peak_i[1], 2), 'A');
+    add('Dòng đỉnh Ic', n(res.peak_i[2], 2), 'A');
+    add('Demand 15 phút đỉnh', n(res.peak_demand, 3), 'kW');
+    add('Giờ đạt demand đỉnh', res.peak_demand_t == null ? '' : fmtDT(res.peak_demand_t), '');
+    add('Ngưỡng', thr > 0 ? n(thr, 1) : '', thr > 0 ? 'kW' : '');
+    add('Thời gian demand vượt ngưỡng', thr > 0 ? n(res.above_threshold_s, 0) : '', thr > 0 ? 'giây' : '');
+    add('Số khoảng trống dữ liệu', res.gaps, 'lần');
+    add('');
+    add('Giai đoạn', 'Bắt đầu', 'Thời lượng (giây)', 'kWh', 'kW trung bình', 'kW đỉnh');
+    for (const g of res.segments) {
+      add(txt(g.name), fmtDT(g.start_t), n(g.duration_s, 0), n(g.kwh, 2), n(g.avg_kw, 2), n(g.peak_kw, 2));
+    }
+    return L.join('\r\n') + '\r\n';
+  }
+
+  return { parseCSV: parseCSV, mergeRows: mergeRows, analyze: analyze, segments: segments, makeSample: makeSample,
+    buildReport: buildReport, fmtDT: fmtDT, fmtHMS: fmtHMS, fmtNum: fmtNum, fmtDur: fmtDur, pad: pad };
+})();
+/*CORE-END*/
+</script>
+
+<!-- ============================ GIAO DIỆN ============================ -->
+<script>
+(function () {
+'use strict';
+const $ = function (id) { return document.getElementById(id); };
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+const esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* bỏ qua */ } }
+const F = Core.fmtNum;
+
+/* ---------- giao diện sáng/tối ---------- */
+const THEMES = ['auto', 'light', 'dark'], THEME_NAME = { auto: 'Tự động', light: 'Sáng', dark: 'Tối' };
+let theme = lsGet('vtb669.theme');
+if (THEMES.indexOf(theme) < 0) theme = 'auto';
+function applyTheme() {
+  if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', theme);
+  $('themeBtn').textContent = 'Giao diện: ' + THEME_NAME[theme];
+  redrawAll();
+}
+$('themeBtn').addEventListener('click', function () {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % 3];
+  lsSet('vtb669.theme', theme);
+  applyTheme();
+});
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const h = function () { redrawAll(); };
+  if (mq.addEventListener) mq.addEventListener('change', h); else if (mq.addListener) mq.addListener(h);
+}
+function palette() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = function (n) { return cs.getPropertyValue(n).trim(); };
+  return { fg: g('--fg'), muted: g('--muted'), line: g('--line'), grid: g('--grid'), card: g('--card'),
+    c: [g('--c1'), g('--c2'), g('--c3')], bad: g('--bad') };
+}
+
+/* ---------- biểu đồ canvas tự vẽ ---------- */
+function lowerBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; }
+function upperBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; }
+function niceStep(raw) {
+  const e = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
+}
+const TSTEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800];
+
+class Group {
+  constructor() { this.charts = []; this.F0 = 0; this.F1 = 60; this.x0 = 0; this.x1 = 60; this.full = true; this.cursor = null; this.minSpan = 10; this.raf = 0; }
+  setFull(F0, F1, keep) {
+    if (!(F1 - F0 >= 1)) { F0 -= 30; F1 += 30; }
+    this.F0 = F0; this.F1 = F1;
+    if (!keep || this.full) { this.x0 = F0; this.x1 = F1; this.full = true; }
+    else this.setView(this.x0, this.x1);
+    this.draw();
+  }
+  setView(a, b) {
+    const full = this.F1 - this.F0;
+    let span = Math.min(full, Math.max(Math.min(this.minSpan, full), b - a));
+    a = Math.max(this.F0, Math.min(a, this.F1 - span));
+    this.x0 = a; this.x1 = a + span; this.full = span >= full - 1e-6;
+    this.draw();
+  }
+  reset() { this.cursor = null; this.x0 = this.F0; this.x1 = this.F1; this.full = true; this.draw(); }
+  zoom(factor, anchor) {
+    const span = this.x1 - this.x0;
+    if (anchor == null) anchor = (this.x0 + this.x1) / 2;
+    const frac = (anchor - this.x0) / span, ns = span * factor;
+    this.setView(anchor - frac * ns, anchor - frac * ns + ns);
+  }
+  draw() { if (this.raf) return; const me = this; this.raf = requestAnimationFrame(function () { me.raf = 0; me.drawNow(); }); }
+  drawNow() { for (const c of this.charts) c.draw(); }
+}
+
+class Chart {
+  constructor(canvas, group, cfg) {
+    this.cv = canvas; this.ctx = canvas.getContext('2d'); this.group = group; this.cfg = cfg;
+    this.data = null; this.w = 0; this.h = 0; this.dpr = 1; this.L = cfg.left || 52; this.R = 10; this.T = 8; this.B = 32;
+    this.ptrs = new Map(); this.moved = false; this.pinch = null;
+    group.charts.push(this);
+    this.bind();
+    const me = this;
+    if (window.ResizeObserver) new ResizeObserver(function () { me.resize(); }).observe(canvas);
+    else window.addEventListener('resize', function () { me.resize(); });
+    this.resize();
+  }
+  resize() {
+    const r = this.cv.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.round(r.width), h = Math.round(r.height);
+    if (w === this.w && h === this.h && dpr === this.dpr) return;
+    this.w = w; this.h = h; this.dpr = dpr;
+    this.cv.width = Math.max(1, Math.round(w * dpr)); this.cv.height = Math.max(1, Math.round(h * dpr));
+    this.group.draw();
+  }
+  setData(d) { this.data = d; }
+  pw() { return Math.max(1, this.w - this.L - this.R); }
+  xToT(x) { const g = this.group; return g.x0 + (x - this.L) / this.pw() * (g.x1 - g.x0); }
+  bind() {
+    const cv = this.cv, me = this, g = this.group;
+    function px(e) { return e.clientX - cv.getBoundingClientRect().left; }
+    cv.addEventListener('pointerdown', function (e) {
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ }
+      const x = px(e);
+      me.ptrs.set(e.pointerId, { x: x, sx: x, type: e.pointerType });
+      if (me.ptrs.size === 1) me.moved = false;
+      if (me.ptrs.size === 2) { me.pinch = me.pinchState(); me.moved = true; g.cursor = null; }
+    });
+    cv.addEventListener('pointermove', function (e) {
+      const x = px(e), p = me.ptrs.get(e.pointerId);
+      if (!p) { if (e.pointerType === 'mouse') { g.cursor = me.xToT(x); g.draw(); } return; }
+      if (me.ptrs.size === 1) {
+        if (!me.moved && Math.abs(x - p.sx) < 4) return;
+        me.moved = true;
+        const dx = x - p.x; p.x = x; g.cursor = null;
+        const span = g.x1 - g.x0, dt = -dx * span / me.pw();
+        g.setView(g.x0 + dt, g.x1 + dt);
+      } else if (me.ptrs.size === 2) {
+        p.x = x;
+        const st = me.pinchState(), prev = me.pinch;
+        if (prev && st.dist > 8) {
+          const span = (g.x1 - g.x0) * prev.dist / st.dist;
+          const anchor = me.xToT(prev.mid);
+          const frac = (st.mid - me.L) / me.pw();
+          g.setView(anchor - frac * span, anchor - frac * span + span);
+        }
+        me.pinch = me.pinchState();
+      }
+    });
+    function end(e) {
+      const p = me.ptrs.get(e.pointerId);
+      if (!p) return;
+      me.ptrs.delete(e.pointerId);
+      if (!me.moved && p.type !== 'mouse' && e.type === 'pointerup') { g.cursor = me.xToT(p.x); g.draw(); }
+      me.pinch = null;
+      if (me.ptrs.size === 1) { const q = me.ptrs.values().next().value; q.sx = q.x; me.moved = true; }
+    }
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !me.ptrs.size) { g.cursor = null; g.draw(); } });
+    cv.addEventListener('dblclick', function () { g.reset(); });
+    cv.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      const x = px(e);
+      let dy = e.deltaY, dx = e.deltaX;
+      if (e.deltaMode === 1) { dy *= 16; dx *= 16; }
+      if (Math.abs(dx) > Math.abs(dy) || e.shiftKey) {
+        const d = (Math.abs(dx) > Math.abs(dy) ? dx : dy) * (g.x1 - g.x0) / me.pw();
+        g.setView(g.x0 + d, g.x1 + d);
+      } else g.zoom(Math.exp(dy * 0.0015), me.xToT(x));
+    }, { passive: false });
+  }
+  pinchState() {
+    const a = Array.from(this.ptrs.values());
+    if (a.length < 2) return null;
+    return { dist: Math.max(1, Math.abs(a[0].x - a[1].x)), mid: (a[0].x + a[1].x) / 2 };
+  }
+
+  plot(ys, i0, i1, xOf, yOf, color, width, dash) {
+    const ctx = this.ctx, t = this.data.t, gapMax = this.data.gapMax || 1e12;
+    ctx.beginPath();
+    let pen = false, has = false, col = 0, colX = 0, cnt = 0, fy = 0, ly = 0, mn = 0, mx = 0, imn = 0, imx = 0;
+    function emit(x, y) { if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y); }
+    function flush() {
+      if (!has) return;
+      if (cnt === 1) emit(colX, yOf(fy));
+      else {
+        const cx = col + 0.5;
+        emit(cx, yOf(fy));
+        if (imn < imx) { emit(cx, yOf(mn)); emit(cx, yOf(mx)); } else { emit(cx, yOf(mx)); emit(cx, yOf(mn)); }
+        emit(cx, yOf(ly));
+      }
+      has = false;
+    }
+    for (let i = i0; i <= i1; i++) {
+      const y = ys[i];
+      if (!(y === y)) { flush(); pen = false; continue; }
+      if (i > i0 && t[i] - t[i - 1] > gapMax) { flush(); pen = false; }
+      const x = xOf(t[i]), c = Math.floor(x);
+      if (has && c !== col) flush();
+      if (!has) { has = true; col = c; colX = x; cnt = 1; fy = ly = mn = mx = y; imn = imx = i; }
+      else {
+        cnt++; ly = y;
+        if (y < mn) { mn = y; imn = i; }
+        if (y > mx) { mx = y; imx = i; }
+      }
+    }
+    flush();
+    ctx.strokeStyle = color; ctx.lineWidth = width || 1.5; ctx.lineJoin = 'round';
+    ctx.setLineDash(dash || []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  draw() {
+    const ctx = this.ctx, W = this.w, H = this.h, dpr = this.dpr;
+    if (!W || !H) return;
+    const P = palette(), cfg = this.cfg, g = this.group, D = this.data;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '11px ' + FONT;
+    const L = this.L, R = this.R, T = this.T, B = this.B, pw = W - L - R, ph = H - T - B;
+    if (pw < 30 || ph < 30) return;
+    if (!D || !D.t.length) {
+      ctx.fillStyle = P.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Chưa có dữ liệu', W / 2, H / 2); return;
+    }
+    const t = D.t, n = t.length, x0 = g.x0, x1 = g.x1, span = x1 - x0;
+    const i0 = Math.max(0, lowerBound(t, x0) - 1), i1 = Math.min(n - 1, upperBound(t, x1));
+    let vmin = Infinity, vmax = -Infinity;
+    for (const s of cfg.series) {
+      const ys = D[s.k]; if (!ys) continue;
+      for (let i = i0; i <= i1; i++) { const v = ys[i]; if (v < vmin) vmin = v; if (v > vmax) vmax = v; }
+    }
+    const thr = cfg.thr && D.thr > 0 ? D.thr : 0;
+    if (thr > 0 && isFinite(vmax) && thr < vmax * 2.5) { vmin = Math.min(vmin, thr); vmax = Math.max(vmax, thr); }
+    if (!isFinite(vmin)) { vmin = 0; vmax = 1; }
+    if (cfg.zero) vmin = Math.min(0, vmin);
+    if (cfg.minSpan && isFinite(vmax) && vmax - vmin < cfg.minSpan) { const mid = (vmax + vmin) / 2; vmin = mid - cfg.minSpan / 2; vmax = mid + cfg.minSpan / 2; }
+    if (vmax - vmin < 1e-6) vmax = vmin + 1;
+    const padv = (vmax - vmin) * 0.06;
+    if (!cfg.zero || vmin < 0) vmin -= padv;
+    vmax += padv;
+    const xOf = function (tt) { return L + (tt - x0) / span * pw; };
+    const yOf = function (v) { return T + ph - (v - vmin) / (vmax - vmin) * ph; };
+
+    // lưới + trục Y
+    const ystep = niceStep((vmax - vmin) / Math.max(2, Math.floor(ph / 38)));
+    const ydec = Math.max(0, Math.min(3, -Math.floor(Math.log10(ystep) + 1e-9)));
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+    for (let v = Math.ceil(vmin / ystep) * ystep; v <= vmax + 1e-9; v += ystep) {
+      const y = Math.round(yOf(v)) + 0.5;
+      ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      ctx.fillStyle = P.muted; ctx.fillText(F(Math.abs(v) < 1e-9 ? 0 : v, ydec), L - 6, y);
+    }
+    // trục X
+    const off = -new Date(x0 * 1000).getTimezoneOffset() * 60;
+    let xs = TSTEPS[TSTEPS.length - 1];
+    for (const s of TSTEPS) { if (span / s <= pw / 64) { xs = s; break; } }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    let lastDay = -1;
+    for (let tk = Math.ceil((x0 + off) / xs) * xs - off; tk <= x1 + 1e-6; tk += xs) {
+      const x = Math.round(xOf(tk)) + 0.5;
+      ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
+      const d = new Date(tk * 1000);
+      let lab = xs >= 86400 ? Core.pad(d.getDate()) + '/' + Core.pad(d.getMonth() + 1)
+        : (xs < 60 ? Core.fmtHMS(tk) : Core.pad(d.getHours()) + ':' + Core.pad(d.getMinutes()));
+      ctx.fillStyle = P.muted; ctx.fillText(lab, Math.min(x, W - ctx.measureText(lab).width / 2 - 1), T + ph + 5);
+      const day = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+      if (xs < 86400 && day !== lastDay && (span > 43200 || d.getHours() === 0 && d.getMinutes() === 0 || lastDay === -1 && span > 3600 * 3)) {
+        ctx.fillText(Core.pad(d.getDate()) + '/' + Core.pad(d.getMonth() + 1), x, T + ph + 17);
+      }
+      lastDay = day;
+    }
+    // khung
+    ctx.strokeStyle = P.line; ctx.strokeRect(L + 0.5, T + 0.5, pw, ph);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+
+    // vạch nhãn giai đoạn
+    const labs = D.labels || [];
+    if (labs.length) {
+      const lt = D.labelT;
+      let a = lowerBound(lt, x0), b = upperBound(lt, x1);
+      ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+      const ends = [-1e9, -1e9];
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      for (let k = a; k < b; k++) {
+        const x = Math.round(xOf(lt[k])) + 0.5;
+        ctx.strokeStyle = P.muted; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
+        if (cfg.labels) {
+          let name = labs[k].name; if (name.length > 24) name = name.slice(0, 23) + '…';
+          const w = ctx.measureText(name).width + 6;
+          const row = x >= ends[0] ? 0 : (x >= ends[1] ? 1 : -1);
+          if (row >= 0) {
+            ends[row] = x + w + 2;
+            ctx.setLineDash([]);
+            ctx.fillStyle = P.card; ctx.globalAlpha = 0.85; ctx.fillRect(x + 1, T + 2 + row * 15, w, 14); ctx.globalAlpha = 1;
+            ctx.fillStyle = P.fg; ctx.fillText(name, x + 4, T + 4 + row * 15);
+            ctx.setLineDash([4, 3]);
+          }
+        }
+      }
+      ctx.setLineDash([]);
+    }
+    // đường ngưỡng
+    if (thr > 0) {
+      const y = Math.round(yOf(thr)) + 0.5;
+      ctx.strokeStyle = P.bad; ctx.lineWidth = 1.5; ctx.setLineDash([7, 4]);
+      ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // các đường
+    cfg.series.forEach(function (s, idx) {
+      const ys = D[s.k]; if (!ys) return;
+      this.plot(ys, i0, i1, xOf, yOf, P.c[s.c != null ? s.c : idx], s.w || 1.5, s.dash);
+    }, this);
+    ctx.restore();
+
+    // con trỏ + giá trị
+    const ct = g.cursor;
+    if (ct != null && ct >= x0 && ct <= x1) {
+      let j = lowerBound(t, ct);
+      if (j > 0 && (j >= n || ct - t[j - 1] < t[j] - ct)) j--;
+      if (j >= n) j = n - 1;
+      const cx = Math.round(xOf(t[j])) + 0.5;
+      ctx.strokeStyle = P.fg; ctx.globalAlpha = 0.5; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, T); ctx.lineTo(cx, T + ph); ctx.stroke(); ctx.globalAlpha = 1;
+      const lines = [Core.fmtDT(t[j])];
+      const cols = [null];
+      cfg.series.forEach(function (s, idx) {
+        const ys = D[s.k]; if (!ys) return;
+        const v = ys[j];
+        lines.push(s.name + ': ' + (v === v ? F(v, cfg.dec) : '—') + ' ' + cfg.unit);
+        cols.push(P.c[s.c != null ? s.c : idx]);
+        if (v === v) { ctx.fillStyle = P.c[s.c != null ? s.c : idx]; ctx.beginPath(); ctx.arc(cx, yOf(v), 3.5, 0, 6.3); ctx.fill(); }
+      });
+      const lb = D.labelAt ? D.labelAt(j) : '';
+      if (lb) { lines.push('Nhãn: ' + lb); cols.push(null); }
+      ctx.font = '12px ' + FONT;
+      let tw = 0; for (const s of lines) tw = Math.max(tw, ctx.measureText(s).width);
+      const bw = tw + 22, bh = lines.length * 16 + 8;
+      let bx = cx + 10; if (bx + bw > W - 2) bx = cx - 10 - bw; if (bx < 2) bx = 2;
+      const by = T + 4;
+      ctx.fillStyle = P.card; ctx.globalAlpha = 0.94; ctx.fillRect(bx, by, bw, bh); ctx.globalAlpha = 1;
+      ctx.strokeStyle = P.line; ctx.strokeRect(bx + 0.5, by + 0.5, bw, bh);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      lines.forEach(function (s, k) {
+        const y = by + 12 + k * 16;
+        if (cols[k]) { ctx.fillStyle = cols[k]; ctx.fillRect(bx + 6, y - 2, 8, 4); ctx.fillStyle = P.fg; ctx.fillText(s, bx + 18, y); }
+        else { ctx.fillStyle = k === 0 ? P.muted : P.fg; ctx.fillText(s, bx + 8, y); }
+      });
+      ctx.font = '11px ' + FONT;
+    }
+  }
+}
+
+/* ---------- trạng thái chế độ xem file ---------- */
+const grp = new Group();
+const chP = new Chart($('cvP'), grp, { series: [{ k: 'p', name: 'P', c: 0 }, { k: 'dem', name: 'TB 15 phút', c: 1, w: 2 }], unit: 'kW', dec: 2, zero: true, thr: true, labels: true, left: 54 });
+const chI = new Chart($('cvI'), grp, { series: [{ k: 'ia', name: 'Ia', c: 0 }, { k: 'ib', name: 'Ib', c: 1 }, { k: 'ic', name: 'Ic', c: 2 }], unit: 'A', dec: 1, left: 54, minSpan: 10 });
+const chU = new Chart($('cvU'), grp, { series: [{ k: 'ua', name: 'Ua', c: 0 }, { k: 'ub', name: 'Ub', c: 1 }, { k: 'uc', name: 'Uc', c: 2 }], unit: 'V', dec: 1, left: 54, minSpan: 20 });
+function redrawAll() { grp.draw(); liveGrp.draw(); }
+window.addEventListener('beforeprint', function () {
+  document.documentElement.classList.add('print-light');
+  for (const c of grp.charts) { c.resize(); }
+  grp.drawNow();
+});
+window.addEventListener('afterprint', function () { document.documentElement.classList.remove('print-light'); grp.draw(); });
+
+const files = [];        // { key, name, rows, bad, delim, lines }
+let rows = [], res = null, thr = 0;
+
+function setMsg(text, kind) { const m = $('fileMsg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+function readText(file) {
+  if (file.text) return file.text();
+  return new Promise(function (ok, fail) { const r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { fail(r.error); }; r.readAsText(file, 'utf-8'); });
+}
+const tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
+
+async function addFiles(list) {
+  list = Array.from(list || []);
+  if (!list.length) return;
+  let added = 0, dup = 0, empty = [];
+  const di = files.findIndex(function (x) { return x.key === 'demo'; });
+  if (di >= 0) files.splice(di, 1);   // nạp file thật thì bỏ dữ liệu mẫu
+  for (const f of list) {
+    const key = f.name + '|' + f.size + '|' + f.lastModified;
+    if (files.some(function (x) { return x.key === key; })) { dup++; continue; }
+    setMsg('Đang đọc ' + f.name + '…');
+    await tick();
+    try {
+      const text = await readText(f);
+      const r = Core.parseCSV(text);
+      if (!r.rows.length) { empty.push(f.name); continue; }
+      files.push({ key: key, name: f.name, rows: r.rows, bad: r.bad, delim: r.delim, lines: r.lines });
+      added++;
+    } catch (e) { empty.push(f.name); }
+  }
+  recompute(false);
+  const parts = [];
+  if (added) parts.push('Đã nạp ' + added + ' file.');
+  if (dup) parts.push(dup + ' file đã có sẵn nên bỏ qua.');
+  if (empty.length) parts.push('Không đọc được dữ liệu hợp lệ trong: ' + empty.join(', ') + '. Kiểm tra dòng tiêu đề và định dạng giờ YYYY-MM-DD HH:MM:SS.');
+  setMsg(parts.join(' '), empty.length ? 'err' : 'ok');
+}
+
+function renderChips() {
+  const ul = $('fileList');
+  ul.innerHTML = files.map(function (f, i) {
+    return '<li class="chip"><span title="' + esc(f.name) + '">' + esc(f.name) + '</span><small class="hint">' + F(f.rows.length, 0, true) + ' dòng' +
+      (f.bad ? ', bỏ ' + f.bad + ' dòng hỏng' : '') + '</small><button type="button" data-rm="' + i + '" aria-label="Bỏ file ' + esc(f.name) + '">×</button></li>';
+  }).join('');
+  $('clearBtn').hidden = !files.length;
+}
+$('fileList').addEventListener('click', function (e) {
+  const b = e.target.closest('button[data-rm]');
+  if (!b) return;
+  files.splice(+b.getAttribute('data-rm'), 1);
+  recompute(false);
+});
+
+function recompute(keepView) {
+  renderChips();
+  const v = parseFloat(String($('thr').value).replace(',', '.'));
+  thr = isFinite(v) && v > 0 ? v : 0;
+  if (!files.length) { rows = []; res = null; $('result').hidden = true; return; }
+  rows = Core.mergeRows(files.map(function (f) { return f.rows; }));
+  res = Core.analyze(rows, { threshold: thr });
+  const n = rows.length;
+  const D = { t: new Float64Array(n), p: new Float64Array(n), dem: res.dem, ia: new Float64Array(n), ib: new Float64Array(n), ic: new Float64Array(n),
+    ua: new Float64Array(n), ub: new Float64Array(n), uc: new Float64Array(n), gapMax: res.gap_max, thr: thr, labels: [], labelT: [] };
+  const labIdx = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    const r = rows[i];
+    D.t[i] = r.t; D.p[i] = r.p; D.ia[i] = r.ia; D.ib[i] = r.ib; D.ic[i] = r.ic; D.ua[i] = r.ua; D.ub[i] = r.ub; D.uc[i] = r.uc;
+    if (r.label) { labIdx[i] = D.labels.length; D.labels.push({ t: r.t, name: r.label }); D.labelT.push(r.t); }
+  }
+  D.labelAt = function (i) { return labIdx[i] >= 0 ? D.labels[labIdx[i]].name : ''; };
+  for (const c of grp.charts) c.setData(D);
+  $('legThr').hidden = !(thr > 0);
+  $('result').hidden = false;
+  grp.setFull(D.t[0], D.t[n - 1], keepView);
+  renderStats();
+  renderSegments();
+}
+
+function card(label, value, unit, sub, cls, wide) {
+  return '<div class="card' + (cls ? ' ' + cls : '') + (wide ? ' wide' : '') + '"><div class="k">' + esc(label) + '</div><div class="v">' + value +
+    (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
+}
+function renderStats() {
+  const r = res, c = [], w = [];
+  const shortT = function (t) { return t == null ? '' : Core.fmtDT(t); };
+  c.push(card('Công suất đỉnh', F(r.peak_kw, 1), 'kW', 'lúc ' + shortT(r.peak_kw_t)));
+  c.push(card('Công suất trung bình', F(r.avg_kw, 1), 'kW', 'tính theo điện năng tích phân'));
+  c.push(card('Điện năng tích phân', F(r.kwh_integral, 1, true), 'kWh', 'từ công suất, bỏ khoảng trống'));
+  let cls = '', sub = 'cuối trừ đầu';
+  if (r.kwh_meter != null && r.kwh_integral >= 1) {
+    const ratio = r.kwh_meter / r.kwh_integral;
+    if (ratio < 0.85 || ratio > 1.15) { cls = 'warn'; sub = 'lệch ' + F(Math.abs(ratio - 1) * 100, 0) + '% so với kWh tích phân, kiểm tra tỉ số CT'; }
+  }
+  c.push(card('Điện năng đồng hồ', r.kwh_meter == null ? '—' : F(r.kwh_meter, 1, true), r.kwh_meter == null ? '' : 'kWh', sub, cls));
+  c.push(card('PF trung bình', r.avg_pf == null ? '—' : F(r.avg_pf, 3), '', 'khi P > 1 kW'));
+  c.push(card('Dòng đỉnh (A)', 'Ia ' + F(r.peak_i[0], 1) + '<br>Ib ' + F(r.peak_i[1], 1) + '<br>Ic ' + F(r.peak_i[2], 1), '', ''));
+  c.push(card('Demand 15 phút đỉnh', r.peak_demand == null ? '—' : F(r.peak_demand, 1), r.peak_demand == null ? '' : 'kW',
+    r.peak_demand == null ? 'chưa đủ 15 phút dữ liệu liên tục' : 'lúc ' + shortT(r.peak_demand_t),
+    thr > 0 && r.peak_demand != null && r.peak_demand > thr ? 'bad' : ''));
+  c.push(card('Demand 15 phút cuối', r.demand_now == null ? '—' : F(r.demand_now, 1), r.demand_now == null ? '' : 'kW',
+    r.demand_now == null ? 'cửa sổ cuối chưa đủ dữ liệu' : 'tại mẫu cuối'));
+  if (thr > 0) c.push(card('Thời gian trên ngưỡng', Core.fmtDur(r.above_threshold_s), '', 'TB 15 phút &gt; ' + F(thr, 1) + ' kW', r.above_threshold_s > 0 ? 'bad' : 'good'));
+  else c.push(card('Thời gian trên ngưỡng', '—', '', 'nhập ngưỡng kW ở trên để tính'));
+  c.push(card('Khoảng trống dữ liệu', F(r.gaps, 0), 'lần', 'mất mẫu quá ' + F(r.gap_max, 0) + ' giây', r.gaps > 0 ? 'warn' : ''));
+  c.push(card('Số mẫu', F(r.samples, 0, true), '', 'chu kỳ khoảng ' + F(r.interval_s, 0) + ' giây'));
+  c.push(card('Thời gian đo', Core.fmtDur(r.elapsed_s), '', shortT(r.start_t) + '<br>đến ' + shortT(r.end_t), '', true));
+  $('cards').innerHTML = c.join('');
+  if (thr > 0 && r.peak_demand != null && r.peak_demand > thr) {
+    w.push('<div class="warn-item bad">Demand 15 phút đỉnh ' + F(r.peak_demand, 1) + ' kW vượt ngưỡng ' + F(thr, 1) + ' kW (lúc ' + shortT(r.peak_demand_t) + '). Tổng thời gian vượt: ' + Core.fmtDur(r.above_threshold_s) + '.</div>');
+  }
+  const bad = files.reduce(function (a, f) { return a + f.bad; }, 0);
+  if (bad) w.push('<div class="warn-item">Đã bỏ qua ' + bad + ' dòng hỏng trong file.</div>');
+  if (r.gaps) w.push('<div class="warn-item">Dữ liệu có ' + r.gaps + ' khoảng trống (mất mẫu lâu hơn ' + F(r.gap_max, 0) + ' giây). Điện năng tích phân bỏ qua các khoảng này, nên có thể thấp hơn kWh của đồng hồ.</div>');
+  $('warns').innerHTML = w.join('');
+  $('printPeriod').textContent = shortT(r.start_t) + ' → ' + shortT(r.end_t) + ' · ' + files.map(function (f) { return f.name; }).join(', ');
+}
+function renderSegments() {
+  const s = res.segments;
+  let h = '<thead><tr><th>Giai đoạn</th><th>Bắt đầu</th><th>Thời lượng</th><th>kWh</th><th>kW TB</th><th>kW đỉnh</th></tr></thead><tbody>';
+  const showDate = (res.end_t - res.start_t) > 86400 || (rows.length && Core.fmtDT(res.start_t).slice(0, 10) !== Core.fmtDT(res.end_t).slice(0, 10));
+  for (const g of s) {
+    h += '<tr><td>' + esc(g.name) + '</td><td>' + (showDate ? Core.fmtDT(g.start_t) : Core.fmtHMS(g.start_t)) + '</td><td>' + Core.fmtDur(g.duration_s) + '</td><td>' +
+      F(g.kwh, 1, true) + '</td><td>' + F(g.avg_kw, 1) + '</td><td>' + F(g.peak_kw, 1) + '</td></tr>';
+  }
+  $('segTable').innerHTML = h + '</tbody>';
+  $('segNote').textContent = s.length <= 1 && s[0] && s[0].name === 'Bắt đầu' ? 'File không có nhãn giai đoạn, toàn bộ được tính là một giai đoạn.' : 'Nhãn có hiệu lực từ lúc gắn đến nhãn kế tiếp.';
+}
+
+/* sự kiện của tab file */
+$('pickBtn').addEventListener('click', function () { $('fileInput').click(); });
+$('fileInput').addEventListener('change', function (e) { const l = Array.from(e.target.files || []); e.target.value = ''; addFiles(l); });
+$('clearBtn').addEventListener('click', function () { files.length = 0; recompute(false); setMsg(''); });
+$('demoBtn').addEventListener('click', loadDemo);
+function loadDemo() {
+  const d = new Date(); d.setHours(8, 0, 0, 0);
+  const demo = Core.makeSample(d.getTime() / 1000);
+  files.length = 0;
+  files.push({ key: 'demo', name: 'Dữ liệu mẫu (giả lập 3 giờ)', rows: demo, bad: 0, delim: ';', lines: demo.length });
+  if (!String($('thr').value).trim()) $('thr').value = '100';
+  recompute(false);
+  setMsg('Đang xem dữ liệu giả lập, không phải số đo thật. Đã đặt thử ngưỡng 100 kW.', 'ok');
+}
+const dropEl = $('drop');
+['dragenter', 'dragover'].forEach(function (n) { window.addEventListener(n, function (e) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; dropEl.classList.add('over'); }); });
+window.addEventListener('dragleave', function (e) { if (!e.relatedTarget) dropEl.classList.remove('over'); });
+window.addEventListener('drop', function (e) {
+  e.preventDefault(); dropEl.classList.remove('over');
+  setTab('file');
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+try { const sv = lsGet('vtb669.thr'); if (sv) $('thr').value = sv; } catch (e) { /* bỏ qua */ }
+$('thr').addEventListener('input', function () {
+  lsSet('vtb669.thr', $('thr').value);
+  if (files.length) recompute(true);
+});
+$('resetView').addEventListener('click', function () { grp.reset(); });
+$('zoomIn').addEventListener('click', function () { grp.zoom(0.5); });
+$('zoomOut').addEventListener('click', function () { grp.zoom(2); });
+$('printBtn').addEventListener('click', function () { window.print(); });
+
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+$('dlReport').addEventListener('click', function () {
+  if (!res) return;
+  const d = new Date();
+  const stamp = d.getFullYear() + Core.pad(d.getMonth() + 1) + Core.pad(d.getDate()) + '_' + Core.pad(d.getHours()) + Core.pad(d.getMinutes());
+  download('bao_cao_' + stamp + '.csv', '\uFEFF' + Core.buildReport(res, thr, files.map(function (f) { return f.name; })), 'text/csv;charset=utf-8');
+});
+
+/* ---------- tab ---------- */
+function setTab(name) {
+  for (const t of ['file', 'live']) {
+    $('tab-' + t).hidden = t !== name;
+    $('tabbtn-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false');
+  }
+  setTimeout(function () { for (const c of grp.charts.concat(liveGrp.charts)) c.resize(); redrawAll(); }, 0);
+}
+document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); }); });
+
+/* ---------- tải chính trang này về ---------- */
+async function saveSelf(msgEl) {
+  const set = function (t) { msgEl.textContent = t; };
+  try {
+    const url = location.href.split('#')[0];
+    if (/^https?:/.test(location.protocol)) {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      download('vtb669_xem_cong_suat.html', await r.text(), 'text/html;charset=utf-8');
+      set('Đã tải. Mở file vừa tải bằng trình duyệt trên máy tính để dùng chế độ trực tiếp.');
+    } else {
+      set('Bạn đang mở trang từ file sẵn rồi, không cần tải lại. Dùng thẳng file này.');
+    }
+  } catch (e) {
+    set('Không tải được tự động. Hãy dùng Ctrl+S (Lưu trang) hoặc menu của trình duyệt để lưu trang này thành file HTML.');
+  }
+}
+$('saveSelf').addEventListener('click', function () { saveSelf($('saveMsg')); });
+$('saveSelf2').addEventListener('click', function () { setTab('live'); $('mixGuide').open = true; saveSelf($('saveMsg')); });
+
+/* ---------- chế độ xem trực tiếp ---------- */
+const liveGrp = new Group();
+liveGrp.minSpan = 20;
+const liveData = { t: [], p: [], dem: [], gapMax: 30, thr: 0, labels: [], labelT: [] };
+const chL = new Chart($('cvL'), liveGrp, { series: [{ k: 'p', name: 'P', c: 0 }, { k: 'dem', name: 'TB 15 phút', c: 1, w: 2 }], unit: 'kW', dec: 2, zero: true, thr: true, left: 54 });
+chL.setData(liveData);
+
+const live = { running: false, token: 0, timer: 0, ctl: null, fails: 0, host: '' };
+function sanitizeHost(v) {
+  v = String(v || '').trim().replace(/^https?:\/\//i, '').replace(/[\/?#].*$/, '');
+  return /^[A-Za-z0-9]([A-Za-z0-9.\-]*[A-Za-z0-9])?(:\d{1,5})?$/.test(v) ? v : null;
+}
+function setLiveMsg(t, kind) { const m = $('liveMsg'); m.textContent = t; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+function updateEspLink() {
+  const h = sanitizeHost($('ip').value) || '192.168.4.1';
+  const a = $('espLink'); a.href = 'http://' + h + '/'; a.textContent = 'http://' + h + '/';
+}
+const isHttps = location.protocol === 'https:';
+$('httpsBanner').hidden = !isHttps;
+$('mixGuide').open = isHttps;
+$('ip').value = lsGet('vtb669.ip') || '';
+updateEspLink();
+$('ip').addEventListener('input', updateEspLink);
+$('ip').addEventListener('keydown', function (e) { if (e.key === 'Enter') startLive(); });
+$('connBtn').addEventListener('click', startLive);
+$('discBtn').addEventListener('click', function () { stopLive('Đã ngắt kết nối.'); });
+
+function startLive() {
+  const host = sanitizeHost($('ip').value);
+  if (!host) { setLiveMsg('Địa chỉ không hợp lệ. Nhập dạng 192.168.4.1 (có thể kèm cổng, ví dụ 192.168.1.50:8080).', 'err'); return; }
+  stopLive('', true);
+  lsSet('vtb669.ip', host);
+  live.host = host; live.running = true; live.fails = 0; live.token++;
+  liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0;
+  $('connBtn').hidden = true; $('discBtn').hidden = false;
+  setLiveMsg('Đang kết nối tới ' + host + '…');
+  poll(live.token);
+}
+function stopLive(msg, silent) {
+  live.running = false; live.token++;
+  clearTimeout(live.timer);
+  if (live.ctl) { try { live.ctl.abort(); } catch (e) { /* bỏ qua */ } }
+  $('connBtn').hidden = false; $('discBtn').hidden = true;
+  if (!silent) setLiveMsg(msg || 'Chưa kết nối.');
+}
+async function poll(token) {
+  if (!live.running || token !== live.token) return;
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  live.ctl = ctl;
+  const to = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
+  let ok = false;
+  try {
+    const r = await fetch('http://' + live.host + '/api/live', { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (token !== live.token) return;
+    onLive(j); ok = true;
+  } catch (e) {
+    if (token !== live.token) return;
+    onLiveFail(e);
+  } finally { clearTimeout(to); }
+  if (ok) live.fails = 0;
+  if (live.running && token === live.token) live.timer = setTimeout(function () { poll(token); }, 2000);
+}
+function onLiveFail(e) {
+  live.fails++;
+  let why;
+  if (e && e.name === 'AbortError') why = 'Quá thời gian chờ 4 giây, ESP32 không trả lời.';
+  else if (e && /^HTTP /.test(e.message || '')) why = 'ESP32 trả về lỗi (' + e.message + ').';
+  else if (e instanceof SyntaxError) why = 'Dữ liệu trả về không phải JSON hợp lệ.';
+  else why = 'Không kết nối được.';
+  let more = ' Thử lại sau mỗi 2 giây (lần thất bại ' + live.fails + ').';
+  if (isHttps) more += ' Trang https không được gọi http: xem hướng dẫn bên dưới và mở http://' + live.host + '/ trực tiếp.';
+  else more += ' Kiểm tra: cùng mạng Wi-Fi với ESP32, đúng địa chỉ IP, ESP32 đã bật và firmware có header Access-Control-Allow-Origin.';
+  setLiveMsg(why + more, 'err');
+  if (live.fails >= 2) $('mixGuide').open = true;
+}
+function nv(x) { const v = typeof x === 'string' ? parseFloat(x.replace(',', '.')) : Number(x); return x === null || x === undefined || x === '' || !isFinite(v) ? NaN : v; }
+function truth(x) { if (x === undefined || x === null) return null; return x === true || x === 1 || x === '1' || x === 'true' || x === 'ok' || x === 'OK'; }
+function bigCard(label, val, unit, cls, sub) { return card(label, val, unit, sub, cls); }
+function onLive(j) {
+  if (!j || typeof j !== 'object') throw new SyntaxError('bad');
+  $('liveBody').hidden = false;
+  const p = nv(j.p), kwh = nv(j.kwh), avg = nv(j.avg), peak = nv(j.peak), th = nv(j.thr);
+  const ready = truth(j.avg_ready), over = truth(j.over);
+  setLiveMsg('Đã kết nối tới ' + live.host + ', cập nhật mỗi 2 giây.', 'ok');
+  $('overBanner').hidden = !over;
+  const bd = [];
+  function badge(name, v, okText, badText, badCls) {
+    if (v === null) bd.push('<span class="badge">' + name + ': không rõ</span>');
+    else bd.push('<span class="badge ' + (v ? 'ok' : (badCls || 'bad')) + '">' + name + ': ' + (v ? okText : badText) + '</span>');
+  }
+  badge('Đồng hồ', truth(j.meter_ok), 'đọc được', 'lỗi đọc');
+  badge('Thẻ nhớ', truth(j.sd_ok), 'sẵn sàng', 'không có/lỗi', 'warn');
+  badge('Giờ', truth(j.time_ok), 'đã đồng bộ', 'chưa đồng bộ', 'warn');
+  if (over !== null) bd.push('<span class="badge ' + (over ? 'bad' : 'ok') + '">Ngưỡng: ' + (over ? 'đang vượt' : 'bình thường') + '</span>');
+  $('badges').innerHTML = bd.join('');
+  const avgTxt = ready === false ? 'đang tích lũy' : F(avg, 1);
+  $('liveBig').innerHTML = [
+    card('Công suất P', '<span class="big">' + F(p, 2) + '</span>', 'kW', '', over ? 'bad' : ''),
+    card('Trung bình 15 phút', ready === false ? '<span style="font-size:1rem">đang tích lũy</span>' : F(avg, 1), ready === false ? '' : 'kW', th > 0 ? 'ngưỡng ' + F(th, 1) + ' kW' : '', over ? 'bad' : ''),
+    card('Điện năng', F(kwh, 1, true), 'kWh', ''),
+    card('Đỉnh', F(peak, 1), 'kW', '')
+  ].join('');
+  $('liveSmall').innerHTML = [
+    card('Dòng Ia / Ib / Ic', F(nv(j.ia), 1) + ' / ' + F(nv(j.ib), 1) + ' / ' + F(nv(j.ic), 1), 'A', '', '', true),
+    card('Áp Ua / Ub / Uc', F(nv(j.ua), 1) + ' / ' + F(nv(j.ub), 1) + ' / ' + F(nv(j.uc), 1), 'V', '', '', true),
+    card('PF', F(nv(j.pf), 3), '', ''),
+    card('Tần số', F(nv(j.hz), 2), 'Hz', '')
+  ].join('');
+  const foot = [];
+  if (j.time) foot.push('Giờ ESP32: ' + esc(j.time));
+  if (j.rows !== undefined) foot.push('Số dòng đã ghi: ' + esc(j.rows));
+  if (j.errs !== undefined) foot.push('Lỗi đọc: ' + esc(j.errs));
+  if (j.msg) foot.push('Thông báo: ' + esc(j.msg));
+  $('liveFoot').innerHTML = foot.join(' · ');
+  // lịch sử cho biểu đồ
+  if (isFinite(p)) {
+    const now = Date.now() / 1000;
+    liveData.t.push(now); liveData.p.push(p); liveData.dem.push(ready !== false && isFinite(avg) ? avg : NaN);
+    if (liveData.t.length > 1800) { liveData.t.shift(); liveData.p.shift(); liveData.dem.shift(); }
+    liveData.thr = th > 0 ? th : 0;
+    liveGrp.setFull(liveData.t[0], liveData.t[liveData.t.length - 1], true);
+    chL.resize();
+  }
+}
+
+/* ---------- khởi động ---------- */
+applyTheme();
+if (/(^|[#&])mau\b/.test(location.hash)) loadDemo();
+else if (/(^|[#&])live\b/.test(location.hash)) setTab('live');
+window.__vtb = { grp: grp, state: function () { return { files: files.length, rows: rows.length, res: res }; }, onLive: onLive, sanitizeHost: sanitizeHost };
+})();
+</script>
+</body>
+</html>

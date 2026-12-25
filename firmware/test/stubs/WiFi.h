@@ -1,0 +1,19 @@
+#pragma once
+#include "Arduino.h"
+enum wl_status_t { WL_IDLE_STATUS, WL_CONNECTED, WL_DISCONNECTED };
+enum wifi_mode_t { WIFI_OFF, WIFI_STA, WIFI_AP, WIFI_AP_STA };
+class IPAddress { public: String toString() const { return String("0.0.0.0"); } };
+class WiFiClient { public: bool connected() { return false; } size_t write(const uint8_t*, size_t n) { return n; } };
+class WiFiClass {
+ public:
+  void persistent(bool) {}
+  void setHostname(const char*) {}
+  bool mode(wifi_mode_t) { return true; }
+  int begin(const char*, const char* = 0) { return 0; }
+  bool reconnect() { return true; }
+  bool softAP(const char*, const char* = 0) { return true; }
+  wl_status_t status() { return WL_DISCONNECTED; }
+  IPAddress localIP() { return IPAddress(); }
+  IPAddress softAPIP() { return IPAddress(); }
+};
+extern WiFiClass WiFi;
