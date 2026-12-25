@@ -18,6 +18,7 @@
 
 #include "dtsu_core.h"
 #include "logger_app.h"
+#include "mqtt_lite.h"
 
 // ------------------------------------------------------------------ cấu hình phần cứng
 static const int PIN_RS485_RX = 13;   // nối vào chân TXD của module TTL-RS485
@@ -34,7 +35,12 @@ struct Config {
   uint32_t baud = 9600;
   String wifiSsid;
   String wifiPass;
+  uint8_t broker = 1;  // 0 = tắt, 1 = HiveMQ, 2 = EMQX (máy chủ MQTT công cộng để xem từ xa)
+  String devId;        // 8 ký tự ngẫu nhiên, đóng vai trò mật khẩu xem từ xa
 };
+
+static const char* const SITE_URL = "https://kqviet1810.github.io/Power_measurement_module/";
+static const char* brokerHost(uint8_t b) { return b == 2 ? "broker.emqx.io" : "broker.hivemq.com"; }
 
 static Config cfg;
 static Preferences prefs;
@@ -52,7 +58,20 @@ static void loadConfig() {
   cfg.s.excelVn = prefs.getBool("excel", true);
   cfg.wifiSsid = prefs.getString("wssid", "");
   cfg.wifiPass = prefs.getString("wpass", "");
+  cfg.broker = (uint8_t)prefs.getUInt("mq", 1);
+  cfg.devId = prefs.getString("devid", "");
   prefs.end();
+  if (cfg.broker > 2) cfg.broker = 1;
+  if (cfg.devId.length() != 8) {  // lần đầu: tạo mã ngẫu nhiên (bỏ các ký tự dễ nhầm 0/O, 1/I)
+    static const char alpha[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    char id[9];
+    for (int i = 0; i < 8; i++) id[i] = alpha[esp_random() % 32];
+    id[8] = 0;
+    cfg.devId = id;
+    prefs.begin("pwr", false);
+    prefs.putString("devid", cfg.devId);
+    prefs.end();
+  }
   if (cfg.s.addr < 1 || cfg.s.addr > 247) cfg.s.addr = 1;
   if (cfg.baud != 2400 && cfg.baud != 4800 && cfg.baud != 9600 && cfg.baud != 19200) cfg.baud = 9600;
 }
@@ -70,6 +89,7 @@ static void saveConfig() {
   prefs.putBool("excel", cfg.s.excelVn);
   prefs.putString("wssid", cfg.wifiSsid);
   prefs.putString("wpass", cfg.wifiPass);
+  prefs.putUInt("mq", cfg.broker);
   prefs.end();
 }
 
@@ -179,6 +199,69 @@ static uint32_t lastWifiTry = 0, lastFreeCheck = 0, lastPrint = 0, restartAt = 0
 static bool staConfigured = false;
 
 // ------------------------------------------------------------------ trang web
+// ------------------------------------------------------------------ gửi số liệu ra ngoài qua MQTT
+// ESP32 tự gửi lên máy chủ MQTT công cộng (cổng 1883); trang web trên GitHub Pages nhận qua WebSocket.
+class WifiNet : public mqtt::Net {
+ public:
+  bool open(const char* host, uint16_t port) override {
+    c_.stop();
+    if (!c_.connect(host, port, 2000)) return false;
+    c_.setNoDelay(true);
+    return true;
+  }
+  void close() override { c_.stop(); }
+  bool isOpen() override { return c_.connected(); }
+  bool write(const uint8_t* d, size_t n) override { return c_.write(d, n) == n; }
+  int read() override { return c_.available() ? c_.read() : -1; }
+
+ private:
+  WiFiClient c_;
+};
+
+class CmdHandler : public mqtt::Handler {
+ public:
+  void onMessage(const char*, const uint8_t* p, size_t n) override {
+    if (n > 6 && memcmp(p, "mark:", 5) == 0) {
+      char t[48];
+      size_t m = n - 5 < sizeof t - 1 ? n - 5 : sizeof t - 1;
+      memcpy(t, p + 5, m);
+      t[m] = 0;
+      app->markLabel(t);
+    }
+  }
+};
+
+static WifiNet wnet;
+static CmdHandler cmdHandler;
+static mqtt::Client mq(wnet, cmdHandler);
+static char topicLive[40], topicOnline[40], topicCmd[40];
+static bool mqttOn = false;
+static uint32_t lastMqttPub = 0;
+
+static String prettyId() { return cfg.devId.substring(0, 4) + "-" + cfg.devId.substring(4); }
+
+static void setupMqtt() {
+  if (cfg.broker == 0 || !staConfigured) return;
+  snprintf(topicLive, sizeof topicLive, "vtb669/%s/live", cfg.devId.c_str());
+  snprintf(topicOnline, sizeof topicOnline, "vtb669/%s/online", cfg.devId.c_str());
+  snprintf(topicCmd, sizeof topicCmd, "vtb669/%s/cmd", cfg.devId.c_str());
+  char cid[24];
+  snprintf(cid, sizeof cid, "vtb669-%s", cfg.devId.c_str());
+  mq.config(brokerHost(cfg.broker), 1883, cid, topicOnline, topicCmd);
+  mqttOn = true;
+}
+
+static void mqttPump() {
+  if (!mqttOn || WiFi.status() != WL_CONNECTED) return;
+  uint32_t now = millis();
+  mq.loop(now);
+  if (mq.connected() && now - lastMqttPub >= 3000) {
+    lastMqttPub = now;
+    char buf[1100];
+    if (app->liveJson(buf, sizeof buf)) mq.publish(topicLive, buf, true, now);
+  }
+}
+
 static const char PAGE_HOME[] = R"HTML(<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Đo công suất VTB-669</title>
 <style>
@@ -195,6 +278,7 @@ a{color:#1f6feb}
 </style></head><body>
 <header>Đo công suất lò VTB-669 <span id="time" style="font-weight:400;opacity:.7"></span></header>
 <div id="msg" class="bad">Đang kết nối...</div>
+<div class="row">Mã thiết bị: <b>@@ID@@</b> &nbsp;<a href="@@SITE@@#id=@@RAW@@">Xem từ xa</a></div>
 <div class="big"><span id="p">--</span> <small>kW</small></div>
 <div class="g">
 <div class="c"><span>Trung bình 15 phút</span><b id="avg">--</b></div>
@@ -332,6 +416,10 @@ static void handleConfigGet() {
        "> Nhân kWh với tỉ số CT</label><br>";
   h += "<label><input type=checkbox name=sw value=1" + String(cfg.s.swapWords ? " checked" : "") +
        "> Ép đảo thứ tự word (tắt tự dò)</label><br><br>";
+  h += "<b>Xem từ xa qua Internet</b> (mã thiết bị: " + prettyId() + ")<br><select name=mq>";
+  h += "<option value=1" + String(cfg.broker == 1 ? " selected" : "") + ">HiveMQ (mặc định)</option>";
+  h += "<option value=2" + String(cfg.broker == 2 ? " selected" : "") + ">EMQX</option>";
+  h += "<option value=0" + String(cfg.broker == 0 ? " selected" : "") + ">Tắt (chỉ xem trong mạng WiFi)</option></select><br><br>";
   h += "<b>WiFi nhà máy (để lấy giờ từ internet)</b><br>Tên WiFi<br><input name=wssid value=\"" + htmlEscape(cfg.wifiSsid) +
        "\"><br>Mật khẩu (để trống nếu giữ nguyên)<br><input name=wpass type=password><br><br>";
   h += "<button style='font-size:16px;padding:10px 16px'>Lưu và khởi động lại</button></form>";
@@ -353,6 +441,8 @@ static void handleConfigPost() {
   cfg.s.scaleSecondary = server.hasArg("ss");
   cfg.s.scaleEnergy = server.hasArg("se");
   cfg.s.swapWords = server.hasArg("sw");
+  cfg.broker = (uint8_t)server.arg("mq").toInt();
+  if (cfg.broker > 2) cfg.broker = 1;
   cfg.wifiSsid = server.arg("wssid");
   if (server.arg("wpass").length() > 0) cfg.wifiPass = server.arg("wpass");
   saveConfig();
@@ -365,7 +455,13 @@ static void handleConfigPost() {
 }
 
 static void setupWeb() {
-  server.on("/", HTTP_GET, []() { server.send_P(200, "text/html; charset=utf-8", PAGE_HOME); });
+  server.on("/", HTTP_GET, []() {
+    String h(PAGE_HOME);
+    h.replace("@@ID@@", prettyId());
+    h.replace("@@RAW@@", cfg.devId);
+    h.replace("@@SITE@@", SITE_URL);
+    server.send(200, "text/html; charset=utf-8", h);
+  });
   server.on("/api/live", HTTP_GET, handleLive);
   server.on("/files", HTTP_GET, handleFiles);
   server.on("/download", HTTP_GET, handleDownload);
@@ -475,6 +571,8 @@ void setup() {
   app->begin(resetReasonText());
   startWifi();
   setupWeb();
+  setupMqtt();
+  Serial.printf("Mã thiết bị: %s  (xem từ xa: %s#id=%s)\n", prettyId().c_str(), SITE_URL, cfg.devId.c_str());
   Serial.println("Sẵn sàng.");
 }
 
@@ -483,6 +581,7 @@ void loop() {
   app->tick();
   server.handleClient();
   wifiMaintain();
+  mqttPump();
 
   uint32_t now = millis();
   if (now - lastFreeCheck > 300000) {  // 5 phút cập nhật dung lượng trống

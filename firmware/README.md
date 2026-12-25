@@ -65,3 +65,20 @@ Khi bật nguồn: đèn trắng sáng ngắn, đèn đỏ nháy 3 lần.
 `du_lieu_YYYY-MM-DD.csv`, UTF-8 có BOM, xuống dòng `\r\n`. 12 cột đầu giống hệt app PC: Thời gian; P (kW); Điện năng (kWh); Ia, Ib, Ic (A); Ua, Ub, Uc (V); PF; Tần số (Hz); Nhãn. Thêm 2 cột: "P TB 15 phút (kW)" và "Vượt ngưỡng". Mặc định kiểu Excel tiếng Việt (`;` và dấu phẩy thập phân), đổi được ở Cài đặt. Sự kiện (mất đồng hồ, lỗi thẻ, khởi động) ghi vào `loi.log`.
 
 Mất điện: mỗi dòng ghi theo kiểu mở-ghi-đóng nên chỉ có thể mất dòng đang ghi. Khi chưa có giờ hoặc thẻ lỗi, tối đa 300 mẫu được giữ trong RAM và ghi bù khi có lại.
+
+
+## Xem từ xa qua Internet (MQTT)
+
+Trang xem: https://kqviet1810.github.io/Power_measurement_module/ (tab "Trực tiếp").
+
+- Khi đã nối WiFi có Internet, ESP32 tự gửi số liệu lên máy chủ MQTT công cộng (mặc định HiveMQ, đổi được sang EMQX hoặc tắt ở trang Cài đặt). Điện thoại hoặc máy tính chỉ cần mở trang trên và nhập **mã thiết bị**, không cần biết IP.
+- Mã thiết bị gồm 8 ký tự ngẫu nhiên, tạo một lần ở lần bật đầu tiên, hiện ở trang chủ của bộ đo và trên Serial Monitor. Trang chủ của bộ đo có sẵn nút "Xem từ xa" đã điền mã.
+- Trang web cũng gửi được lệnh "Đánh dấu mốc" về ESP32.
+- **Giới hạn cần biết:** máy chủ công cộng không cam kết hoạt động liên tục; người vận hành máy chủ thấy được số liệu; ai biết mã thiết bị thì xem được số liệu công suất. Dữ liệu đầy đủ luôn nằm trong thẻ SD. Nếu cần bảo mật hơn, dùng máy chủ MQTT riêng (đổi trong mã).
+- Mạng chỉ phát WiFi riêng (không có Internet): vẫn xem được tại `http://192.168.4.1/`.
+- Thử kiểm: `firmware/test/run_tests.sh` (có test MQTT) và `firmware/test/e2e_mqtt.sh` (chạy với mosquitto thật). Firmware chưa được biên dịch bằng lõi ESP32 thật trong môi trường này, chỉ kiểm cú pháp bằng bản giả thư viện.
+- Mật khẩu WiFi riêng mặc định `vtb669dopower` nằm trong mã nguồn công khai: hãy đổi `AP_PASS` trước khi lắp thật.
+
+## Thử dây RS485 trước khi lắp tủ
+
+Xem `tools/rs485_test/HUONG_DAN_THU_RS485.md` (đồng hồ giả trên ESP32 và trên PC).

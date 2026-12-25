@@ -4,3 +4,4 @@ typedef enum { ESP_RST_UNKNOWN, ESP_RST_POWERON, ESP_RST_EXT, ESP_RST_SW, ESP_RS
 esp_reset_reason_t esp_reset_reason();
 class EspClass { public: void restart() {} };
 extern EspClass ESP;
+uint32_t esp_random();

@@ -9,3 +9,8 @@ g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-
     test_firmware.cpp -o build/test_firmware
 ./build/test_firmware
 TZ=Asia/Ho_Chi_Minh $PY verify_outputs.py
+
+# --- MQTT: kiểm tra mã hoá gói tin và luồng kết nối (không cần mạng)
+g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+    test_mqtt.cpp -o build/test_mqtt
+./build/test_mqtt

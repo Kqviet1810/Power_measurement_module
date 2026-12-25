@@ -40,6 +40,8 @@ class String {
   double toDouble() const { return atof(s_.c_str()); }
   int lastIndexOf(char c) const { size_t p = s_.rfind(c); return p == std::string::npos ? -1 : (int)p; }
   String substring(unsigned from) const { return String(s_.substr(from)); }
+  String substring(unsigned from, unsigned to) const { return String(s_.substr(from, to - from)); }
+  void replace(const String& a, const String& b) { size_t p = 0; while ((p = s_.find(a.s_, p)) != std::string::npos) { s_.replace(p, a.s_.size(), b.s_); p += b.s_.size(); } }
   bool endsWith(const char* e) const { size_t n = strlen(e); return s_.size() >= n && s_.compare(s_.size() - n, n, e) == 0; }
   char operator[](size_t i) const { return s_[i]; }
   String& operator+=(const String& o) { s_ += o.s_; return *this; }
