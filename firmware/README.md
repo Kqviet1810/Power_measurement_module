@@ -1,4 +1,4 @@
-# Bộ ghi công suất lò VTB-669 bằng ESP32-CAM
+# Bộ đo công suất tiêu thụ (ESP32-CAM)
 
 ESP32-CAM (đã tháo camera) đọc đồng hồ CHINT DTSU666 qua RS485 (Modbus RTU), ghi CSV mỗi ngày một file vào thẻ SD, và có trang web để xem trực tiếp trên điện thoại hoặc máy tính. File CSV mở được bằng Excel và bằng app PC trong repo này.
 
@@ -30,14 +30,14 @@ firmware/test/check_ino.sh     # kiểm cú pháp .ino với thư viện giả
 
 | ESP32-CAM | Module TTL-RS485 |
 |---|---|
-| GPIO13 | TXD |
-| GPIO16 | RXD |
+| GPIO16 | TXD |
+| GPIO13 | RXD |
 | 3V3 | VCC (3,3 V) |
 | GND | GND |
 
 A/B của module nối vào cổng RS485 của DTSU666 (A với A, B với B; nếu không đọc được thì đổi A/B). Đồng hồ: địa chỉ 1, 9600, 8N1, CT = 80 (400/5).
 
-Tránh GPIO0, 1, 3, 12. GPIO13 dùng chung với chân dữ liệu thẻ SD; chế độ 1-bit nên vẫn chạy bình thường.
+Tránh GPIO0, 1, 3, 12. GPIO13 (chân phát) dùng chung với chân DAT3 của thẻ SD; firmware gắn lại cổng RS485 sau mỗi lần khởi động thẻ.
 
 ## Đèn báo (dùng sẵn trên ESP32-CAM)
 
@@ -54,7 +54,7 @@ Khi bật nguồn: đèn trắng sáng ngắn, đèn đỏ nháy 3 lần.
 
 ## WiFi và trang web
 
-- Chưa cài WiFi nhà máy: thiết bị phát WiFi **VTB669-DO** (mật khẩu trong `.ino`, nên đổi), mở `http://192.168.4.1/`.
+- Chưa cài WiFi nhà máy: thiết bị phát WiFi **BoDoCongSuat** (mật khẩu trong `.ino`, nên đổi), mở `http://192.168.4.1/`.
 - Đã nhập WiFi nhà máy ở trang Cài đặt: thiết bị vào mạng đó và lấy giờ NTP; nếu mất mạng vẫn phát WiFi riêng.
 - Không có internet: bấm "Đặt giờ theo điện thoại/máy tính" trên trang chủ.
 - Trang chủ: số liệu trực tiếp, ô đánh dấu mốc giai đoạn (ví dụ "Giữ nhiệt 1200"), tải file, cài đặt.
@@ -88,6 +88,6 @@ Xem `tools/rs485_test/HUONG_DAN_THU_RS485.md` (đồng hồ giả trên ESP32 v�
 Trang web có nút **Cáp USB** (dùng Web Serial, chỉ chạy trên Chrome/Edge bản máy tính, trang mở bằng https hoặc file đã tải về). Hai cách:
 
 1. **Từ ESP32:** cắm cáp USB (hoặc USB-TTL nối U0T/U0R) vào máy tính. Firmware gửi mỗi 2 giây một dòng `@LIVE {json}` ra cổng `Serial` 115200 (cùng nội dung với MQTT) và nhận lệnh `@MARK tên mốc` để đặt nhãn vào dòng CSV kế tiếp. Các dòng khác (log in ra Serial) được trang bỏ qua. Đóng Arduino Serial Monitor trước khi bấm chọn cổng, vì một cổng chỉ một chương trình giữ được.
-2. **Đọc thẳng đồng hồ DTSU666:** nối A/B của USB-RS485 (hoặc USB-TTL cộng module TTL-RS485) vào đồng hồ. Trang tự hỏi Modbus (địa chỉ, baud, chu kỳ chọn trong hộp thoại), tự nhận thứ tự word, tính trung bình 15 phút và đỉnh, giữ phiên đo trong trình duyệt để **Tải CSV** (đúng định dạng app PC) hoặc **Phân tích phiên này**. Dữ liệu chỉ nằm trong bộ nhớ trang: tải CSV trước khi đóng tab. Cách này không ghi thẻ SD.
+2. **Đọc thẳng đồng hồ DTSU666:** nối A/B của USB-RS485 (hoặc USB-TTL cộng module TTL-RS485) vào đồng hồ. Trang tự hỏi Modbus (địa chỉ, baud, chu kỳ chọn trong hộp thoại), tự nhận thứ tự word, tính trung bình 15 phút và đỉnh, tự lưu từng dòng vào trình duyệt (mục **Phiên đo đã lưu**: tải Excel có biểu đồ, CSV đúng định dạng app PC, hoặc xem lại), giữ màn hình sáng và có thể tự dừng sau số giờ đã đặt. Vẫn nên cắm sạc, đừng gập máy và tải file về để giữ lâu dài (xóa dữ liệu trình duyệt là mất phiên đã lưu). Cách này không ghi thẻ SD.
 
 Đã thử bằng cổng USB giả lập trong trình duyệt (cả hai cách, cả word đảo và đồng hồ không trả lời). Chưa thử với cổng COM thật.

@@ -1,13 +1,15 @@
-# CLAUDE.md – Bàn giao dự án đo công suất lò chân không VTB-669
+# CLAUDE.md – Bàn giao dự án Bộ đo công suất tiêu thụ
 
 Ngày bàn giao: 2026-12-25. Người dùng nói tiếng Việt (xưng "mình/bạn"), làm việc chủ yếu với **ESP32 trong Arduino IDE**. Trả lời bằng tiếng Việt. File `HANDOFF.md` là bản cũ (giai đoạn thiết kế), đã lỗi thời: lấy file này làm chuẩn.
 
 ## 1. Mục tiêu
+Tên dự án và giao diện là "Bộ đo công suất tiêu thụ" (dùng chung, không gắn với một máy). Lò VTB-669 là nơi lắp đầu tiên. Mã nội bộ (`vtb669/` trên MQTT, khóa lưu trong trình duyệt) giữ nguyên để tương thích.
+
 Đo và ghi công suất suốt chu trình lò VTB-669 (tối đa khoảng 155 kW, 2 tủ 45 + 110 kW), liên tục trên 24 giờ, xem trên điện thoại và máy tính, xuất Excel/biểu đồ, cảnh báo vượt ngưỡng công suất đã xin điện lực (trung bình trượt 15 phút).
 
 ## 2. Phần cứng (BOM đã chốt trên Google Sheet, KHÔNG sửa BOM trong repo; chỉ sửa trên Google Sheet khi người dùng yêu cầu)
 - Đồng hồ CHINT DTSU666-CT, RS485 địa chỉ 1, 9600 N81, CT 400/5 = 80.
-- ESP32-CAM (đã tháo camera) + module TTL-RS485 tự đảo chiều (3,3 V) + thẻ SD. UART2: RX=GPIO13, TX=GPIO16. Board "ESP32 Dev Module", tắt PSRAM. SD qua SD_MMC 1-bit. Đèn flash GPIO4 (mức cao), LED đỏ GPIO33 (mức thấp). UART0 là cổng USB/nạp.
+- ESP32-CAM (đã tháo camera) + module TTL-RS485 tự đảo chiều (3,3 V) + thẻ SD. UART2: RX=GPIO16, TX=GPIO13 (GPIO13 là DAT3 của thẻ, phải gắn lại UART sau `SD_MMC.begin`). Board "ESP32 Dev Module", tắt PSRAM. SD qua SD_MMC 1-bit. Đèn flash GPIO4 (mức cao), LED đỏ GPIO33 (mức thấp). UART0 là cổng USB/nạp.
 - Phương án dự phòng: app PC + module USB-RS485 (offline). Người dùng đã có USB-RS485, ESP32-CAM và module TTL-RS485, CHƯA có đồng hồ thật.
 
 ## 3. Kiến trúc và thư mục
@@ -16,6 +18,7 @@ Ngày bàn giao: 2026-12-25. Người dùng nói tiếng Việt (xưng "mình/b�
 | `firmware/esp32_power_logger/` | Sketch Arduino. Lõi C++11 độc lập nền tảng: `dtsu_core.h` (Modbus + DTSU666), `logger_app.h` (ghi CSV, demand 15 phút, `liveJson`), `mqtt_lite.h` (MQTT 3.1.1 tối giản). `.ino` chỉ nối phần cứng, WiFi (STA + AP cấu hình), trang chủ có QR, MQTT, và cổng Serial (`@LIVE` mỗi 2 giây, nhận `@MARK <nhãn>`). `qr_js.h` do `tools/gen_qr_header.py` sinh, không sửa tay. |
 | `firmware/test/` | Test lõi trên PC: `run_tests.sh` (7478 + 64 phép kiểm), `check_ino.sh` (kiểm cú pháp .ino với thư viện giả), `e2e_mqtt.sh` (cần mosquitto), stub thư viện Arduino/ESP32. |
 | `docs/index.html` | Trang web một file (GitHub Pages: nhánh hiện tại, thư mục `/docs`). Tab "Trực tiếp" (mở lên thấy ngay dữ liệu mẫu), tab "Xem file CSV" (phân tích). Kết nối: MQTT qua WebSocket bằng mã thiết bị / QR; Web Serial: từ ESP32 (`@LIVE`) hoặc đọc thẳng DTSU666 qua USB-RS485. Khối `CORE-BEGIN..END` (parse/thống kê) và `QR-BEGIN..END` (bộ tạo QR). |
+| `docs/sw.js`, `manifest.webmanifest`, `icon.svg` | Cài như ứng dụng và mở khi mất mạng (lấy mạng trước, mất mạng dùng bản lưu). Phiên đọc đồng hồ qua USB lưu trong IndexedDB `vtb669`; khối `XLSX-BEGIN..END` trong `index.html` tự dựng file Excel. |
 | `app/`, `main.py` | App PC (Python 3.12, customtkinter, pyserial, openpyxl): đọc Modbus trực tiếp, ghi phiên, báo cáo HTML/XLSX. |
 | `tests/`, `tests_web/` | pytest cho app (kể cả bộ thử RS485), `check_parse.js`, `ui_check.py` (Playwright + mosquitto + Chrome, có giả lập Web Serial). |
 | `tools/rs485_test/` | Bộ thử RS485 khi chưa có đồng hồ: ESP32-CAM giả làm DTSU666 (`dtsu_simulator`), `pc_slave.py` giả lập trên PC, hướng dẫn `HUONG_DAN_THU_RS485.md`. |

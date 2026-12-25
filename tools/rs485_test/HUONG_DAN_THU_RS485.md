@@ -9,7 +9,7 @@ Mục đích: chứng minh cả hai chiều chạy được qua dây A/B trướ
 
 ## Đấu dây (cả hai thử giống nhau)
 - A của USB-RS485 nối A của module TTL-RS485, B nối B. Nối thêm GND hai bên nếu có chân GND (không bắt buộc với dây ngắn).
-- Module TTL-RS485: nguồn **3,3 V**, TXD vào **GPIO13**, RXD vào **GPIO16** (giống firmware chính). Phải là loại tự đảo chiều (không có chân DE/RE rời).
+- Module TTL-RS485: nguồn **3,3 V**, TXD vào **GPIO16**, RXD vào **GPIO13** (giống firmware chính). Phải là loại tự đảo chiều (không có chân DE/RE rời).
 - Dây ngắn dưới 2 m thì không cần điện trở 120 Ω. Chạy lần đầu nếu lỗi CRC thì thử đảo A và B.
 - Không nối nguồn 5 V vào chân TTL của ESP32.
 

@@ -1,4 +1,4 @@
-# Đo công suất lò VTB-669 (DoCongSuatLo)
+# Bộ đo công suất tiêu thụ
 
 Phần mềm chạy trên Windows, đọc đồng hồ CHINT DTSU666 qua cáp USB-RS485, vẽ biểu đồ trực tiếp, ghi dữ liệu theo giờ và tự xuất báo cáo **HTML** (biểu đồ tương tác) + **Excel** (có biểu đồ) khi hết thời gian đo.
 

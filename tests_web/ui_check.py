@@ -234,6 +234,104 @@ with sync_playwright() as pw:
                     check("[usb meter] 'Phân tích phiên này' mở tab phân tích với dữ liệu", pg.is_visible("#tab-file") and "100" in pg.inner_text("#tab-file"), pg.inner_text("#tab-file")[:100])
         check(f"[usb {mode}] không có lỗi JS", not errs, errs[:3])
         ctx.close()
+    # phiên đo được lưu lại, xuất Excel, tự dừng theo giờ
+    import io, zipfile, functools, xml.dom.minidom
+    ctx = br.new_context(viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    pg = ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.on("dialog", lambda d: d.accept())
+    pg.add_init_script(MOCK_SERIAL + "window.__mock='meter';")
+    pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
+    pg.click("#usbBtn"); pg.fill("#uInt", "1"); pg.fill("#uThr", "50"); pg.fill("#uHours", "0.0015"); pg.click("#uMeter")
+    pg.wait_for_timeout(2500)
+    check("[phiên] đang ghi: có thanh trạng thái và nút Dừng đo", pg.is_visible("#recBar") and pg.inner_text("#discBtn") == "Dừng đo", pg.inner_text("#discBtn"))
+    pg.screenshot(path=os.path.join(OUT, "recording.png"), full_page=True)
+    pg.wait_for_timeout(5500)
+    check("[phiên] tự dừng khi hết giờ", "Đã đo xong" in pg.inner_text("#recBar") and pg.evaluate("window.__serialLog.closed") == 1, pg.inner_text("#recBar"))
+    pg.reload(); pg.wait_for_timeout(1200)
+    check("[phiên] tải lại trang vẫn còn phiên đã lưu", pg.is_visible("#sessBox") and pg.locator("#sessList li").count() == 1)
+    pg.screenshot(path=os.path.join(OUT, "sessions.png"), full_page=True)
+    with pg.expect_download() as dl: pg.click("#sessList [data-act=csv]")
+    lines = open(dl.value.path(), encoding="utf-8-sig").read().strip().splitlines()
+    check("[phiên] tải CSV từ phiên đã lưu", len(lines) >= 5 and lines[1].split(";")[1] == "100,000", lines[:2])
+    with pg.expect_download() as dl: pg.click("#sessList [data-act=xlsx]")
+    xp = os.path.join(OUT, "phien.xlsx"); dl.value.save_as(xp)
+    z = zipfile.ZipFile(xp)
+    check("[excel] zip hợp lệ và mọi phần là XML đúng", z.testzip() is None and all(xml.dom.minidom.parseString(z.read(n)) for n in z.namelist()))
+    import openpyxl
+    wb = openpyxl.load_workbook(xp)
+    check("[excel] 3 sheet, số liệu đúng", wb.sheetnames == ["Tóm tắt", "Dữ liệu", "Biểu đồ"] and wb["Dữ liệu"].max_row == len(lines) and wb["Dữ liệu"]["B2"].value == 100 and wb["Dữ liệu"]["A2"].is_date, (wb.sheetnames, wb["Dữ liệu"].max_row))
+    check("[excel] có 2 biểu đồ", sum(n.startswith("xl/charts/chart") for n in z.namelist()) == 2)
+    pg.click("#sessList [data-act=view]"); pg.wait_for_timeout(800)
+    check("[phiên] xem biểu đồ phiên đã lưu", pg.is_visible("#tab-file") and pg.evaluate("window.__vtb.state().rows") == len(lines) - 1)
+    with pg.expect_download() as dl: pg.click("#dlXlsx")
+    check("[excel] tải từ tab xem file", dl.value.suggested_filename.endswith(".xlsx"))
+    pg.click("#tabbtn-live"); pg.click("#sessList [data-act=del]"); pg.wait_for_timeout(500)
+    check("[phiên] xóa được", not pg.is_visible("#sessBox"))
+    check("[phiên] không có lỗi JS", not errs, errs[:3])
+    ctx.close()
+    # mở lại được khi mất mạng (service worker)
+    class Docs(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    ds = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Docs, directory=os.path.join(REPO, "docs")))
+    threading.Thread(target=ds.serve_forever, daemon=True).start()
+    ctx = br.new_context(); pg = ctx.new_page()
+    pg.goto("http://localhost:%d/" % ds.server_address[1]); pg.evaluate("navigator.serviceWorker.ready.then(() => 1)"); pg.wait_for_timeout(500)
+    ds.shutdown(); ds.server_close(); ctx.set_offline(True)
+    pg.reload(); pg.wait_for_timeout(1200)
+    check("[offline] mất mạng và máy chủ vẫn mở được trang", pg.is_visible("#gNum") and pg.inner_text("#gNum") != "--", pg.title())
+    ctx.close()
+    # sửa ngưỡng ngay trên màn Trực tiếp
+    ctx = br.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
+    check("[ngưỡng] mặc định theo dữ liệu mẫu", pg.input_value("#kThr") == "100", pg.input_value("#kThr"))
+    pg.fill("#kThr", "20"); pg.wait_for_timeout(1300)
+    check("[ngưỡng] hạ ngưỡng thì báo vượt ngay", pg.is_visible("#overBanner") and "20 kW" in pg.inner_text("#gThrT"), pg.inner_text("#gState"))
+    pg.locator("#kThr").blur(); pg.reload(); pg.wait_for_timeout(1300)
+    check("[ngưỡng] tải lại trang vẫn giữ", pg.input_value("#kThr") == "20" and pg.input_value("#thr") == "20", pg.input_value("#kThr"))
+    pg.fill("#kThr", ""); pg.locator("#kThr").blur(); pg.wait_for_timeout(1300)
+    check("[ngưỡng] xoá trống thì về số của bộ đo", pg.input_value("#kThr") == "100" and not pg.is_visible("#overBanner"), pg.input_value("#kThr"))
+    check("[ngưỡng] không có lỗi JS", not errs, errs[:3])
+    ctx.close()
+    # điện thoại Android: đọc ESP32 qua WebUSB (chip CH340 giả lập)
+    MOCK_USB = r"""
+    (() => {
+      window.__usbLog = { ctl: [], closed: 0, claimed: [] };
+      let q = [], wake = null, tm = 0, dead = false;
+      const push = (s) => { q.push(new TextEncoder().encode(s)); if (wake) { wake(); wake = null; } };
+      const dev = {
+        vendorId: 0x1a86, productId: 0x7523,
+        configuration: { interfaces: [{ interfaceNumber: 0, alternate: { interfaceClass: 255, endpoints: [{ type: 'bulk', direction: 'in', endpointNumber: 2 }, { type: 'bulk', direction: 'out', endpointNumber: 2 }, { type: 'interrupt', direction: 'in', endpointNumber: 1 }] } }] },
+        async open() { dead = false; let n = 0; tm = setInterval(() => { n++; const line = '@LIVE ' + JSON.stringify({ time: 't' + n, p: 42.5, kwh: 1, ia: 1, ib: 1, ic: 1, ua: 220, ub: 220, uc: 220, pf: 1, hz: 50, avg: 42.5, avg_ready: 1, peak: 43, thr: 100, over: 0, meter_ok: 1 }) + '\n';
+            for (let i = 0; i < line.length; i += 32) push(line.slice(i, i + 32)); }, 300); },
+        async claimInterface(i) { window.__usbLog.claimed.push(i); },
+        async controlTransferOut(s, d) { window.__usbLog.ctl.push([s.request, s.value, s.index]); return { status: 'ok' }; },
+        async controlTransferIn() { return { status: 'ok', data: new DataView(new ArrayBuffer(2)) }; },
+        async transferIn() { while (!q.length) { await new Promise(r => { wake = r; }); if (dead) throw new Error('closed'); } const b = q.shift(); return { status: 'ok', data: new DataView(b.buffer) }; },
+        async transferOut(ep, d) { window.__usbLog.written = (window.__usbLog.written || '') + new TextDecoder().decode(d); return { status: 'ok' }; },
+        async close() { dead = true; clearInterval(tm); window.__usbLog.closed++; if (wake) { wake(); wake = null; } }
+      };
+      Object.defineProperty(navigator, 'usb', { configurable: true, value: { requestDevice: async () => dev } });
+      Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined });
+    })();
+    """
+    ctx = br.new_context(viewport={"width": 390, "height": 800}, user_agent="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/150.0 Mobile Safari/537.36")
+    pg = ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.add_init_script(MOCK_USB)
+    pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
+    pg.click("#usbBtn"); check("[webusb] Android: nút đọc cáp bấm được", pg.is_enabled("#uEsp"))
+    pg.click("#uEsp"); pg.wait_for_timeout(1500)
+    lg = pg.evaluate("window.__usbLog")
+    check("[webusb] hiện số liệu từ ESP32", pg.inner_text("#gNum") == "42,5", pg.inner_text("#gNum"))
+    check("[webusb] CH340: đặt 115200 và nhả DTR/RTS", [0x9a, 0x1312, 0xcc83] in lg["ctl"] and [0xa4, 0xff, 0] in lg["ctl"] and lg["claimed"] == [0], lg["ctl"])
+    pg.fill("#markText", "Moc DT"); pg.click("#markBtn"); pg.wait_for_timeout(300)
+    check("[webusb] gửi được mốc xuống ESP32", "@MARK Moc DT\n" in pg.evaluate("window.__usbLog.written || ''"))
+    pg.click("#discBtn"); pg.wait_for_timeout(600)
+    check("[webusb] ngắt thì đóng thiết bị", pg.evaluate("window.__usbLog.closed") == 1)
+    check("[webusb] không có lỗi JS", not errs, errs[:3])
+    ctx.close()
     # trình duyệt không có Web Serial
     ctx = br.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page()
     pg.add_init_script("Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined });")

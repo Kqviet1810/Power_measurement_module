@@ -1,4 +1,4 @@
-// Bộ ghi công suất lò chân không VTB-669: ESP32-CAM (đã tháo camera) đọc CHINT DTSU666 qua RS485.
+// Bộ đo công suất tiêu thụ: ESP32-CAM (đã tháo camera) đọc CHINT DTSU666 qua RS485.
 //
 //  - Ghi CSV mỗi ngày một file vào thẻ SD (cùng định dạng với app PC, mở được bằng app và Excel)
 //  - Trang web trên ESP32 để xem trực tiếp, đánh dấu mốc giai đoạn, tải file, đổi cài đặt
@@ -22,11 +22,11 @@
 #include "qr_js.h"
 
 // ------------------------------------------------------------------ cấu hình phần cứng
-static const int PIN_RS485_RX = 13;   // nối vào chân TXD của module TTL-RS485
-static const int PIN_RS485_TX = 16;   // nối vào chân RXD của module TTL-RS485 (PSRAM phải tắt)
+static const int PIN_RS485_RX = 16;   // nối vào chân TXD của module TTL-RS485 (PSRAM phải tắt)
+static const int PIN_RS485_TX = 13;   // nối vào chân RXD của module TTL-RS485
 static const int PIN_FLASH_LED = 4;   // đèn flash trắng
 static const int PIN_RED_LED = 33;    // đèn đỏ nhỏ, sáng khi chân ở mức THẤP
-static const char* AP_SSID = "VTB669-DO";
+static const char* AP_SSID = "BoDoCongSuat";
 static const char* AP_PASS = "vtb669dopower";  // nên đổi trước khi lắp thật (tối thiểu 8 ký tự)
 static const uint32_t WDT_SECONDS = 60;
 
@@ -115,12 +115,16 @@ class SerialLink : public dtsu::ByteLink {
   void delayMs(uint32_t ms) override { delay(ms); }
 };
 
+static void rs485Begin();  // định nghĩa sau khi đã có cấu hình (baud)
+
 class SdStorage : public logger::Storage {
  public:
   bool mount() {
+    // GPIO13 là DAT3 của khe thẻ: SD_MMC 1-bit ép chân này lên mức cao, nên phải gắn lại UART sau khi khởi động thẻ
     SD_MMC.end();
     // 1-bit để không dùng chân GPIO4 (đèn flash) và GPIO12/13.
     mounted_ = SD_MMC.begin("/sdcard", true) && SD_MMC.cardType() != CARD_NONE;
+    rs485Begin();
     pinMode(PIN_FLASH_LED, OUTPUT);
     digitalWrite(PIN_FLASH_LED, LOW);
     if (mounted_) refreshFree();
@@ -265,7 +269,7 @@ static void mqttPump() {
 }
 
 static const char PAGE_HOME[] = R"HTML(<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Đo công suất VTB-669</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Bộ đo công suất tiêu thụ</title>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1f24}
 @media(prefers-color-scheme:dark){body{background:#15171a;color:#e6e8eb}.c{background:#20242a!important}}
@@ -278,7 +282,7 @@ header{padding:14px 16px;font-weight:600}#msg{padding:10px 16px;font-weight:600}
 input,button{font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid #9994}button{background:#1f6feb;color:#fff;border:0}
 a{color:#1f6feb}
 </style></head><body>
-<header>Đo công suất lò VTB-669 <span id="time" style="font-weight:400;opacity:.7"></span></header>
+<header>Bộ đo công suất tiêu thụ <span id="time" style="font-weight:400;opacity:.7"></span></header>
 <div id="msg" class="bad">Đang kết nối...</div>
 <div class="row">Mã thiết bị: <b>@@ID@@</b> &nbsp;<a href="@@LINK@@">Xem từ xa</a></div>
 <div class="row" style="flex-direction:column;align-items:flex-start;gap:6px"><canvas id="qr" width="1" height="1" style="width:190px;height:190px;image-rendering:pixelated;border-radius:8px"></canvas>
@@ -575,6 +579,12 @@ static void usbPump(uint32_t now) {
   }
 }
 
+static void rs485Begin() {
+  Serial2.end();
+  Serial2.setRxBufferSize(256);
+  Serial2.begin(cfg.baud, SERIAL_8N1, PIN_RS485_RX, PIN_RS485_TX);
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_FLASH_LED, OUTPUT);
@@ -593,8 +603,6 @@ void setup() {
   }
 
   loadConfig();
-  Serial2.setRxBufferSize(256);
-  Serial2.begin(cfg.baud, SERIAL_8N1, PIN_RS485_RX, PIN_RS485_TX);
   sd.mount();
   Serial.printf("Thẻ SD: %s\n", sd.ready() ? "sẵn sàng" : "KHÔNG DÙNG ĐƯỢC (cần thẻ FAT32)");
 

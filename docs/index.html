@@ -4,57 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#080d12">
-<title>Giám sát điện năng lò VTB-669</title>
-<meta name="description" content="Xem công suất, điện năng và dòng điện của lò chân không VTB-669 trực tiếp trên điện thoại, quét QR để nối thiết bị, hoặc mở file CSV để xem lại cả mẻ.">
-<meta property="og:title" content="Giám sát điện năng lò VTB-669">
+<meta name="theme-color" content="#191f23">
+<title>Bộ đo công suất tiêu thụ</title>
+<meta name="description" content="Xem công suất, điện năng và dòng điện tiêu thụ trực tiếp trên điện thoại, quét QR để nối thiết bị, hoặc mở file CSV để xem lại cả phiên đo.">
+<meta property="og:title" content="Bộ đo công suất tiêu thụ">
 <meta property="og:description" content="Công suất, điện năng và ngưỡng của điện lực trên một màn hình. Quét QR để xem trực tiếp.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2338bdf8'/%3E%3Cpath d='M5 18h5l3-8 4 13 3-9 2 4h5' fill='none' stroke='%23062033' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
-  --bg:#070c11;--bg2:#0b131a;--card:#0f1820;--card2:#13202a;--fg:#eaf1f5;--muted:#8498a6;--line:#1c2b36;--grid:#16232d;--track:#1a2833;
-  --a1:#22d3ee;--a2:#5b8cff;--accent:#38bdf8;--accent-fg:#04202e;
-  --bad:#ff5d6c;--good:#2dd4a0;--warn:#fbbf24;
-  --c1:#38bdf8;--c2:#fbbf24;--c3:#34d399;
-  --glow:rgba(56,189,248,.10);
-  --font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
-  --r:18px;
+  --bg:#101416;--bg2:#161b1f;--card:#191f23;--card2:#21292e;--fg:#edf1f2;--muted:#93a1a9;--line:#2d373e;--grid:#242d33;--track:#2a343a;
+  --accent:#4c9bf0;--accent-fg:#06121f;
+  --bad:#ff6166;--good:#3fbf7f;--warn:#f0a020;
+  --c1:#4c9bf0;--c2:#f08c3a;--c3:#3fbf7f;
+  --pa:#f2c230;--pb:#3fbf7f;--pc:#ff6166;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --num:Bahnschrift,"DIN Alternate","Roboto Condensed","Segoe UI",system-ui,sans-serif;
+  --r:8px;
 }
 @media (prefers-color-scheme:light){
-  :root:not([data-theme]){--bg:#eef2f6;--bg2:#e6ecf2;--card:#ffffff;--card2:#f5f8fb;--fg:#0b1822;--muted:#5b6d7b;--line:#dbe3ea;--grid:#e6ecf1;--track:#e3eaf0;
-    --a1:#0ea5c6;--a2:#3b6ef5;--accent:#0b78c9;--accent-fg:#ffffff;--bad:#d92d3f;--good:#0f9f78;--warn:#c97800;--c1:#0b78c9;--c2:#c97800;--c3:#0f9f78;--glow:rgba(14,165,198,.10)}
+  :root:not([data-theme]){--bg:#e9edee;--bg2:#e1e6e8;--card:#ffffff;--card2:#f3f5f6;--fg:#10191e;--muted:#56666f;--line:#ccd5d9;--grid:#e3e8ea;--track:#dde4e7;
+    --accent:#1463bd;--accent-fg:#ffffff;--bad:#c9262f;--good:#14804f;--warn:#a96200;--c1:#1463bd;--c2:#c2590a;--c3:#14804f;--pa:#b98a00;--pb:#14804f;--pc:#c9262f}
 }
-:root[data-theme="light"]{--bg:#eef2f6;--bg2:#e6ecf2;--card:#ffffff;--card2:#f5f8fb;--fg:#0b1822;--muted:#5b6d7b;--line:#dbe3ea;--grid:#e6ecf1;--track:#e3eaf0;
-  --a1:#0ea5c6;--a2:#3b6ef5;--accent:#0b78c9;--accent-fg:#ffffff;--bad:#d92d3f;--good:#0f9f78;--warn:#c97800;--c1:#0b78c9;--c2:#c97800;--c3:#0f9f78;--glow:rgba(14,165,198,.10);color-scheme:light}
+:root[data-theme="light"]{--bg:#e9edee;--bg2:#e1e6e8;--card:#ffffff;--card2:#f3f5f6;--fg:#10191e;--muted:#56666f;--line:#ccd5d9;--grid:#e3e8ea;--track:#dde4e7;
+  --accent:#1463bd;--accent-fg:#ffffff;--bad:#c9262f;--good:#14804f;--warn:#a96200;--c1:#1463bd;--c2:#c2590a;--c3:#14804f;--pa:#b98a00;--pb:#14804f;--pc:#c9262f;color-scheme:light}
 :root[data-theme="dark"]{color-scheme:dark}
-:root.print-light.print-light.print-light{--bg:#fff;--card:#fff;--card2:#fff;--fg:#0b1822;--muted:#5b6d7b;--line:#c9d3db;--grid:#e1e7ec;--bad:#d92d3f;--good:#0f9f78;--warn:#c97800;--c1:#0b78c9;--c2:#c97800;--c3:#0f9f78}
+:root.print-light.print-light.print-light{--bg:#fff;--card:#fff;--card2:#fff;--fg:#10191e;--muted:#56666f;--line:#c9d3db;--grid:#e1e7ec;--bad:#c9262f;--good:#14804f;--warn:#a96200;--c1:#1463bd;--c2:#c2590a;--c3:#14804f}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--font);min-height:100vh;
-  background-image:radial-gradient(900px 420px at 12% -8%,var(--glow),transparent 70%);background-repeat:no-repeat}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font);min-height:100vh}
 .wrap{max-width:1160px;margin:0 auto;padding:0 18px}
-.band{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.band{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
 .band .wrap{display:flex;align-items:center;gap:14px;padding-top:10px;padding-bottom:10px}
 header.top{display:contents}
 .brand{display:flex;align-items:center;gap:11px;min-width:0;margin-right:auto}
-.brand svg{flex:none;border-radius:10px}
+.brand svg{flex:none;border-radius:6px}
 h1{font:700 1.08rem/1.1 var(--font);margin:0;letter-spacing:-.01em}
 .sub{margin:2px 0 0;color:var(--muted);font-size:.78rem}
 h2{font:600 1rem/1.25 var(--font);letter-spacing:-.005em;margin:0 0 10px}
-.btn{font:inherit;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:6px 16px;border-radius:12px;
+.btn{font:inherit;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:6px 16px;border-radius:6px;
   border:1px solid var(--line);background:var(--card2);color:var(--fg);cursor:pointer;text-decoration:none;transition:border-color .15s,background .15s}
 .btn:hover{border-color:var(--muted)}
 .btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.tab:focus-visible{outline:3px solid var(--a1);outline-offset:2px}
-.btn.primary{background:linear-gradient(135deg,var(--a1),var(--a2));color:#04121c;border-color:transparent;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent;font-weight:600}
 .btn.primary:hover{filter:brightness(1.08)}
-.btn.small{min-height:36px;padding:3px 13px;font-size:.9rem;border-radius:10px}
+.btn.small{min-height:36px;padding:3px 13px;font-size:.9rem}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
-.tabs{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.tab{font:600 .92rem/1 var(--font);background:none;border:0;border-radius:11px;color:var(--muted);padding:10px 16px;cursor:pointer;min-height:38px}
+.tabs{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.tab{font:600 .92rem/1 var(--font);background:none;border:0;border-radius:6px;color:var(--muted);padding:10px 16px;cursor:pointer;min-height:38px}
 .tab:hover{color:var(--fg)}
 .tab[aria-selected="true"]{background:var(--card2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
 main{padding-top:18px}
@@ -72,12 +70,12 @@ main{padding-top:18px}
 .msg.err{color:var(--bad)}.msg.ok{color:var(--good)}
 .settings{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .settings label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-input[type=text],input[type=number],select{font:inherit;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--fg);width:10rem;max-width:100%}
+input[type=text],input[type=number],select{font:inherit;min-height:44px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card2);color:var(--fg);width:10rem;max-width:100%}
 select{width:auto}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;min-width:0}
 .card .k{font-size:.8rem;color:var(--muted)}
-.card .v{font:650 1.65rem/1.15 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.card .v{font:600 1.75rem/1.15 var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
 .card .v small{font:500 .82rem var(--font);color:var(--muted);letter-spacing:0}
 .card .s{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
 .card.bad .v{color:var(--bad)}.card.warn .v{color:var(--warn)}.card.good .v{color:var(--good)}
@@ -103,7 +101,7 @@ th{color:var(--muted);font-weight:500;font-size:.82rem}
 .badge{display:inline-flex;align-items:center;gap:7px;font-size:.82rem;color:var(--muted);padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .badge.ok{color:var(--good)}.badge.bad{color:var(--bad)}.badge.warn{color:var(--warn)}
-details.guide{border:1px solid var(--line);border-radius:14px;padding:8px 16px;margin-top:16px;background:var(--card)}
+details.guide{border:1px solid var(--line);border-radius:var(--r);padding:8px 16px;margin-top:16px;background:var(--card)}
 details.guide summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
 details.guide li{margin:8px 0}
 code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:.88em;overflow-wrap:anywhere}
@@ -122,50 +120,66 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
 .cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;color:var(--muted)}
 .pill b{color:var(--fg)}
-.dash{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
-.gcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 18px;position:relative;overflow:hidden}
-.gcard::before{content:"";position:absolute;inset:0;background:radial-gradient(420px 260px at 50% 38%,color-mix(in srgb,var(--a1) 9%,transparent),transparent 70%);pointer-events:none}
-.gtitle{position:relative;font-size:.86rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
-.gwrap{position:relative;max-width:380px;margin:0 auto}
-.gwrap svg{display:block;width:100%;height:auto}
-.g-track{fill:none;stroke:var(--track);stroke-width:16;stroke-linecap:round}
-.g-val{fill:none;stroke:url(#gArc);stroke-width:16;stroke-linecap:round;transition:stroke-dasharray .7s cubic-bezier(.2,.8,.2,1)}
-.gwrap.warn .g-val{stroke:var(--warn)}.gwrap.bad .g-val{stroke:var(--bad)}
-.g-thr{stroke:var(--bad);stroke-width:3;stroke-linecap:round}
-.g-thrt{fill:var(--bad);font:600 11px var(--font);text-anchor:middle}
-.g-avg{fill:var(--card);stroke:var(--c2);stroke-width:4;transition:cx .7s,cy .7s}
-.g-end{fill:var(--muted);font:500 11px var(--font)}
-.gcenter{position:absolute;left:0;right:0;top:32%;text-align:center;pointer-events:none}
-.gnum{font:700 clamp(3.2rem,12vw,4.6rem)/1 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.gunit{font:500 1rem var(--font);color:var(--muted);margin-top:8px}
-.gstate{position:relative;text-align:center;font-weight:600;font-size:.98rem;margin-top:2px}
+.meter{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px}
+.mhead{padding:18px 22px 16px}
+.gtitle{color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.gread{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 28px;margin:2px 0 14px}
+.gval{display:flex;align-items:baseline;gap:10px}
+.gnum{font:600 clamp(4rem,15vw,7rem)/.95 var(--num);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.gunit{font:500 1.5rem var(--num);color:var(--muted)}
+.gstate{font-weight:600;font-size:1.05rem;padding-bottom:8px}
 .gstate.bad{color:var(--bad)}.gstate.good{color:var(--good)}.gstate.warn{color:var(--warn)}
-.banner{border:1px solid color-mix(in srgb,var(--bad) 50%,var(--line));border-radius:14px;padding:11px 16px;margin:0 0 14px;font-weight:700;color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:stretch}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;justify-content:center;min-width:0}
-.kpi .k{font-size:.8rem;color:var(--muted)}
-.kpi .v{font:650 clamp(1.5rem,5vw,2.1rem)/1.1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin-top:3px}
-.kpi .v small{font:500 .82rem var(--font);color:var(--muted);letter-spacing:0}
+.scale{position:relative;padding:20px 0 0}
+.track{position:relative;height:22px;background:var(--track)}
+.track .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent);transition:width .5s ease}
+.gwrap.warn .fill{background:var(--warn)}.gwrap.bad .fill{background:var(--bad)}
+.thr{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1.5px;background:var(--bad)}
+.thr span{position:absolute;bottom:calc(100% + 1px);left:50%;transform:translateX(-50%);font:600 .8rem var(--num);color:var(--bad);white-space:nowrap}
+.avgm{position:absolute;top:100%;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom:9px solid var(--c2);transition:left .5s ease}
+.ticks{position:relative;height:30px;margin-top:2px;font:400 .78rem var(--num);color:var(--muted)}
+.ticks span{position:absolute;top:8px;transform:translateX(-50%)}
+.ticks span::before{content:"";position:absolute;left:50%;top:-8px;height:6px;width:1px;background:var(--muted)}
+.ticks span:first-child{transform:none}.ticks span:first-child::before{left:0}
+.ticks span:last-child{transform:translateX(-100%)}.ticks span:last-child::before{left:100%}
+.gkey{font-size:.8rem;color:var(--muted);margin:4px 0 0;display:flex;gap:16px;flex-wrap:wrap}
+.gkey i{display:inline-block;width:0;height:0;border:5px solid transparent;border-top:0;border-bottom:7px solid var(--c2);margin-right:5px}
+.gkey b{display:inline-block;width:3px;height:11px;background:var(--bad);margin-right:6px;vertical-align:-1px}
+.banner{border-radius:var(--r);padding:12px 16px;margin:0 0 14px;font-weight:700;color:#fff;background:#c9262f}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.kpi{padding:12px 22px;min-width:0;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0}
+.kpi .k{font-size:.82rem;color:var(--muted)}
+.kpi .v{font:600 clamp(1.5rem,4vw,2rem)/1.2 var(--num);font-variant-numeric:tabular-nums}
+.kpi .v small{font:500 .9rem var(--num);color:var(--muted)}
 .kpi .v.bad{color:var(--bad)}
-.kpi .s{font-size:.78rem;color:var(--muted);margin-top:2px}
+.kpi label.k{display:block}
+input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/1.2 var(--num);background:var(--card2)}
+.kpi .s{font-size:.78rem;color:var(--muted)}
 .phs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.ph{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
-.ph .k{font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between}
-.ph .v{font:650 1.35rem/1.15 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:3px}
-.ph .v small{font:500 .78rem var(--font);color:var(--muted)}
-.ph .u{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.bar{height:6px;border-radius:99px;background:var(--track);margin:8px 0 6px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.ph{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0;--pcol:var(--line)}
+.ph:nth-child(1){--pcol:var(--pa)}.ph:nth-child(2){--pcol:var(--pb)}.ph:nth-child(3){--pcol:var(--pc)}
+.ph{border-top:3px solid var(--pcol)}
+.ph .k{font-size:.82rem;color:var(--muted)}
+.ph .v{font:600 1.65rem/1.2 var(--num);font-variant-numeric:tabular-nums}
+.ph .v small{font:500 .85rem var(--num);color:var(--muted)}
+.ph .u{font:500 .95rem var(--num);color:var(--muted)}
+.bar{height:4px;background:var(--track);margin:6px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pcol);transition:width .5s ease}
+.recbar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:var(--r);background:var(--card);padding:10px 14px;margin-bottom:14px}
+.recbar span{color:var(--muted)}
+.sess{list-style:none;margin:0;padding:0}
+.sess li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.sess li span{font-size:.84rem;color:var(--muted);display:block}
 .markrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
 .markrow input{flex:1 1 220px;width:auto}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(2,6,10,.72);display:flex;align-items:center;justify-content:center;padding:16px}
-.mbox{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;max-width:420px;width:100%;text-align:center}
+.mbox{max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:420px;width:100%;text-align:center}
 .mbox video{width:100%;border-radius:14px;background:#000;aspect-ratio:1/1;object-fit:cover}
 .mbox canvas{width:min(100%,280px);height:auto;border-radius:12px;image-rendering:pixelated}
 .mbox p{color:var(--muted);font-size:.9rem;margin:10px 0}
 .mbox.wide{max-width:600px;text-align:left}
 .mbox.wide h2{margin-bottom:4px}
-.usbopt{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:var(--card2)}
+.usbopt{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px;background:var(--card2)}
 .usbopt b{display:block;margin-bottom:2px}
 .usbopt p{margin:2px 0 10px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 10px;margin:0 0 12px}
@@ -173,7 +187,8 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
 .fgrid input,.fgrid select{width:100%;min-height:40px}
 .mbox .link{font-size:.78rem;word-break:break-all}
 @media (max-width:860px){
-  .dash{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}
   .phs{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (max-width:520px){
@@ -187,6 +202,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
   .card .v{font-size:1.4rem}
   canvas.ch{height:240px}canvas.ch.short{height:210px}
   .pair{padding:14px}
+  .mhead{padding:14px 14px 12px}.kpi{padding:10px 14px}
   .pair .pc{width:100%;display:grid;grid-template-columns:1fr auto;gap:8px}
   .pair .pc #scanBtn,.pair .pc #usbBtn{grid-column:1/-1}
   .pair input{width:100%;min-width:0}
@@ -216,10 +232,10 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
   <div class="wrap">
     <header class="top">
       <div class="brand">
-        <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#5b8cff"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M5 18h5l3-8 4 13 3-9 2 4h5" fill="none" stroke="#04202e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#f2c230"/><path d="M5 18h5l3-8 4 13 3-9 2 4h5" fill="none" stroke="#10191e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div>
-          <h1>Lò VTB-669</h1>
-          <p class="sub">Giám sát điện năng lò chân không</p>
+          <h1>Bộ đo công suất</h1>
+          <p class="sub">Theo dõi điện năng tiêu thụ</p>
         </div>
       </div>
       <div class="tabs" role="tablist">
@@ -247,7 +263,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
     </div>
 
     <div id="result" hidden>
-      <div class="print-head"><h1>Báo cáo công suất lò chân không VTB-669</h1><div id="printPeriod" class="sub"></div></div>
+      <div class="print-head"><h1>Báo cáo công suất tiêu thụ</h1><div id="printPeriod" class="sub"></div></div>
       <div class="panel settings">
         <label>Ngưỡng công suất (kW)
           <input type="number" id="thr" min="0" step="1" inputmode="decimal" placeholder="Ví dụ 100">
@@ -274,13 +290,13 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
         </div>
         <div class="chartbox">
           <h2>Dòng điện 3 pha (A)
-            <span class="legend"><span><i style="background:var(--c1)"></i>Ia</span><span><i style="background:var(--c2)"></i>Ib</span><span><i style="background:var(--c3)"></i>Ic</span></span>
+            <span class="legend"><span><i style="background:var(--pa)"></i>Ia</span><span><i style="background:var(--pb)"></i>Ib</span><span><i style="background:var(--pc)"></i>Ic</span></span>
           </h2>
           <canvas class="ch short" id="cvI" role="img" aria-label="Biểu đồ dòng điện 3 pha"></canvas>
         </div>
         <div class="chartbox" style="margin-bottom:0">
           <h2>Điện áp 3 pha (V)
-            <span class="legend"><span><i style="background:var(--c1)"></i>Ua</span><span><i style="background:var(--c2)"></i>Ub</span><span><i style="background:var(--c3)"></i>Uc</span></span>
+            <span class="legend"><span><i style="background:var(--pa)"></i>Ua</span><span><i style="background:var(--pb)"></i>Ub</span><span><i style="background:var(--pc)"></i>Uc</span></span>
           </h2>
           <canvas class="ch short" id="cvU" role="img" aria-label="Biểu đồ điện áp 3 pha"></canvas>
         </div>
@@ -293,7 +309,8 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
       </div>
 
       <div class="actions">
-        <button class="btn primary" id="dlReport" type="button">Tải báo cáo tóm tắt (CSV)</button>
+        <button class="btn primary" id="dlXlsx" type="button">Tải Excel có biểu đồ</button>
+        <button class="btn" id="dlReport" type="button">Tải báo cáo tóm tắt (CSV)</button>
         <button class="btn" id="printBtn" type="button">In báo cáo</button>
       </div>
     </div>
@@ -323,27 +340,22 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
     <div id="liveBody">
       <div class="banner" id="overBanner" hidden>VƯỢT NGƯỠNG</div>
       <div class="badges" id="badges"></div>
-      <div class="dash">
-        <section class="gcard" id="liveBig" aria-label="Công suất hiện tại">
+      <div id="recBar" class="recbar" hidden><b id="recTitle">Đang ghi phiên đo</b><span id="recInfo"></span></div>
+      <div class="meter">
+        <section class="mhead" id="liveBig" aria-label="Công suất hiện tại">
           <div class="gtitle"><span>Công suất tức thời</span><span id="gMode"></span></div>
+          <div class="gread"><div class="gval"><div class="gnum" id="gNum">--</div><div class="gunit">kW</div></div><div class="gstate" id="gState"></div></div>
           <div class="gwrap" id="gWrap">
-            <svg viewBox="0 0 300 250" role="img" aria-label="Đồng hồ công suất">
-              <defs><linearGradient id="gArc" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="var(--a1)"/><stop offset="1" stop-color="var(--a2)"/></linearGradient></defs>
-              <path id="gTrack" class="g-track" pathLength="100"/>
-              <path id="gVal" class="g-val" pathLength="100" stroke-dasharray="0 100"/>
-              <line id="gThr" class="g-thr" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/>
-              <text id="gThrT" class="g-thrt" visibility="hidden"></text>
-              <circle id="gAvg" class="g-avg" r="7" cx="0" cy="0" visibility="hidden"/>
-              <text id="gMin" class="g-end" x="40" y="238" text-anchor="middle">0</text>
-              <text id="gMax" class="g-end" x="260" y="238" text-anchor="middle">--</text>
-            </svg>
-            <div class="gcenter"><div class="gnum" id="gNum">--</div><div class="gunit">kW</div></div>
+            <div class="scale" role="img" aria-label="Thước công suất so với ngưỡng">
+              <div class="track"><div class="fill" id="gVal"></div><div class="thr" id="gThr" hidden><span id="gThrT"></span></div><div class="avgm" id="gAvg" hidden></div></div>
+              <div class="ticks" id="gTicks"></div>
+            </div>
           </div>
-          <div class="gstate" id="gState"></div>
+          <div class="gkey"><span><b></b>Ngưỡng điện lực</span><span><i></i>Trung bình 15 phút</span></div>
         </section>
         <div class="kpis" id="kpis">
           <div class="kpi"><div class="k">Trung bình 15 phút</div><div class="v" id="kAvg">--</div><div class="s" id="kAvgS"></div></div>
-          <div class="kpi"><div class="k">Ngưỡng của điện lực</div><div class="v" id="kThr">--</div><div class="s" id="kThrS"></div></div>
+          <div class="kpi"><label class="k" for="kThr">Ngưỡng của điện lực (bấm để sửa)</label><div class="v"><input id="kThr" class="thrin" type="number" min="0" step="1" inputmode="decimal" placeholder="chưa đặt"> <small>kW</small></div><div class="s" id="kThrS"></div></div>
           <div class="kpi"><div class="k">Điện năng trên đồng hồ</div><div class="v" id="kKwh">--</div></div>
           <div class="kpi"><div class="k">Đỉnh từ lúc bật</div><div class="v" id="kPeak">--</div></div>
         </div>
@@ -372,6 +384,12 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
       </div>
     </div>
 
+    <div class="panel" id="sessBox" hidden>
+      <h2>Phiên đo đã lưu trên máy này</h2>
+      <p class="hint">Phiên đọc thẳng đồng hồ được lưu tự động trong trình duyệt. Tải về Excel hoặc CSV để giữ lâu dài.</p>
+      <ul class="sess" id="sessList"></ul>
+    </div>
+
     <details class="guide" id="advGuide">
       <summary>Không kết nối được, hoặc muốn biết số liệu đi đường nào</summary>
       <ol>
@@ -379,13 +397,13 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
         <li>Số liệu đi qua máy chủ trung gian MQTT công cộng. Chọn đúng máy chủ đã chọn trong Cài đặt của bộ đo: <select id="brokerSel"><option value="hivemq">HiveMQ (mặc định)</option><option value="emqx">EMQX</option></select></li>
         <li>Mã thiết bị gồm 8 ký tự ngẫu nhiên và hoạt động như mật khẩu: ai có mã (hoặc quét được mã QR) thì xem được số liệu công suất. Đừng đăng mã ở nơi công khai.</li>
         <li>Máy chủ công cộng không cam kết hoạt động liên tục. Dữ liệu đầy đủ luôn nằm trong thẻ SD của bộ đo.</li>
-        <li>Không có Internet tại xưởng? Bấm "Cáp USB" để đọc thẳng qua cáp: từ ESP32 (cắm USB) hoặc từ đồng hồ (qua USB-RS485). Cần Chrome hoặc Edge trên máy tính.</li>
+        <li>Không có Internet tại xưởng? Bấm "Cáp USB" để đọc thẳng qua cáp: từ ESP32 (cắm USB) hoặc từ đồng hồ (qua USB-RS485). Dùng Chrome hoặc Edge trên máy tính, hoặc Chrome trên điện thoại Android với cáp OTG.</li>
       </ol>
     </details>
   </main>
   <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="mbox" id="mBox"></div></div>
 
-  <footer>File CSV được xử lý ngay trong trình duyệt, không gửi đi đâu. Biểu đồ tự vẽ nên xem file được cả khi không có mạng.
+  <footer>File CSV và phiên đo nằm trên máy của bạn, không gửi đi đâu. Mở trang một lần là lần sau dùng được cả khi không có mạng.
     <br><button class="btn small" id="saveSelf" type="button" style="margin-top:10px">Tải trang này về để dùng offline</button> <span class="hint" id="saveMsg"></span></footer>
 </div>
 
@@ -659,7 +677,7 @@ const Core = (function () {
     function n(x, d) { return (x === null || x === undefined || !isFinite(x)) ? '' : x.toFixed(d).replace('.', ','); }
     const L = [];
     function add() { L.push(Array.prototype.slice.call(arguments).map(q).join(';')); }
-    add('Báo cáo công suất lò chân không VTB-669');
+    add('Báo cáo công suất tiêu thụ');
     add('Tạo lúc', fmtDT(Date.now() / 1000));
     add('File nguồn', txt((fileNames || []).join(' | ')));
     add('');
@@ -842,7 +860,7 @@ function palette() {
   const cs = getComputedStyle(document.documentElement);
   const g = function (n) { return cs.getPropertyValue(n).trim(); };
   return { fg: g('--fg'), muted: g('--muted'), line: g('--line'), grid: g('--grid'), card: g('--card'),
-    c: [g('--c1'), g('--c2'), g('--c3')], bad: g('--bad') };
+    c: [g('--c1'), g('--c2'), g('--c3'), g('--pa'), g('--pb'), g('--pc')], bad: g('--bad') };
 }
 
 /* ---------- biểu đồ canvas tự vẽ ---------- */
@@ -1159,8 +1177,8 @@ class Chart {
 /* ---------- trạng thái chế độ xem file ---------- */
 const grp = new Group();
 const chP = new Chart($('cvP'), grp, { series: [{ k: 'p', name: 'P', c: 0 }, { k: 'dem', name: 'TB 15 phút', c: 1, w: 2 }], unit: 'kW', dec: 2, zero: true, thr: true, labels: true, left: 54 });
-const chI = new Chart($('cvI'), grp, { series: [{ k: 'ia', name: 'Ia', c: 0 }, { k: 'ib', name: 'Ib', c: 1 }, { k: 'ic', name: 'Ic', c: 2 }], unit: 'A', dec: 1, left: 54, minSpan: 10 });
-const chU = new Chart($('cvU'), grp, { series: [{ k: 'ua', name: 'Ua', c: 0 }, { k: 'ub', name: 'Ub', c: 1 }, { k: 'uc', name: 'Uc', c: 2 }], unit: 'V', dec: 1, left: 54, minSpan: 20 });
+const chI = new Chart($('cvI'), grp, { series: [{ k: 'ia', name: 'Ia', c: 3 }, { k: 'ib', name: 'Ib', c: 4 }, { k: 'ic', name: 'Ic', c: 5 }], unit: 'A', dec: 1, left: 54, minSpan: 10 });
+const chU = new Chart($('cvU'), grp, { series: [{ k: 'ua', name: 'Ua', c: 3 }, { k: 'ub', name: 'Ub', c: 4 }, { k: 'uc', name: 'Uc', c: 5 }], unit: 'V', dec: 1, left: 54, minSpan: 20 });
 function redrawAll() { grp.draw(); liveGrp.draw(); }
 window.addEventListener('beforeprint', function () {
   document.documentElement.classList.add('print-light');
@@ -1361,7 +1379,7 @@ async function saveSelf(msgEl) {
     if (/^https?:/.test(location.protocol)) {
       const r = await fetch(url, { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      download('vtb669_xem_cong_suat.html', await r.text(), 'text/html;charset=utf-8');
+      download('bo_do_cong_suat.html', await r.text(), 'text/html;charset=utf-8');
       set('Đã tải. Mở file vừa tải bằng trình duyệt để xem CSV khi không có mạng.');
     } else {
       set('Bạn đang mở trang từ file sẵn rồi, không cần tải lại. Dùng thẳng file này.');
@@ -1427,6 +1445,7 @@ function showBars(connected, label) {
   $('devShow').textContent = connected ? (label || prettyId(live.id)) : '';
   $('qrBtn').hidden = !!usb.mode;
   $('csvBtn').hidden = $('anaBtn').hidden = usb.mode !== 'meter';
+  $('discBtn').textContent = usb.mode === 'meter' ? 'Dừng đo' : 'Đổi thiết bị';
 }
 function setOnline(v, txt) {
   live.online = v;
@@ -1550,18 +1569,25 @@ function nv(x) { const v = typeof x === 'string' ? parseFloat(x.replace(',', '.'
 function truth(x) { if (x === undefined || x === null) return null; return x === true || x === 1 || x === '1' || x === 'true' || x === 'ok' || x === 'OK'; }
 function setTxt(id, t) { $(id).textContent = t; }
 function polar(cx, cy, r, deg) { const a = deg * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
-const GC = { cx: 150, cy: 140, r: 108, a0: 135, sweep: 270 };
-(function initGauge() {
-  const s = polar(GC.cx, GC.cy, GC.r, GC.a0), e = polar(GC.cx, GC.cy, GC.r, GC.a0 + GC.sweep);
-  const d = 'M' + s[0].toFixed(2) + ' ' + s[1].toFixed(2) + ' A' + GC.r + ' ' + GC.r + ' 0 1 1 ' + e[0].toFixed(2) + ' ' + e[1].toFixed(2);
-  $('gTrack').setAttribute('d', d); $('gVal').setAttribute('d', d);
-})();
-function gaugePos(frac, r) { return polar(GC.cx, GC.cy, r, GC.a0 + GC.sweep * Math.max(0, Math.min(1, frac))); }
+function drawTicks(max, step) {
+  const el = $('gTicks');
+  if (el.dataset.max === String(max)) return;
+  el.dataset.max = String(max);
+  let s = step; while (max / s > 8) s *= 2;
+  let h = '';
+  for (let v = 0; v < max - s * 0.6; v += s) h += '<span style="left:' + (v / max * 100) + '%">' + v + '</span>';
+  el.innerHTML = h + '<span style="left:100%">' + max + '</span>';
+}
+function ownThr() { const v = parseFloat(String(lsGet('vtb669.thr') || '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; }
+let lastJ = null;
 function onLive(j) {
   if (!j || typeof j !== 'object') throw new SyntaxError('bad');
   $('liveBody').hidden = false;
-  const p = nv(j.p), kwh = nv(j.kwh), avg = nv(j.avg), peak = nv(j.peak), th = nv(j.thr);
-  const ready = truth(j.avg_ready), over = truth(j.over);
+  lastJ = j;
+  const own = ownThr();
+  const p = nv(j.p), kwh = nv(j.kwh), avg = nv(j.avg), peak = nv(j.peak), th = own || nv(j.thr);
+  const ready = truth(j.avg_ready);
+  const over = own ? ready !== false && isFinite(avg) && avg > own : truth(j.over);
   $('overBanner').hidden = !over;
   $('overBanner').textContent = 'VƯỢT NGƯỠNG: trung bình ' + (isFinite(avg) ? F(avg, 1) : '--') + ' kW so với ngưỡng ' + (isFinite(th) ? F(th, 1) : '--') + ' kW';
   const bd = [];
@@ -1588,22 +1614,19 @@ function onLive(j) {
   else { state = 'Chưa đặt ngưỡng cảnh báo'; }
   setTxt('gNum', F(p, 1)); setTxt('gState', state); $('gState').className = 'gstate ' + scls;
   $('gWrap').className = 'gwrap ' + (over ? 'bad' : scls === 'warn' ? 'warn' : '');
-  $('gVal').setAttribute('stroke-dasharray', (isFinite(p) ? frac(p) * 100 : 0).toFixed(2) + ' 100');
-  setTxt('gMax', String(max));
-  const thr = $('gThr'), thrT = $('gThrT'), av = $('gAvg');
-  if (hasThr) {
-    const a = gaugePos(frac(th), GC.r - 15), b = gaugePos(frac(th), GC.r + 15), t = gaugePos(frac(th), GC.r + 27);
-    thr.setAttribute('x1', a[0]); thr.setAttribute('y1', a[1]); thr.setAttribute('x2', b[0]); thr.setAttribute('y2', b[1]);
-    thrT.setAttribute('x', t[0]); thrT.setAttribute('y', t[1] + 4); thrT.textContent = F(th, 0);
-    thr.setAttribute('visibility', 'visible'); thrT.setAttribute('visibility', 'visible');
-  } else { thr.setAttribute('visibility', 'hidden'); thrT.setAttribute('visibility', 'hidden'); }
-  if (avgOk) { const q = gaugePos(frac(avg), GC.r); av.setAttribute('cx', q[0]); av.setAttribute('cy', q[1]); av.setAttribute('visibility', 'visible'); }
-  else av.setAttribute('visibility', 'hidden');
+  $('gVal').style.width = (isFinite(p) ? frac(p) * 100 : 0).toFixed(2) + '%';
+  drawTicks(max, step);
+  $('gThr').hidden = !hasThr;
+  if (hasThr) { $('gThr').style.left = frac(th) * 100 + '%'; $('gThrT').textContent = F(th, 0) + ' kW'; }
+  $('gAvg').hidden = !avgOk;
+  if (avgOk) $('gAvg').style.left = frac(avg) * 100 + '%';
   $('kAvg').innerHTML = avgOk ? F(avg, 1) + ' <small>kW</small>' : '<small>đang tích lũy</small>';
   $('kAvg').className = 'v' + (over ? ' bad' : '');
   setTxt('kAvgS', 'trung bình trượt, so với ngưỡng');
-  $('kThr').innerHTML = hasThr ? F(th, 1) + ' <small>kW</small>' : '<small>chưa đặt</small>';
-  setTxt('kThrS', hasThr && avgOk ? (over ? 'đang vượt ' + F(avg - th, 1) + ' kW' : 'còn dư ' + F(th - avg, 1) + ' kW') : '');
+  if (document.activeElement !== $('kThr')) $('kThr').value = hasThr ? String(+th.toFixed(1)) : '';
+  const left = hasThr && avgOk ? (over ? 'đang vượt ' + F(avg - th, 1) + ' kW' : 'còn dư ' + F(th - avg, 1) + ' kW') : '';
+  const device = !demo.timer && usb.mode !== 'meter';   // số liệu đến từ bộ đo ESP32
+  setTxt('kThrS', left + (own && device ? (left ? '. ' : '') + 'Chỉ đổi trên trang này, bộ đo vẫn báo theo cài đặt của nó' : ''));
   $('kKwh').innerHTML = F(kwh, 1, true) + ' <small>kWh</small>';
   $('kPeak').innerHTML = F(peak, 1) + ' <small>kW</small>';
   const iv = [nv(j.ia), nv(j.ib), nv(j.ic)], uv = [nv(j.ua), nv(j.ub), nv(j.uc)];
@@ -1619,7 +1642,7 @@ function onLive(j) {
   if (j.rows !== undefined) foot.push('Số dòng đã ghi: ' + esc(j.rows));
   if (j.errs !== undefined) foot.push('Lỗi đọc: ' + esc(j.errs));
   if (j.msg) foot.push('Thông báo: ' + esc(j.msg));
-  $('liveFoot').innerHTML = foot.join(' · ');
+  $('liveFoot').innerHTML = foot.join('. ');
   pushHist(p, ready !== false && isFinite(avg) ? avg : NaN, th, j.time || String(Date.now()));
 }
 function pushHist(p, avg, th, key, tSec) {
@@ -1654,8 +1677,8 @@ function startDemo() {
   }
   demo.t0 = 300; liveGrp.reset && liveGrp.reset();
   $('pairTitle').textContent = 'Đang xem dữ liệu mẫu';
-  $('gMode').textContent = 'DỮ LIỆU MẪU';
-  setLiveMsg('Dữ liệu mẫu đang chạy. Quét mã QR hoặc nhập mã để xem lò thật.');
+  $('gMode').textContent = 'Dữ liệu mẫu';
+  setLiveMsg('Dữ liệu mẫu đang chạy. Quét mã QR hoặc nhập mã để xem số liệu thật.');
   const tick = function () {
     demo.t0++;
     const p = demoPower(demo.t0); demo.hist.push(p); if (demo.hist.length > 900) demo.hist.shift();
@@ -1726,9 +1749,112 @@ $('qrBtn').addEventListener('click', showQr);
 
 /* ---------- đọc qua cáp USB (Web Serial, Chrome và Edge trên máy tính) ---------- */
 const usb = { port: null, reader: null, run: 0, mode: '', rx: [], dec: null, line: '', lastRx: 0, stale: 0, rows: [], label: '', force: false, cfg: null, since: 0 };
-const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-function usbSupported() { return !!(navigator.serial && navigator.serial.requestPort); }
-const USBCFG0 = { addr: 1, baud: 9600, interval: 2, thr: 0, demand: 15 };
+// Chrome bóp chậm setTimeout ở tab bị ẩn (tới 1 lần/phút) nên hẹn giờ đo chạy trong Worker.
+const sleep = (function () {
+  const plain = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob(['onmessage=function(e){setTimeout(function(){postMessage(e.data.id)},e.data.ms)}'], { type: 'text/javascript' })));
+    const q = new Map(); let n = 0;
+    w.onmessage = function (e) { const f = q.get(e.data); if (f) { q.delete(e.data); f(); } };
+    return function (ms) { return new Promise(function (r) { q.set(++n, r); w.postMessage({ id: n, ms: ms }); }); };
+  } catch (e) { return plain; }
+})();
+function usbSupported() { return useWebUsb() || !!(navigator.serial && navigator.serial.requestPort); }
+const USBCFG0 = { addr: 1, baud: 9600, interval: 2, thr: 0, demand: 15, hours: 0 };
+/* ---------- cáp USB trên điện thoại Android: tự nói chuyện với chip USB qua WebUSB ---------- */
+// Chrome Android có thể không liệt kê mạch USB trong Web Serial, nên ở Android dùng WebUSB (cáp OTG).
+// Đối tượng trả về có cùng hình dạng với cổng Web Serial: open, readable, writable, setSignals, close.
+const USB_CHIPS = [
+  { vendorId: 0x1a86 },   // WCH: CH340 (đế ESP32-CAM-MB, USB-RS485), CH9102
+  { vendorId: 0x10c4 },   // Silicon Labs CP210x
+  { vendorId: 0x0403 },   // FTDI
+  { vendorId: 0x303a },   // ESP32 có USB sẵn trong chip
+  { classCode: 2 }        // CDC-ACM khác
+];
+function webUsbPort(dev) {
+  const vid = dev.vendorId;
+  let kind = 'cdc', ifData = null, ifCtrl = 0, epIn = 0, epOut = 0, closed = false;
+  const vOut = function (request, value, index) { return ctl('vendor', 'device', request, value, index); };
+  async function ctl(requestType, recipient, request, value, index, data) {
+    const r = await dev.controlTransferOut({ requestType: requestType, recipient: recipient, request: request, value: value, index: index }, data);
+    if (r && r.status && r.status !== 'ok') throw new Error('Chip USB từ chối lệnh cài đặt');
+  }
+  const vIn = function (request, value) { return dev.controlTransferIn({ requestType: 'vendor', recipient: 'device', request: request, value: value, index: 0 }, 2); };
+  async function chBaud(baud) {
+    let factor = Math.floor(1532620800 / baud), divisor = 3;
+    while (factor > 0xfff0 && divisor > 0) { factor = factor >> 3; divisor--; }
+    factor = 0x10000 - factor;
+    await vOut(0x9a, 0x1312, (factor & 0xff00) | divisor | 0x80);
+    await vOut(0x9a, 0x0f2c, factor & 0xff);
+  }
+  async function setup(baud) {
+    if (kind === 'ch34x') {
+      await vIn(0x5f, 0); await vOut(0xa1, 0, 0); await chBaud(baud); await vIn(0x95, 0x2518);
+      await vOut(0x9a, 0x2518, 0xc3);          // 8 bit, không chẵn lẻ, bật phát và thu
+      await vIn(0x95, 0x0706); await vOut(0xa1, 0x501f, 0xd90a); await chBaud(baud);
+    } else if (kind === 'cp210x') {
+      await ctl('vendor', 'interface', 0x00, 1, ifData);
+      await ctl('vendor', 'interface', 0x1e, 0, ifData, new Uint8Array([baud & 255, baud >> 8 & 255, baud >> 16 & 255, baud >>> 24]));
+      await ctl('vendor', 'interface', 0x03, 0x0800, ifData);
+    } else if (kind === 'ftdi') {
+      await vOut(0, 0, 0);
+      const d = Math.round(24000000 / baud), v = (d >> 3) | ([0, 3, 2, 4, 1, 5, 6, 7][d & 7] << 14);
+      await vOut(3, v & 0xffff, v >> 16);
+      await vOut(4, 0x0008, 0);
+    } else {
+      await ctl('class', 'interface', 0x20, 0, ifCtrl, new Uint8Array([baud & 255, baud >> 8 & 255, baud >> 16 & 255, baud >>> 24, 0, 0, 8]));
+    }
+  }
+  const port = {
+    readable: null, writable: null,
+    async open(o) {
+      await dev.open();
+      if (!dev.configuration) await dev.selectConfiguration(1);
+      const ifs = dev.configuration.interfaces;
+      const bulk = function (i) { const e = i.alternate.endpoints; return e.some(function (x) { return x.type === 'bulk' && x.direction === 'in'; }) && e.some(function (x) { return x.type === 'bulk' && x.direction === 'out'; }); };
+      const data = ifs.find(bulk);
+      if (!data) throw new Error('Thiết bị USB này không phải cổng nối tiếp');
+      const comm = ifs.find(function (i) { return i.alternate.interfaceClass === 2; });
+      kind = vid === 0x0403 ? 'ftdi' : vid === 0x10c4 ? 'cp210x' : (vid === 0x1a86 && data.alternate.interfaceClass === 0xff) ? 'ch34x' : 'cdc';
+      if (kind === 'cdc' && !comm) throw new Error('Chưa hỗ trợ loại chip USB này');
+      ifData = data.interfaceNumber; ifCtrl = comm ? comm.interfaceNumber : ifData;
+      data.alternate.endpoints.forEach(function (e) { if (e.type === 'bulk') { if (e.direction === 'in') epIn = e.endpointNumber; else epOut = e.endpointNumber; } });
+      if (kind === 'cdc') await dev.claimInterface(ifCtrl);
+      await dev.claimInterface(ifData);
+      await setup(o.baudRate);
+      closed = false;
+      port.readable = new ReadableStream({
+        async pull(c) {
+          while (!closed) {
+            const r = await dev.transferIn(epIn, 64);
+            if (r.status === 'stall') { await dev.clearHalt('in', epIn); continue; }
+            let b = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength);
+            if (kind === 'ftdi') b = b.subarray(2);   // 2 byte trạng thái đầu mỗi gói
+            if (b.length) { c.enqueue(b.slice()); return; }
+          }
+          c.close();
+        },
+        cancel() { closed = true; }
+      }, { highWaterMark: 0 });
+      port.writable = new WritableStream({ async write(chunk) { await dev.transferOut(epOut, chunk); } });
+    },
+    // ESP32-CAM-MB dùng DTR/RTS để reset và vào chế độ nạp, nên mặc định phải nhả cả hai
+    async setSignals(s) {
+      const dtr = !!s.dataTerminalReady, rts = !!s.requestToSend;
+      if (kind === 'ch34x') await vOut(0xa4, ~((dtr ? 0x20 : 0) | (rts ? 0x40 : 0)) & 0xff, 0);
+      else if (kind === 'cp210x') await ctl('vendor', 'interface', 0x07, 0x0300 | (dtr ? 1 : 0) | (rts ? 2 : 0), ifData);
+      else if (kind === 'ftdi') { await vOut(1, 0x0100 | (dtr ? 1 : 0), 0); await vOut(1, 0x0200 | (rts ? 2 : 0), 0); }
+      else await ctl('class', 'interface', 0x22, (dtr ? 1 : 0) | (rts ? 2 : 0), ifCtrl);
+    },
+    async close() { closed = true; await dev.close(); }
+  };
+  return port;
+}
+function useWebUsb() { return !!(navigator.usb && navigator.usb.requestDevice) && /Android/i.test(navigator.userAgent); }
+async function pickPort() {
+  return useWebUsb() ? webUsbPort(await navigator.usb.requestDevice({ filters: USB_CHIPS })) : navigator.serial.requestPort();
+}
+
 function usbCfg() { try { return Object.assign({}, USBCFG0, JSON.parse(lsGet('vtb669.usb') || '{}')); } catch (e) { return Object.assign({}, USBCFG0); } }
 function crc16(u) { let c = 0xFFFF; for (let i = 0; i < u.length; i++) { c ^= u[i]; for (let k = 0; k < 8; k++) c = (c & 1) ? (c >>> 1) ^ 0xA001 : c >>> 1; } return c; }
 function usbWrite(bytes) {
@@ -1737,6 +1863,7 @@ function usbWrite(bytes) {
   return w.write(bytes).finally(function () { w.releaseLock(); });
 }
 async function usbStop() {
+  endRecording();
   usb.run++; usb.mode = '';
   clearInterval(usb.stale); usb.stale = 0;
   const rd = usb.reader, pt = usb.port; usb.reader = null; usb.port = null;
@@ -1746,6 +1873,7 @@ async function usbStop() {
 }
 function usbLost(token) {
   if (token !== usb.run) return;
+  endRecording();
   usb.run++; clearInterval(usb.stale); usb.stale = 0;
   setOnline(false, 'mất cáp USB');
   setLiveMsg('Mất kết nối cổng USB (rút cáp, hoặc chương trình khác chiếm cổng). Bấm "Đổi thiết bị" rồi nối lại.', 'err');
@@ -1793,30 +1921,33 @@ function usbDialog() {
   const c = usbCfg();
   const ok = usbSupported();
   openModal('<div class="mbox-in"><h2 id="mTitle">Đọc qua cáp USB</h2>' +
-    (ok ? '<p>Không cần Internet. Chọn cách nối, trình duyệt sẽ hỏi cổng COM.</p>' : '<p style="color:var(--bad)">Trình duyệt này không có Web Serial. Hãy dùng Chrome hoặc Edge bản máy tính (Windows, macOS, Linux). Trang phải mở bằng https hoặc từ file đã tải về.</p>') +
+    (ok ? '<p>Không cần Internet. Chọn cách nối, trình duyệt sẽ hỏi cổng. Trên điện thoại Android, dùng cáp OTG.</p>' : '<p style="color:var(--bad)">Trình duyệt này không đọc được cổng USB. Hãy dùng Chrome hoặc Edge trên máy tính, hoặc Chrome trên điện thoại Android. Trang phải mở bằng https hoặc từ file đã tải về.</p>') +
     '<div class="usbopt"><b>1. Từ ESP32 qua cáp USB</b><p>Cắm cáp USB của ESP32 (ESP32-CAM-MB hoặc bộ USB-TTL nối chân U0T/U0R). Cần firmware mới, bộ đo gửi số liệu ra cổng USB mỗi 2 giây, vẫn ghi thẻ SD như thường.</p>' +
     '<button class="btn primary" id="uEsp" type="button"' + (ok ? '' : ' disabled') + '>Chọn cổng ESP32</button></div>' +
     '<div class="usbopt"><b>2. Đọc thẳng đồng hồ DTSU666 (không cần ESP32)</b><p>Nối A/B của module USB-RS485 (hoặc USB-TTL cộng module TTL-RS485) vào đồng hồ. Trang tự hỏi đồng hồ, tính trung bình 15 phút và ghi phiên đo để tải CSV.</p>' +
     '<div class="fgrid"><label>Địa chỉ<input id="uAddr" type="number" min="1" max="247" value="' + c.addr + '"></label>' +
     '<label>Baud<select id="uBaud">' + [2400, 4800, 9600, 19200].map(function (b) { return '<option' + (b === c.baud ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
     '<label>Chu kỳ (giây)<input id="uInt" type="number" min="1" max="60" value="' + c.interval + '"></label>' +
-    '<label>Ngưỡng (kW)<input id="uThr" type="number" min="0" step="0.1" value="' + c.thr + '"></label>' +
-    '<label>Cửa sổ (phút)<input id="uDem" type="number" min="1" max="60" value="' + c.demand + '"></label></div>' +
+    '<label>Ngưỡng (kW)<input id="uThr" type="number" min="0" step="0.1" value="' + (ownThr() || c.thr) + '"></label>' +
+    '<label>Cửa sổ (phút)<input id="uDem" type="number" min="1" max="60" value="' + c.demand + '"></label>' +
+    '<label>Tự dừng sau (giờ, 0 = không)<input id="uHours" type="number" min="0" max="240" step="0.5" value="' + c.hours + '"></label></div>' +
+    '<p>Cắm sạc và đừng gập máy. Dữ liệu được lưu tự động trong trình duyệt.</p>' +
     '<button class="btn primary" id="uMeter" type="button"' + (ok ? '' : ' disabled') + '>Chọn cổng và đọc đồng hồ</button></div>' +
     '<div class="row" style="margin-top:14px"><button class="btn" data-close type="button">Đóng</button></div></div>');
   $('mBox').classList.add('wide');
   $('uEsp').addEventListener('click', function () { startUsb('esp', usbCfg()); });
   $('uMeter').addEventListener('click', function () {
     const n = function (id, lo, hi, d) { const v = parseFloat($(id).value); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-    const cfg = { addr: Math.round(n('uAddr', 1, 247, 1)), baud: Math.round(n('uBaud', 2400, 19200, 9600)), interval: Math.round(n('uInt', 1, 60, 2)), thr: n('uThr', 0, 1e6, 0), demand: Math.round(n('uDem', 1, 60, 15)) };
+    const cfg = { addr: Math.round(n('uAddr', 1, 247, 1)), baud: Math.round(n('uBaud', 2400, 19200, 9600)), interval: Math.round(n('uInt', 1, 60, 2)), thr: n('uThr', 0, 1e6, 0), demand: Math.round(n('uDem', 1, 60, 15)), hours: n('uHours', 0, 240, 0) };
     lsSet('vtb669.usb', JSON.stringify(cfg));
+    lsSet('vtb669.thr', cfg.thr > 0 ? String(cfg.thr) : ''); $('thr').value = cfg.thr > 0 ? String(cfg.thr) : '';
     startUsb('meter', cfg);
   });
 }
 $('usbBtn').addEventListener('click', usbDialog);
 async function startUsb(mode, cfg) {
   let port;
-  try { port = await navigator.serial.requestPort(); } catch (e) { return; }
+  try { port = await pickPort(); } catch (e) { return; }
   closeModal();
   stopDemo(); stopLive(true); await usbStop();
   const token = ++usb.run;
@@ -1824,7 +1955,7 @@ async function startUsb(mode, cfg) {
   usb.dec = new TextDecoder();
   live.id = ''; live.lastTime = ''; live.lastRx = 0;
   liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0;
-  showBars(true, mode === 'esp' ? 'USB · ESP32' : 'USB · đồng hồ địa chỉ ' + cfg.addr); setOnline(null, 'đang mở cổng'); $('gMode').textContent = 'QUA CÁP USB';
+  showBars(true, mode === 'esp' ? 'USB · ESP32' : 'USB · đồng hồ địa chỉ ' + cfg.addr); setOnline(null, 'đang mở cổng'); $('gMode').textContent = 'Qua cáp USB';
   try { await port.open({ baudRate: mode === 'esp' ? 115200 : cfg.baud, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 4096 }); }
   catch (e) {
     usb.mode = ''; usb.run++;
@@ -1838,7 +1969,7 @@ async function startUsb(mode, cfg) {
   if (mode === 'esp') {
     setLiveMsg('Đang chờ số liệu từ ESP32 qua cáp USB…'); usb.stale = setInterval(usbStaleCheck, 2000);
   } else {
-    setLiveMsg('Đang hỏi đồng hồ…'); meterLoop(token, cfg);
+    setLiveMsg('Đang hỏi đồng hồ…'); startRecording(cfg); meterLoop(token, cfg);
   }
 }
 
@@ -1907,13 +2038,16 @@ async function meterLoop(token, cfg) {
       const d = new Date(now);
       if (usb.force || !usb.rows.length || now - usb.rows[usb.rows.length - 1].t >= cfg.interval * 1000 - 250) {
         usb.rows.push({ t: now, s: stamp(d), o: o, label: usb.label }); usb.label = ''; usb.force = false;
+        saveRow(usb.rows[usb.rows.length - 1]);
         if (usb.rows.length > 100000) usb.rows.shift();
       }
       usb.lastRx = now; setOnline(true, 'đang đọc đồng hồ');
       setLiveMsg('Đang đọc trực tiếp đồng hồ qua USB (địa chỉ ' + cfg.addr + ', CT ' + ct + (swap ? ', word đảo' : '') + ').', 'ok');
       onLive({ time: stamp(d), p: o.p, kwh: o.kwh, ia: o.ia, ib: o.ib, ic: o.ic, ua: o.ua, ub: o.ub, uc: o.uc, pf: o.pf, hz: o.hz,
         avg: avg, avg_ready: ready ? 1 : 0, peak: peak, thr: cfg.thr, over: ready && cfg.thr > 0 && avg > cfg.thr ? 1 : 0,
-        meter_ok: 1, time_ok: 1, rows: usb.rows.length, errs: errs, msg: 'Đọc trực tiếp qua USB, phiên đo lưu trong trình duyệt. Tải CSV trước khi đóng trang.' });
+        meter_ok: 1, time_ok: 1, rows: usb.rows.length, errs: errs, msg: 'Đọc trực tiếp qua USB, phiên đo được lưu tự động trên máy này.' });
+      updateRecBar(cfg, started);
+      if (cfg.hours > 0 && now - started >= cfg.hours * 3600000) { await finishByTime(cfg); return; }
     } catch (e) {
       if (token !== usb.run) return;
       errs++; setOnline(false, 'lỗi đọc'); setLiveMsg(String(e.message || e), 'err');
@@ -1922,9 +2056,9 @@ async function meterLoop(token, cfg) {
   }
 }
 function fx(v, d) { return v.toFixed(d).replace('.', ','); }
-function sessionCsv() {
+function sessionCsv(list) {
   const out = ['Thời gian;P (kW);Điện năng (kWh);Ia (A);Ib (A);Ic (A);Ua (V);Ub (V);Uc (V);PF;Tần số (Hz);Nhãn'];
-  for (const r of usb.rows) {
+  for (const r of (list || usb.rows)) {
     const o = r.o;
     out.push([r.s, fx(o.p, 3), fx(o.kwh, 2), fx(o.ia, 2), fx(o.ib, 2), fx(o.ic, 2), fx(o.ua, 1), fx(o.ub, 1), fx(o.uc, 1), fx(o.pf, 3), fx(o.hz, 2), r.label.replace(/[;\r\n]/g, ' ')].join(';'));
   }
@@ -1933,12 +2067,248 @@ function sessionCsv() {
 $('csvBtn').addEventListener('click', function () {
   if (!usb.rows.length) { setLiveMsg('Chưa có dòng dữ liệu nào để tải.', 'err'); return; }
   const d = new Date(usb.rows[0].t);
-  download('vtb669_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()) + '.csv', sessionCsv(), 'text/csv;charset=utf-8');
+  download('cong_suat_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()) + '.csv', sessionCsv(), 'text/csv;charset=utf-8');
 });
 $('anaBtn').addEventListener('click', function () {
   if (usb.rows.length < 2) { setLiveMsg('Cần ít nhất 2 dòng dữ liệu để phân tích.', 'err'); return; }
   addFiles([new File([sessionCsv()], 'phien_usb.csv', { type: 'text/csv' })]); setTab('file');
 });
+
+/* ---------- lưu phiên đo vào IndexedDB ---------- */
+let dbP = null;
+function db() {
+  if (!dbP) dbP = new Promise(function (ok, fail) {
+    const r = indexedDB.open('vtb669', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('sessions', { keyPath: 'id' }); r.result.createObjectStore('rows', { keyPath: ['sid', 't'] }); };
+    r.onsuccess = function () { ok(r.result); }; r.onerror = function () { fail(r.error); };
+  });
+  return dbP;
+}
+function done(tx) { return new Promise(function (ok, fail) { tx.oncomplete = function () { ok(); }; tx.onerror = tx.onabort = function () { fail(tx.error); }; }); }
+function req(r) { return new Promise(function (ok, fail) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { fail(r.error); }; }); }
+function range(sid) { return IDBKeyRange.bound([sid, 0], [sid, Infinity]); }
+const rec = { sid: 0, n: 0, lock: null, failed: false };
+async function saveRow(row) {
+  const sid = rec.sid; if (!sid) return;
+  rec.n++;
+  try {
+    const d = await db(), tx = d.transaction(['sessions', 'rows'], 'readwrite');
+    tx.objectStore('rows').put({ sid: sid, t: row.t, s: row.s, o: row.o, label: row.label });
+    tx.objectStore('sessions').put({ id: sid, end: row.t, n: rec.n, thr: usb.cfg.thr, demand: usb.cfg.demand });
+    await done(tx);
+  } catch (e) { rec.failed = true; }
+}
+async function loadRows(sid) { const d = await db(); return req(d.transaction('rows').objectStore('rows').getAll(range(sid))); }
+async function listSessions() {
+  try {
+    const d = await db(), all = await req(d.transaction('sessions').objectStore('sessions').getAll());
+    all.sort(function (a, b) { return b.id - a.id; });
+    $('sessBox').hidden = !all.length;
+    $('sessList').innerHTML = all.map(function (s) {
+      const on = s.id === rec.sid;
+      return '<li data-id="' + s.id + '"><div><b>' + Core.fmtDT(s.id / 1000) + '</b><span>' + Core.fmtDur((s.end - s.id) / 1000) + ', ' + F(s.n, 0, true) + ' dòng' + (on ? ', đang ghi' : '') + '</span></div>' +
+        '<div class="actions"><button class="btn small" data-act="xlsx" type="button">Excel</button><button class="btn small" data-act="csv" type="button">CSV</button>' +
+        '<button class="btn small" data-act="view" type="button">Xem biểu đồ</button>' + (on ? '' : '<button class="btn small" data-act="del" type="button">Xóa</button>') + '</div></li>';
+    }).join('');
+  } catch (e) { $('sessBox').hidden = true; }
+}
+function fileStamp(ms) { const d = new Date(ms); return d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()); }
+$('sessList').addEventListener('click', async function (e) {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const sid = +b.closest('li').getAttribute('data-id'), act = b.getAttribute('data-act');
+  if (act === 'del') {
+    if (!window.confirm('Xóa hẳn phiên đo ' + Core.fmtDT(sid / 1000) + '? Không lấy lại được.')) return;
+    const d = await db(), tx = d.transaction(['sessions', 'rows'], 'readwrite');
+    tx.objectStore('sessions').delete(sid); tx.objectStore('rows').delete(range(sid)); await done(tx); listSessions(); return;
+  }
+  const meta = await req((await db()).transaction('sessions').objectStore('sessions').get(sid));
+  const csv = sessionCsv(await loadRows(sid)), name = 'cong_suat_' + fileStamp(sid);
+  if (act === 'csv') download(name + '.csv', csv, 'text/csv;charset=utf-8');
+  else if (act === 'xlsx') {
+    const list = Core.parseCSV(csv).rows, limit = meta.thr || 0;
+    downloadXlsx(name + '.xlsx', list, Core.analyze(list, { threshold: limit, demandMin: meta.demand || 15 }), limit);
+  } else {
+    if (meta.thr > 0) $('thr').value = meta.thr;
+    files.length = 0; await addFiles([new File([csv], name + '.csv', { type: 'text/csv', lastModified: sid })]); setTab('file');
+  }
+});
+
+/* ---------- ghi phiên: giữ màn hình sáng, cảnh báo khi đóng, tự dừng ---------- */
+async function holdScreen() {
+  if (!rec.sid || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+  try { rec.lock = await navigator.wakeLock.request('screen'); } catch (e) { rec.lock = null; }
+}
+document.addEventListener('visibilitychange', holdScreen);
+window.addEventListener('beforeunload', function (e) { if (rec.sid) { e.preventDefault(); e.returnValue = ''; } });
+function startRecording() {
+  rec.sid = Date.now(); rec.n = 0; rec.failed = false;
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { /* bỏ qua */ });
+  $('recBar').hidden = false; $('recTitle').textContent = 'Đang ghi phiên đo'; $('recInfo').textContent = 'Đang chờ dòng đầu tiên…';
+  holdScreen();
+}
+function updateRecBar(cfg, started) {
+  if (!rec.sid) return;
+  const sec = (Date.now() - started) / 1000;
+  $('recInfo').textContent = Core.fmtDur(sec) + ', ' + F(rec.n, 0, true) + ' dòng' + (cfg.hours > 0 ? ', tự dừng sau ' + Core.fmtDur(cfg.hours * 3600 - sec) : '') +
+    (rec.failed ? '. Không lưu được vào trình duyệt, hãy tải CSV trước khi đóng trang' : '. Đã lưu trên máy này') + (rec.lock && !rec.lock.released ? '. Màn hình được giữ sáng' : '');
+  if (rec.n === 1 || rec.n % 5 === 0) listSessions();
+}
+function endRecording() {
+  if (!rec.sid) return;
+  rec.sid = 0;
+  if (rec.lock) { rec.lock.release().catch(function () { /* bỏ qua */ }); rec.lock = null; }
+  $('recBar').hidden = true;
+  setTimeout(listSessions, 200);
+}
+async function finishByTime(cfg) {
+  const n = rec.n;
+  endRecording();
+  await usbStop();
+  usb.mode = 'meter';   // giữ nút Tải CSV / Phân tích cho phiên vừa xong
+  setOnline(null, 'đã dừng');
+  $('discBtn').textContent = 'Đổi thiết bị';
+  $('recBar').hidden = false; $('recTitle').textContent = 'Đã đo xong'; $('recInfo').textContent = F(cfg.hours, 1) + ' giờ, ' + F(n, 0, true) + ' dòng. Tải về trong mục Phiên đo đã lưu bên dưới.';
+  setLiveMsg('Hết thời gian đo, đã dừng đọc đồng hồ.', 'ok');
+}
+$('discBtn').addEventListener('click', function () { $('recBar').hidden = true; });
+function applyThr() {
+  const own = ownThr();
+  if (usb.cfg && own) usb.cfg.thr = own;
+  if (lastJ) onLive(lastJ);
+  liveData.thr = own || (lastJ && nv(lastJ.thr) > 0 ? nv(lastJ.thr) : 0);
+  liveGrp.draw();
+}
+$('kThr').addEventListener('input', function () {
+  lsSet('vtb669.thr', $('kThr').value);
+  $('thr').value = $('kThr').value;
+  if (files.length) recompute(true);
+  applyThr();
+});
+$('thr').addEventListener('input', applyThr);
+
+/* ---------- xuất Excel (.xlsx tự dựng, không cần thư viện hay mạng) ---------- */
+/*XLSX-BEGIN*/
+const Xlsx = (function () {
+  const CRC = [];
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; }
+  function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  // zip không nén: đủ cho Excel, khỏi cần thư viện
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], dir = [];
+    let off = 0;
+    const le = function (v, n) { const a = []; for (let i = 0; i < n; i++) a.push((v >>> (8 * i)) & 255); return a; };
+    for (const f of files) {
+      const name = enc.encode(f[0]), data = enc.encode(f[1]), crc = crc32(data);
+      const common = [].concat(le(20, 2), le(0x800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(data.length, 4), le(data.length, 4), le(name.length, 2), le(0, 2));
+      parts.push(new Uint8Array([].concat(le(0x04034b50, 4), common)), name, data);
+      dir.push(new Uint8Array([].concat(le(0x02014b50, 4), le(20, 2), common, le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4))), name);
+      off += 30 + name.length + data.length;
+    }
+    const size = dir.reduce(function (a, p) { return a + p.length; }, 0);
+    const end = new Uint8Array([].concat(le(0x06054b50, 4), le(0, 4), le(files.length, 2), le(files.length, 2), le(size, 4), le(off, 4), le(0, 2)));
+    return new Blob(parts.concat(dir, [end]));
+  }
+  const x = function (s) { return String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const NS = 'http://schemas.openxmlformats.org/';
+  // kiểu ô: 0 thường, 1 tiêu đề đậm, 2 ngày giờ, 3 số 2 chữ số thập phân
+  const S = function (v) { return { v: v, s: 0 }; }, H = function (v) { return { v: v, s: 1 }; };
+  function col(i) { return String.fromCharCode(65 + i); }
+  function sheet(rows, widths, extra) {
+    const out = [XML, '<worksheet xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships"><cols>'];
+    widths.forEach(function (w, i) { out.push('<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'); });
+    out.push('</cols><sheetData>');
+    rows.forEach(function (r, ri) {
+      let c = '<row r="' + (ri + 1) + '">';
+      r.forEach(function (cell, ci) {
+        if (!cell || cell.v === null || cell.v === undefined || cell.v === '') return;
+        const ref = col(ci) + (ri + 1);
+        if (typeof cell.v === 'number') { if (isFinite(cell.v)) c += '<c r="' + ref + '" s="' + cell.s + '"><v>' + cell.v + '</v></c>'; }
+        else c += '<c r="' + ref + '" s="' + cell.s + '" t="inlineStr"><is><t xml:space="preserve">' + x(cell.v) + '</t></is></c>';
+      });
+      out.push(c + '</row>');
+    });
+    out.push('</sheetData>' + (extra || '') + '</worksheet>');
+    return out.join('');
+  }
+  function serial(t) { return (t - new Date(t * 1000).getTimezoneOffset() * 60) / 86400 + 25569; }
+  function chart(title, unit, last, t0, t1, series) {
+    const A = 'xmlns:c="' + NS + 'drawingml/2006/chart" xmlns:a="' + NS + 'drawingml/2006/main"';
+    const txt = function (s) { return '<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>' + x(s) + '</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>'; };
+    const ref = function (c) { return "<c:numRef><c:f>'Dữ liệu'!$" + c + '$2:$' + c + '$' + last + '</c:f></c:numRef>'; };
+    const ser = series.map(function (s, i) {
+      return '<c:ser><c:idx val="' + i + '"/><c:order val="' + i + '"/><c:tx><c:v>' + x(s[0]) + '</c:v></c:tx><c:spPr><a:ln w="15875"><a:solidFill><a:srgbClr val="' + s[2] +
+        '"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker><c:xVal>' + ref('A') + '</c:xVal><c:yVal>' + ref(s[1]) + '</c:yVal><c:smooth val="0"/></c:ser>';
+    }).join('');
+    const axis = function (id, cross, pos, extra, fmt, name) {
+      return '<c:valAx><c:axId val="' + id + '"/><c:scaling><c:orientation val="minMax"/>' + extra + '</c:scaling><c:delete val="0"/><c:axPos val="' + pos + '"/>' +
+        (pos === 'l' ? '<c:majorGridlines/>' + txt(name) : '') + '<c:numFmt formatCode="' + fmt + '" sourceLinked="0"/><c:tickLblPos val="low"/><c:crossAx val="' + cross + '"/></c:valAx>';
+    };
+    return XML + '<c:chartSpace ' + A + '><c:chart>' + txt(title) + '<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/><c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>' + ser +
+      '<c:axId val="1"/><c:axId val="2"/></c:scatterChart>' + axis(1, 2, 'b', '<c:max val="' + t1 + '"/><c:min val="' + t0 + '"/>', 'dd/mm hh:mm', '') + axis(2, 1, 'l', '', 'General', unit) +
+      '</c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
+  }
+  function anchor(i, row) {
+    return '<xdr:twoCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>' + row + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>16</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>' + (row + 22) +
+      '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="' + (i + 2) + '" name="Bieu do ' + i + '"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>' +
+      '<a:graphic><a:graphicData uri="' + NS + 'drawingml/2006/chart"><c:chart xmlns:c="' + NS + 'drawingml/2006/chart" r:id="rId' + i + '"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>';
+  }
+  function rels(list) {
+    return XML + '<Relationships xmlns="' + NS + 'package/2006/relationships">' + list.map(function (r, i) {
+      return '<Relationship Id="rId' + (i + 1) + '" Type="' + NS + 'officeDocument/2006/relationships/' + r[0] + '" Target="' + r[1] + '"/>';
+    }).join('') + '</Relationships>';
+  }
+  function build(rows, res, thr, core) {
+    const n = function (v, s) { return { v: v === null || v === undefined || !isFinite(v) ? '' : v, s: s === undefined ? 3 : s }; };
+    const when = function (t) { return t === null ? S('') : n(serial(t), 2); };
+    const sum = [[H('Báo cáo công suất tiêu thụ')], [],
+      [S('Bắt đầu'), when(res.start_t)], [S('Kết thúc'), when(res.end_t)], [S('Thời gian đo'), S(core.fmtDur(res.elapsed_s))],
+      [S('Công suất đỉnh (kW)'), n(res.peak_kw)], [S('Giờ đạt đỉnh'), when(res.peak_kw_t)], [S('Công suất trung bình (kW)'), n(res.avg_kw)],
+      [S('Trung bình 15 phút đỉnh (kW)'), n(res.peak_demand)], [S('Giờ đạt đỉnh 15 phút'), when(res.peak_demand_t)],
+      [S('Ngưỡng (kW)'), n(thr > 0 ? thr : null)], [S('Thời gian vượt ngưỡng'), S(thr > 0 ? core.fmtDur(res.above_threshold_s) : '')],
+      [S('Điện năng tích phân (kWh)'), n(res.kwh_integral)], [S('Điện năng đồng hồ (kWh)'), n(res.kwh_meter)], [S('PF trung bình'), n(res.avg_pf)],
+      [S('Số mẫu'), n(res.samples, 0)], [S('Khoảng trống dữ liệu (lần)'), n(res.gaps, 0)], [],
+      [H('Giai đoạn'), H('Bắt đầu'), H('Thời lượng'), H('kWh'), H('kW trung bình'), H('kW đỉnh')]];
+    for (const g of res.segments) sum.push([S(g.name), when(g.start_t), S(core.fmtDur(g.duration_s)), n(g.kwh), n(g.avg_kw), n(g.peak_kw)]);
+    const data = [['Thời gian', 'P (kW)', 'TB 15 phút (kW)', 'Điện năng (kWh)', 'Ia (A)', 'Ib (A)', 'Ic (A)', 'Ua (V)', 'Ub (V)', 'Uc (V)', 'PF', 'Tần số (Hz)', 'Nhãn'].map(H)];
+    rows.forEach(function (r, i) {
+      data.push([n(serial(r.t), 2), n(r.p), n(res.dem[i]), n(r.kwh), n(r.ia), n(r.ib), n(r.ic), n(r.ua), n(r.ub), n(r.uc), n(r.pf, 0), n(r.hz), S(r.label)]);
+    });
+    const last = data.length, t0 = serial(rows[0].t), t1 = serial(rows[rows.length - 1].t);
+    const ct = 'application/vnd.openxmlformats-officedocument.';
+    const over = function (p, t) { return '<Override PartName="/' + p + '" ContentType="' + ct + t + '+xml"/>'; };
+    const files = [
+      ['[Content_Types].xml', XML + '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        over('xl/workbook.xml', 'spreadsheetml.sheet.main') + over('xl/styles.xml', 'spreadsheetml.styles') + [1, 2, 3].map(function (i) { return over('xl/worksheets/sheet' + i + '.xml', 'spreadsheetml.worksheet'); }).join('') +
+        over('xl/drawings/drawing1.xml', 'drawing') + over('xl/charts/chart1.xml', 'drawingml.chart') + over('xl/charts/chart2.xml', 'drawingml.chart') + '</Types>'],
+      ['_rels/.rels', rels([['officeDocument', 'xl/workbook.xml']])],
+      ['xl/workbook.xml', XML + '<workbook xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships"><sheets>' +
+        ['Tóm tắt', 'Dữ liệu', 'Biểu đồ'].map(function (s, i) { return '<sheet name="' + s + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', rels([['worksheet', 'worksheets/sheet1.xml'], ['worksheet', 'worksheets/sheet2.xml'], ['worksheet', 'worksheets/sheet3.xml'], ['styles', 'styles.xml']])],
+      ['xl/styles.xml', XML + '<styleSheet xmlns="' + NS + 'spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy-mm-dd hh:mm:ss"/><numFmt numFmtId="165" formatCode="#,##0.00"/></numFmts>' +
+        '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf xfId="0"/><xf xfId="0" fontId="1" applyFont="1"/><xf xfId="0" numFmtId="164" applyNumberFormat="1"/><xf xfId="0" numFmtId="165" applyNumberFormat="1"/></cellXfs></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', sheet(sum, [30, 22, 22, 14, 16, 12])],
+      ['xl/worksheets/sheet2.xml', sheet(data, [20, 11, 17, 16, 9, 9, 9, 9, 9, 9, 7, 12, 28])],
+      ['xl/worksheets/sheet3.xml', sheet([], [10], '<drawing r:id="rId1"/>')],
+      ['xl/worksheets/_rels/sheet3.xml.rels', rels([['drawing', '../drawings/drawing1.xml']])],
+      ['xl/drawings/drawing1.xml', XML + '<xdr:wsDr xmlns:xdr="' + NS + 'drawingml/2006/spreadsheetDrawing" xmlns:a="' + NS + 'drawingml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships">' + anchor(1, 0) + anchor(2, 23) + '</xdr:wsDr>'],
+      ['xl/drawings/_rels/drawing1.xml.rels', rels([['chart', '../charts/chart1.xml'], ['chart', '../charts/chart2.xml']])],
+      ['xl/charts/chart1.xml', chart('Công suất', 'kW', last, t0, t1, [['P tức thời', 'B', '1463BD'], ['Trung bình 15 phút', 'C', 'C2590A']])],
+      ['xl/charts/chart2.xml', chart('Dòng điện 3 pha', 'A', last, t0, t1, [['Ia', 'E', 'D9A400'], ['Ib', 'F', '14804F'], ['Ic', 'G', 'C9262F']])]
+    ];
+    return zip(files);
+  }
+  return { build: build };
+})();
+/*XLSX-END*/
+
+function downloadXlsx(name, list, result, limit) {
+  download(name, Xlsx.build(list, result, limit, Core), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+$('dlXlsx').addEventListener('click', function () { if (res) downloadXlsx('cong_suat_' + fileStamp(res.start_t * 1000) + '.xlsx', rows, res, thr); });
+listSessions();
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () { /* bỏ qua */ });
 
 /* ---------- khởi động ---------- */
 applyTheme();
