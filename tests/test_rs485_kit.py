@@ -1,12 +1,10 @@
 """Đối chiếu chéo bộ thử RS485: đồng hồ giả Python, đồng hồ giả C++ (chạy trên ESP32), app PC và lõi firmware."""
 import os
-import pty
 import shutil
 import subprocess
 import sys
 import threading
 import time
-import tty
 from pathlib import Path
 
 import pytest
@@ -117,6 +115,7 @@ def test_cpp_slave_ignores_garbage_echo_and_other_address(host):
 
 
 def _pty_pair(tmp_path):
+    tty = pytest.importorskip("tty", reason="cần pty, chỉ có trên Linux/macOS")
     m, s = os.openpty()
     tty.setraw(s)
     return m, s
