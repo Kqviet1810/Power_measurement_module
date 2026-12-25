@@ -9,7 +9,7 @@ Tên dự án và giao diện là "Bộ đo công suất tiêu thụ" (dùng chu
 
 ## 2. Phần cứng (BOM đã chốt trên Google Sheet, KHÔNG sửa BOM trong repo; chỉ sửa trên Google Sheet khi người dùng yêu cầu)
 - Đồng hồ CHINT DTSU666-CT, RS485 địa chỉ 1, 9600 N81, CT 400/5 = 80.
-- ESP32-CAM (đã tháo camera) + module TTL-RS485 tự đảo chiều (3,3 V) + thẻ SD. UART2: RX=GPIO16, TX=GPIO13 (GPIO13 là DAT3 của thẻ, phải gắn lại UART sau `SD_MMC.begin`). Board "ESP32 Dev Module", tắt PSRAM. SD qua SD_MMC 1-bit. Đèn flash GPIO4 (mức cao), LED đỏ GPIO33 (mức thấp). UART0 là cổng USB/nạp.
+- ESP32-CAM (đã tháo camera) + module TTL-RS485 tự đảo chiều (3,3 V) + thẻ SD. UART2: RX=GPIO13, TX=GPIO16, đã thử chạy trên mạch thật (GPIO13 là DAT3 của thẻ, phải gắn lại UART sau `SD_MMC.begin`). Board "ESP32 Dev Module", tắt PSRAM. SD qua SD_MMC 1-bit. Đèn flash GPIO4 (mức cao), LED đỏ GPIO33 (mức thấp). UART0 là cổng USB/nạp.
 - Phương án dự phòng: app PC + module USB-RS485 (offline). Người dùng đã có USB-RS485, ESP32-CAM và module TTL-RS485, CHƯA có đồng hồ thật.
 
 ## 3. Kiến trúc và thư mục

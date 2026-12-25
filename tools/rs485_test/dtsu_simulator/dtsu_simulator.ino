@@ -1,6 +1,6 @@
 // Đồng hồ DTSU666 GIẢ chạy trên ESP32-CAM: để thử dây A/B và app PC (qua module USB-RS485) khi chưa có đồng hồ thật.
 //
-// Đấu dây (giống firmware chính): GPIO16 = RX nối chân TXD của module TTL-RS485, GPIO13 = TX nối chân RXD, nguồn module 3,3 V.
+// Đấu dây (giống firmware chính): GPIO13 = chân nhận, GPIO16 = chân phát (nhãn TXD/RXD trên một số module ghi ngược), nguồn module 3,3 V.
 // Module TTL-RS485 phải loại TỰ ĐẢO CHIỀU (không có chân DE/RE rời). Nếu module có DE/RE rời, nối DE và RE với nhau rồi nối vào GPIO2
 // (sửa PIN_DE bên dưới).
 // Board: "ESP32 Dev Module", PSRAM: Disabled. Mở Serial Monitor 115200 để xem số yêu cầu đã trả lời.
@@ -9,8 +9,8 @@
 
 #include "dtsu_slave.h"
 
-static const int PIN_RS485_RX = 16;
-static const int PIN_RS485_TX = 13;
+static const int PIN_RS485_RX = 13;
+static const int PIN_RS485_TX = 16;
 static const int PIN_DE = -1;  // -1 = module tự đảo chiều
 static const int PIN_FLASH_LED = 4;
 static const uint32_t BAUD = 9600;

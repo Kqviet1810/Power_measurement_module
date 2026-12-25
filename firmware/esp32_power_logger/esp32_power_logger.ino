@@ -19,11 +19,12 @@
 #include "dtsu_core.h"
 #include "logger_app.h"
 #include "mqtt_lite.h"
+#include "usb_cmd.h"
 #include "qr_js.h"
 
 // ------------------------------------------------------------------ cấu hình phần cứng
-static const int PIN_RS485_RX = 16;   // nối vào chân TXD của module TTL-RS485 (PSRAM phải tắt)
-static const int PIN_RS485_TX = 13;   // nối vào chân RXD của module TTL-RS485
+static const int PIN_RS485_RX = 13;   // chân nhận; nhãn TXD/RXD trên một số module ghi ngược, không đọc được thì đổi chéo hai dây
+static const int PIN_RS485_TX = 16;   // chân phát (PSRAM phải tắt)
 static const int PIN_FLASH_LED = 4;   // đèn flash trắng
 static const int PIN_RED_LED = 33;    // đèn đỏ nhỏ, sáng khi chân ở mức THẤP
 static const char* AP_SSID = "BoDoCongSuat";
@@ -554,16 +555,45 @@ static const char* resetReasonText() {
 // ------------------------------------------------------------------ setup / loop
 // ------------------------------------------------------------------ cổng USB (Serial): trang web đọc qua Web Serial
 // Mỗi 2 giây gửi một dòng "@LIVE {json}"; nhận lệnh "@MARK tên mốc" từ trang web.
+static void usbSendNet() {
+  bool up = staConfigured && WiFi.status() == WL_CONNECTED;
+  char ssid[100];
+  usbcmd::jsonEscape(cfg.wifiSsid.c_str(), ssid, sizeof ssid);
+  Serial.printf("@NET {\"id\":\"%s\",\"broker\":%u,\"ssid\":\"%s\",\"connected\":%d,\"ip\":\"%s\",\"ap\":\"%s\"}\n", cfg.devId.c_str(),
+                (unsigned)cfg.broker, ssid, up ? 1 : 0, up ? WiFi.localIP().toString().c_str() : "", AP_SSID);
+}
+
+static void usbCommand(const char* line) {
+  if (strncmp(line, "@MARK ", 6) == 0 && line[6]) {
+    app->markLabel(line + 6);
+  } else if (strcmp(line, "@INFO") == 0) {
+    usbSendNet();
+  } else if (strncmp(line, "@WIFI ", 6) == 0) {
+    char ssid[33], pass[64];
+    if (!usbcmd::parseWifi(line + 6, ssid, pass)) {
+      Serial.println("@WIFIERR Tên hoặc mật khẩu WiFi không hợp lệ");
+      return;
+    }
+    // để trống mật khẩu khi giữ nguyên tên mạng = giữ mật khẩu cũ (giống trang Cài đặt)
+    if (pass[0] || strcmp(cfg.wifiSsid.c_str(), ssid) != 0) cfg.wifiPass = pass;
+    cfg.wifiSsid = ssid;
+    saveConfig();
+    Serial.println("@WIFIOK");
+    restartAt = millis() + 800;
+    if (restartAt == 0) restartAt = 1;
+  }
+}
+
 static void usbPump(uint32_t now) {
   static uint32_t lastLive = 0;
-  static char cmd[64];
+  static char cmd[220];
   static size_t cn = 0;
   while (Serial.available()) {
     int c = Serial.read();
     if (c < 0) break;
     if (c == '\n' || c == '\r') {
       cmd[cn] = 0;
-      if (cn > 6 && strncmp(cmd, "@MARK ", 6) == 0) app->markLabel(cmd + 6);
+      usbCommand(cmd);
       cn = 0;
     } else if (cn < sizeof cmd - 1) {
       cmd[cn++] = (char)c;

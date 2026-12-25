@@ -35,7 +35,12 @@ MOCK_SERIAL = r"""
           } }, cancel() { closed = true; } });
         this.writable = new WritableStream({ write(chunk) {
             window.__serialLog.writes.push(Array.from(chunk));
-            if (window.__mock === 'esp') return;
+            if (window.__mock === 'esp') {
+              const s = new TextDecoder().decode(chunk), say = (l) => setTimeout(() => { if (!closed) ctl.enqueue(new TextEncoder().encode('\n' + l + '\n')); }, 60);
+              if (s === '@INFO\n') say('@NET {"id":"UITEST01","broker":1,"ssid":"' + (window.__ssid || '') + '","connected":0,"ip":"","ap":"BoDoCongSuat"}');
+              if (s.startsWith('@WIFI ')) say('@WIFIOK');
+              return;
+            }
             const rq = Array.from(chunk); if (rq.length !== 8 || crc(rq.slice(0, 6)) !== (rq[6] | rq[7] << 8)) return;
             if (window.__mock === 'silent') return;
             const a = rq[2] << 8 | rq[3], n = rq[4] << 8 | rq[5];
@@ -331,6 +336,32 @@ with sync_playwright() as pw:
     pg.click("#discBtn"); pg.wait_for_timeout(600)
     check("[webusb] ngắt thì đóng thiết bị", pg.evaluate("window.__usbLog.closed") == 1)
     check("[webusb] không có lỗi JS", not errs, errs[:3])
+    ctx.close()
+    # cài WiFi qua cáp USB và tải ảnh QR
+    ctx = br.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.add_init_script(MOCK_SERIAL + "window.__mock='esp';")
+    pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
+    pg.click("#usbBtn"); pg.click("#uEsp"); pg.wait_for_timeout(3000)
+    check("[wifi] có nút WiFi và QR khi nối ESP32 qua cáp", pg.is_visible("#wifiBtn") and pg.is_visible("#qrBtn"))
+    pg.click("#wifiBtn"); pg.wait_for_timeout(500)
+    check("[wifi] báo tình trạng mạng", "chưa cài WiFi" in pg.inner_text("#wState"), pg.inner_text("#wState"))
+    pg.fill("#wSsid", "Nhà máy 2"); pg.fill("#wPass", "123"); pg.click("#wSave")
+    check("[wifi] chặn mật khẩu quá ngắn", "8 đến 63" in pg.inner_text("#wMsg"))
+    pg.fill("#wPass", "matkhau123"); pg.click("#wSave"); pg.wait_for_timeout(500)
+    sent = pg.evaluate("window.__serialLog.writes.map(a=>String.fromCharCode(...a)).join('')")
+    want = "@WIFI " + "Nhà máy 2".encode().hex() + " " + "matkhau123".encode().hex() + "\n"
+    check("[wifi] gửi đúng lệnh qua cáp", want in sent, sent)
+    check("[wifi] báo đã lưu", "Đã lưu" in pg.inner_text("#wMsg"), pg.inner_text("#wMsg"))
+    pg.keyboard.press("Escape"); pg.click("#qrBtn"); pg.wait_for_timeout(300)
+    if not pg.is_visible("#qrSave"):
+        pg.wait_for_timeout(6000); pg.click("#qrBtn")
+    with pg.expect_download() as dl: pg.click("#qrSave")
+    qp = os.path.join(OUT, "qr_label.png"); dl.value.save_as(qp)
+    import cv2, numpy
+    qv = cv2.QRCodeDetector().detectAndDecode(cv2.imdecode(numpy.fromfile(qp, numpy.uint8), cv2.IMREAD_COLOR))[0]
+    check("[qr] ảnh tải về quét ra đúng thiết bị", dl.value.suggested_filename == "qr_UITE-ST01.png" and qv.startswith("https://") and "#id=UITEST01" in qv, qv)
+    check("[wifi] không có lỗi JS", not errs, errs[:3])
     ctx.close()
     # trình duyệt không có Web Serial
     ctx = br.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page()

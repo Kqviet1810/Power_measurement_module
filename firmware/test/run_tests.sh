@@ -14,3 +14,8 @@ TZ=Asia/Ho_Chi_Minh $PY verify_outputs.py
 g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
     test_mqtt.cpp -o build/test_mqtt
 ./build/test_mqtt
+
+# --- lệnh qua cáp USB (cài WiFi)
+g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+    -I../esp32_power_logger test_usbcmd.cpp -o build/test_usbcmd
+./build/test_usbcmd

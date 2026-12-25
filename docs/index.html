@@ -185,6 +185,8 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 10px;margin:0 0 12px}
 .fgrid label{font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 .fgrid input,.fgrid select{width:100%;min-height:40px}
+.fgrid.wide1{grid-template-columns:1fr}
+.mbox input[type=password]{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card2);color:var(--fg)}
 .mbox .link{font-size:.78rem;word-break:break-all}
 @media (max-width:860px){
   .kpis{grid-template-columns:1fr 1fr}
@@ -333,7 +335,7 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
 
     <div id="connBar" class="cbar" hidden>
       <div class="pill"><span>Thiết bị <b id="devShow"></b></span><span class="badge" id="onlineBadge">...</span></div>
-      <div class="row"><button class="btn small" id="qrBtn" type="button">Mã QR</button><button class="btn small" id="csvBtn" type="button" hidden>Tải CSV</button><button class="btn small" id="anaBtn" type="button" hidden>Phân tích phiên này</button><button class="btn small" id="discBtn" type="button">Đổi thiết bị</button></div>
+      <div class="row"><button class="btn small" id="wifiBtn" type="button" hidden>WiFi của bộ đo</button><button class="btn small" id="qrBtn" type="button">Mã QR</button><button class="btn small" id="csvBtn" type="button" hidden>Tải CSV</button><button class="btn small" id="anaBtn" type="button" hidden>Phân tích phiên này</button><button class="btn small" id="discBtn" type="button">Đổi thiết bị</button></div>
     </div>
     <p class="msg" id="liveMsg" role="status" aria-live="polite" style="margin:0 0 12px">Dữ liệu mẫu đang chạy.</p>
 
@@ -1443,7 +1445,8 @@ function showBars(connected, label) {
   $('connBar').hidden = !connected;
   $('pairBox').hidden = connected;
   $('devShow').textContent = connected ? (label || prettyId(live.id)) : '';
-  $('qrBtn').hidden = !!usb.mode;
+  $('qrBtn').hidden = !!usb.mode && !(usb.mode === 'esp' && usb.net);
+  $('wifiBtn').hidden = usb.mode !== 'esp';
   $('csvBtn').hidden = $('anaBtn').hidden = usb.mode !== 'meter';
   $('discBtn').textContent = usb.mode === 'meter' ? 'Dừng đo' : 'Đổi thiết bị';
 }
@@ -1698,17 +1701,35 @@ function closeModal() { stopScan(); $('modal').hidden = true; $('mBox').innerHTM
 $('modal').addEventListener('click', function (e) { if (e.target === $('modal') || (e.target.closest && e.target.closest('[data-close]'))) closeModal(); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
 function linkFor(id) {
-  const base = /^https?:/.test(location.protocol) ? location.href.split('#')[0] : SITE;
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // QR in ra phải mở được trên điện thoại
+  const base = /^https?:/.test(location.protocol) && !local ? location.href.split('#')[0] : SITE;
   const b = lsGet('vtb669.broker');
   return base + '#id=' + id + (b && b !== 'hivemq' ? '&b=' + b : '');
 }
+function qrLabel(id, link) {
+  const qr = document.createElement('canvas'); QR.draw(qr, link, 16, '#000', '#fff');
+  const cv = document.createElement('canvas'), W = qr.width + 80;
+  cv.width = W; cv.height = qr.width + 250;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, cv.height);
+  c.fillStyle = '#000'; c.textAlign = 'center';
+  c.font = '600 38px system-ui,"Segoe UI",Arial,sans-serif'; c.fillText('Bộ đo công suất tiêu thụ', W / 2, 62, W - 30);
+  c.drawImage(qr, 40, 90);
+  c.font = '600 52px Bahnschrift,"Segoe UI",Arial,sans-serif'; c.fillText(prettyId(id), W / 2, qr.width + 160);
+  c.font = '28px system-ui,"Segoe UI",Arial,sans-serif'; c.fillText('Quét bằng camera điện thoại để xem số liệu', W / 2, qr.width + 212, W - 30);
+  return cv;
+}
 function showQr() {
-  if (!live.id) return;
-  const link = linkFor(live.id);
-  openModal('<h2 id="mTitle">Mã QR của thiết bị ' + esc(prettyId(live.id)) + '</h2><canvas id="qrCv" aria-label="Mã QR"></canvas>' +
-    '<p>Quét bằng camera điện thoại để mở thẳng số liệu của lò. Ai quét được mã này đều xem được số liệu, nên chỉ chia sẻ cho người cần.</p>' +
-    '<p class="link">' + esc(link) + '</p><div class="row"><button class="btn primary" id="qrPrint" type="button">In nhãn dán tủ</button><button class="btn" data-close type="button">Đóng</button></div>');
+  const id = usb.mode === 'esp' && usb.net ? usb.net.id : live.id;
+  if (!validId(String(id))) return;
+  const link = linkFor(id);
+  openModal('<h2 id="mTitle">Mã QR của thiết bị ' + esc(prettyId(id)) + '</h2><canvas id="qrCv" aria-label="Mã QR"></canvas>' +
+    '<p>Quét bằng camera điện thoại để mở thẳng số liệu của bộ đo. Ai quét được mã này đều xem được, nên chỉ chia sẻ cho người cần.</p>' +
+    '<p class="link">' + esc(link) + '</p><div class="row"><button class="btn primary" id="qrSave" type="button">Tải ảnh QR</button><button class="btn" id="qrPrint" type="button">In nhãn dán tủ</button><button class="btn" data-close type="button">Đóng</button></div>');
   QR.draw($('qrCv'), link, 8, '#000', '#fff');
+  $('qrSave').addEventListener('click', function () {
+    qrLabel(id, link).toBlob(function (blob) { download('qr_' + prettyId(id) + '.png', blob, 'image/png'); }, 'image/png');
+  });
   $('qrPrint').addEventListener('click', function () { document.body.classList.add('pqr'); window.print(); setTimeout(function () { document.body.classList.remove('pqr'); }, 500); });
 }
 let scan = { stream: null, timer: 0 };
@@ -1901,7 +1922,53 @@ function usbBytes(v) {
     if (usb.rx.length > 600) usb.rx.splice(0, usb.rx.length - 600);
   }
 }
+function askNet() { if (usb.mode === 'esp') usbWrite(new TextEncoder().encode('@INFO\n')).catch(function () { /* cổng đã đóng */ }); }
+function hex(s) { const u = new TextEncoder().encode(s); return u.length ? Array.from(u, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('') : '-'; }
+function wifiSay(text, bad) { const m = $('wMsg'); if (m) { m.textContent = text; m.className = 'msg' + (bad ? ' err' : ' ok'); } }
+function netText() {
+  const n = usb.net;
+  if (!n) return 'Đang hỏi bộ đo… Nếu chờ lâu, cần nạp firmware mới cho ESP32.';
+  if (!n.ssid) return 'Bộ đo chưa cài WiFi. Nó đang tự phát WiFi "' + n.ap + '".';
+  return n.connected ? 'Đang nối WiFi "' + n.ssid + '", địa chỉ ' + n.ip + '.' : 'Đã lưu WiFi "' + n.ssid + '" nhưng chưa nối được. Bộ đo đang phát thêm WiFi "' + n.ap + '".';
+}
+function showNet() {
+  const el = $('wState'); if (!el) return;
+  el.textContent = netText();
+  const n = usb.net; if (!n) return;
+  if (!$('wSsid').value) $('wSsid').value = n.ssid;
+  $('wPhone').textContent = n.connected ? 'Đổi bằng điện thoại: nối cùng mạng WiFi đó rồi mở http://' + n.ip + '/config' : 'Đổi bằng điện thoại: nối WiFi "' + n.ap + '" rồi mở http://192.168.4.1/config';
+}
+function wifiDialog() {
+  openModal('<h2 id="mTitle">WiFi của bộ đo</h2><p id="wState"></p>' +
+    '<div class="fgrid wide1"><label>Tên WiFi<input id="wSsid" type="text" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
+    '<label>Mật khẩu (để trống nếu giữ mật khẩu cũ)<input id="wPass" type="password" maxlength="63" autocomplete="off"></label></div>' +
+    '<label class="hint"><input id="wShow" type="checkbox"> Hiện mật khẩu</label>' +
+    '<p>ESP32 chỉ dùng được WiFi 2,4 GHz. Mật khẩu đi thẳng qua cáp USB, không qua Internet.</p><p id="wPhone"></p>' +
+    '<p class="msg" id="wMsg" role="status"></p>' +
+    '<div class="row"><button class="btn primary" id="wSave" type="button">Lưu vào bộ đo</button><button class="btn" data-close type="button">Đóng</button></div>');
+  showNet(); askNet();
+  $('wShow').addEventListener('change', function () { $('wPass').type = $('wShow').checked ? 'text' : 'password'; });
+  $('wSave').addEventListener('click', function () {
+    const ssid = $('wSsid').value, pass = $('wPass').value;
+    if (!ssid) return wifiSay('Nhập tên WiFi.', true);
+    if (new TextEncoder().encode(ssid).length > 32) return wifiSay('Tên WiFi dài quá 32 byte.', true);
+    if (pass && (pass.length < 8 || new TextEncoder().encode(pass).length > 63)) return wifiSay('Mật khẩu WiFi phải từ 8 đến 63 ký tự.', true);
+    wifiSay('Đang gửi…');
+    usbWrite(new TextEncoder().encode('@WIFI ' + hex(ssid) + ' ' + hex(pass) + '\n')).catch(function () { wifiSay('Gửi qua cáp USB không được.', true); });
+  });
+}
+$('wifiBtn').addEventListener('click', wifiDialog);
 function usbLine(ln) {
+  if (ln.indexOf('@NET ') === 0) {
+    try { usb.net = JSON.parse(ln.slice(5)); } catch (e) { return; }
+    if (validId(usb.net.id)) lsSet('vtb669.qrid', usb.net.id);
+    showBars(true, 'USB · ESP32 ' + prettyId(String(usb.net.id))); showNet(); return;
+  }
+  if (ln === '@WIFIOK') {
+    usb.net = null; wifiSay('Đã lưu. Bộ đo đang khởi động lại, đợi khoảng 20 giây.'); showNet();
+    setTimeout(askNet, 6000); setTimeout(askNet, 20000); return;
+  }
+  if (ln.indexOf('@WIFIERR ') === 0) { wifiSay(ln.slice(9), true); return; }
   if (ln.indexOf('@LIVE ') !== 0) return;
   let j; try { j = JSON.parse(ln.slice(6)); } catch (e) { return; }
   usb.lastRx = Date.now(); setOnline(true, 'đang nhận qua USB');
@@ -1910,6 +1977,7 @@ function usbLine(ln) {
 }
 function usbStaleCheck() {
   if (usb.mode !== 'esp') return;
+  if (!usb.net) askNet();
   if (!usb.lastRx) {
     if (Date.now() - usb.since > 8000) setLiveMsg('Chưa thấy dữ liệu từ cổng USB. Kiểm tra: đã nạp firmware mới (có dòng @LIVE)? đúng cổng? chương trình khác (Serial Monitor) đang giữ cổng?', 'err');
     return;
@@ -1951,7 +2019,7 @@ async function startUsb(mode, cfg) {
   closeModal();
   stopDemo(); stopLive(true); await usbStop();
   const token = ++usb.run;
-  usb.mode = mode; usb.cfg = cfg; usb.rx = []; usb.line = ''; usb.lastRx = 0; usb.rows = []; usb.label = ''; usb.force = false; usb.since = Date.now();
+  usb.mode = mode; usb.net = null; usb.cfg = cfg; usb.rx = []; usb.line = ''; usb.lastRx = 0; usb.rows = []; usb.label = ''; usb.force = false; usb.since = Date.now();
   usb.dec = new TextDecoder();
   live.id = ''; live.lastTime = ''; live.lastRx = 0;
   liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0;

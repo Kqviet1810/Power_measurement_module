@@ -30,14 +30,14 @@ firmware/test/check_ino.sh     # kiểm cú pháp .ino với thư viện giả
 
 | ESP32-CAM | Module TTL-RS485 |
 |---|---|
-| GPIO16 | TXD |
-| GPIO13 | RXD |
+| GPIO13 (ESP32 nhận) | TXD (*) |
+| GPIO16 (ESP32 phát) | RXD (*) |
 | 3V3 | VCC (3,3 V) |
 | GND | GND |
 
 A/B của module nối vào cổng RS485 của DTSU666 (A với A, B với B; nếu không đọc được thì đổi A/B). Đồng hồ: địa chỉ 1, 9600, 8N1, CT = 80 (400/5).
 
-Tránh GPIO0, 1, 3, 12. GPIO13 (chân phát) dùng chung với chân DAT3 của thẻ SD; firmware gắn lại cổng RS485 sau mỗi lần khởi động thẻ.
+Tránh GPIO0, 1, 3, 12. (*) Một số module ghi nhãn ngược: không đọc được thì đổi chéo hai dây này. GPIO13 (chân nhận) dùng chung với chân DAT3 của thẻ SD; firmware gắn lại cổng RS485 sau mỗi lần khởi động thẻ.
 
 ## Đèn báo (dùng sẵn trên ESP32-CAM)
 
@@ -86,6 +86,8 @@ Xem `tools/rs485_test/HUONG_DAN_THU_RS485.md` (đồng hồ giả trên ESP32 v�
 ## Đọc qua cáp USB từ trang web (không cần Internet)
 
 Trang web có nút **Cáp USB** (dùng Web Serial, chỉ chạy trên Chrome/Edge bản máy tính, trang mở bằng https hoặc file đã tải về). Hai cách:
+
+Khi nối ESP32 qua cáp, trang có nút **WiFi của bộ đo** (xem tình trạng, đổi tên và mật khẩu; lệnh `@INFO`, `@WIFI` trong `usb_cmd.h`) và **Mã QR** (tải ảnh PNG để in).
 
 1. **Từ ESP32:** cắm cáp USB (hoặc USB-TTL nối U0T/U0R) vào máy tính. Firmware gửi mỗi 2 giây một dòng `@LIVE {json}` ra cổng `Serial` 115200 (cùng nội dung với MQTT) và nhận lệnh `@MARK tên mốc` để đặt nhãn vào dòng CSV kế tiếp. Các dòng khác (log in ra Serial) được trang bỏ qua. Đóng Arduino Serial Monitor trước khi bấm chọn cổng, vì một cổng chỉ một chương trình giữ được.
 2. **Đọc thẳng đồng hồ DTSU666:** nối A/B của USB-RS485 (hoặc USB-TTL cộng module TTL-RS485) vào đồng hồ. Trang tự hỏi Modbus (địa chỉ, baud, chu kỳ chọn trong hộp thoại), tự nhận thứ tự word, tính trung bình 15 phút và đỉnh, tự lưu từng dòng vào trình duyệt (mục **Phiên đo đã lưu**: tải Excel có biểu đồ, CSV đúng định dạng app PC, hoặc xem lại), giữ màn hình sáng và có thể tự dừng sau số giờ đã đặt. Vẫn nên cắm sạc, đừng gập máy và tải file về để giữ lâu dài (xóa dữ liệu trình duyệt là mất phiên đã lưu). Cách này không ghi thẻ SD.
