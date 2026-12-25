@@ -96,6 +96,14 @@ with sync_playwright() as pw:
                            "rows": 1234, "errs": 2, "msg": "<b>thử</b>"}, ensure_ascii=False)
         pub = lambda t, m, r=True: subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", t, "-m", m] + (["-r"] if r else []), check=True)
         pub("vtb669/UITEST01/live", LIVE); pub("vtb669/UITEST01/online", "online")
+        # mở trang lần đầu: thấy ngay bảng điều khiển chạy dữ liệu mẫu, không phải màn hình trống
+        pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1800)
+        check("mở trang là thấy ngay tab Trực tiếp", pg.is_visible("#tab-live") and not pg.is_visible("#tab-file"))
+        check("dữ liệu mẫu chạy ngay (có số công suất)", pg.inner_text("#gNum").replace(",", "").replace(".", "").isdigit() and "mẫu" in pg.inner_text("#gMode").lower(), pg.inner_text("#gNum"))
+        check("có nút quét QR và ô nhập mã", pg.is_visible("#scanBtn") and pg.is_visible("#devId"))
+        pg.screenshot(path=os.path.join(OUT, f"first_{scheme}_{w}.png"), full_page=True)
+        n1 = pg.evaluate("window.__vtb.live.id"); t1 = pg.inner_text("#liveFoot"); pg.wait_for_timeout(2200)
+        check("dữ liệu mẫu cập nhật theo thời gian", pg.inner_text("#liveFoot") != t1, (t1, pg.inner_text("#liveFoot")))
         pg.goto(PAGE + "#id=UITEST01&b=ws%3A%2F%2F127.0.0.1%3A9001"); pg.reload(); pg.wait_for_timeout(1500)
         txt = pg.inner_text("#liveBody")
         check("trang tự vào tab trực tiếp từ link có mã", pg.is_visible("#liveBody"))
@@ -116,6 +124,19 @@ with sync_playwright() as pw:
         # tin mới tới thì cập nhật
         pub("vtb669/UITEST01/live", LIVE.replace("108.4", "55.5").replace("2026-12-25 10:00:00", "2026-12-25 10:00:03")); pg.wait_for_timeout(600)
         check("cập nhật số liệu mới", "55,5" in pg.inner_text("#liveBig"), pg.inner_text("#liveBig")[:80])
+        # mã QR của thiết bị: vẽ ra rồi giải mã ngược phải ra đúng đường dẫn
+        pg.click("#qrBtn"); pg.wait_for_timeout(300)
+        qp = os.path.join(OUT, f"qr_{scheme}_{w}.png"); pg.locator("#qrCv").screenshot(path=qp)
+        import cv2
+        qimg = cv2.imread(qp); qv, _, _ = cv2.QRCodeDetector().detectAndDecode(cv2.resize(qimg, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST))
+        check("mã QR giải ra đúng đường dẫn có mã thiết bị", "#id=UITEST01" in qv and qv.startswith("http"), qv)
+        pg.keyboard.press("Escape"); check("Esc đóng cửa sổ QR", not pg.is_visible("#modal"))
+        # quét QR bằng camera (giả lập BarcodeDetector và camera)
+        pg.add_init_script("""window.BarcodeDetector = class { constructor(){} async detect(){ return [{rawValue:'https://kqviet1810.github.io/Power_measurement_module/#id=SCANTEST&b=hivemq'}]; } };
+          navigator.mediaDevices.getUserMedia = async () => { const c=document.createElement('canvas'); c.width=64;c.height=64; return c.captureStream(5); };""")
+        pg.click("#discBtn"); pg.reload(); pg.wait_for_timeout(900)
+        pg.click("#scanBtn"); pg.wait_for_timeout(1500)
+        check("quét QR xong tự nối đúng thiết bị", "SCAN-TEST" in pg.inner_text("#devShow") and not pg.is_visible("#modal"), pg.inner_text("#devShow"))
         # đổi thiết bị, mã sai, máy chủ không tới được
         pg.click("#discBtn")
         pg.fill("#devId", "a b;c"); pg.click("#connBtn")

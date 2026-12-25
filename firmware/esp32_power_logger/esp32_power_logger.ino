@@ -19,6 +19,7 @@
 #include "dtsu_core.h"
 #include "logger_app.h"
 #include "mqtt_lite.h"
+#include "qr_js.h"
 
 // ------------------------------------------------------------------ cấu hình phần cứng
 static const int PIN_RS485_RX = 13;   // nối vào chân TXD của module TTL-RS485
@@ -238,6 +239,7 @@ static char topicLive[40], topicOnline[40], topicCmd[40];
 static bool mqttOn = false;
 static uint32_t lastMqttPub = 0;
 
+static String remoteLink() { return String(SITE_URL) + "#id=" + cfg.devId + (cfg.broker == 2 ? "&b=emqx" : ""); }
 static String prettyId() { return cfg.devId.substring(0, 4) + "-" + cfg.devId.substring(4); }
 
 static void setupMqtt() {
@@ -278,7 +280,9 @@ a{color:#1f6feb}
 </style></head><body>
 <header>Đo công suất lò VTB-669 <span id="time" style="font-weight:400;opacity:.7"></span></header>
 <div id="msg" class="bad">Đang kết nối...</div>
-<div class="row">Mã thiết bị: <b>@@ID@@</b> &nbsp;<a href="@@SITE@@#id=@@RAW@@">Xem từ xa</a></div>
+<div class="row">Mã thiết bị: <b>@@ID@@</b> &nbsp;<a href="@@LINK@@">Xem từ xa</a></div>
+<div class="row" style="flex-direction:column;align-items:flex-start;gap:6px"><canvas id="qr" width="1" height="1" style="width:190px;height:190px;image-rendering:pixelated;border-radius:8px"></canvas>
+<small>Quét mã QR bằng camera điện thoại (máy khác) để xem từ xa. Cần có Internet. Ai quét được mã này đều xem được số liệu.</small></div>
 <div class="big"><span id="p">--</span> <small>kW</small></div>
 <div class="g">
 <div class="c"><span>Trung bình 15 phút</span><b id="avg">--</b></div>
@@ -293,7 +297,8 @@ a{color:#1f6feb}
 <div class="row"><input id="lab" maxlength="30" placeholder="Tên mốc, ví dụ: Giữ nhiệt 1200"><button onclick="mark()">Đánh dấu mốc</button></div>
 <div class="row"><button onclick="setTime()">Đặt giờ theo điện thoại/máy tính</button></div>
 <div class="row"><a href="/files">Tải dữ liệu</a> &nbsp; <a href="/config">Cài đặt</a></div>
-<script>
+<script>@@QRJS@@
+try{QR.draw(document.getElementById("qr"),"@@LINK@@",8)}catch(e){}
 const $=id=>document.getElementById(id),f=(v,d)=>Number(v).toFixed(d);
 async function tick(){try{const j=await (await fetch('/api/live',{cache:'no-store'})).json();
 $('p').textContent=j.have?f(j.p,1):'--';$('avg').textContent=j.avg_ready?f(j.avg,1)+' kW':'chưa đủ 15 phút';
@@ -458,8 +463,8 @@ static void setupWeb() {
   server.on("/", HTTP_GET, []() {
     String h(PAGE_HOME);
     h.replace("@@ID@@", prettyId());
-    h.replace("@@RAW@@", cfg.devId);
-    h.replace("@@SITE@@", SITE_URL);
+    h.replace("@@QRJS@@", QR_JS);
+    h.replace("@@LINK@@", remoteLink());
     server.send(200, "text/html; charset=utf-8", h);
   });
   server.on("/api/live", HTTP_GET, handleLive);
@@ -572,7 +577,7 @@ void setup() {
   startWifi();
   setupWeb();
   setupMqtt();
-  Serial.printf("Mã thiết bị: %s  (xem từ xa: %s#id=%s)\n", prettyId().c_str(), SITE_URL, cfg.devId.c_str());
+  Serial.printf("Mã thiết bị: %s  (xem từ xa: %s)\n", prettyId().c_str(), remoteLink().c_str());
   Serial.println("Sẵn sàng.");
 }
 

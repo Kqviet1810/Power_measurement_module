@@ -71,7 +71,7 @@ Mất điện: mỗi dòng ghi theo kiểu mở-ghi-đóng nên chỉ có thể 
 
 Trang xem: https://kqviet1810.github.io/Power_measurement_module/ (tab "Trực tiếp").
 
-- Khi đã nối WiFi có Internet, ESP32 tự gửi số liệu lên máy chủ MQTT công cộng (mặc định HiveMQ, đổi được sang EMQX hoặc tắt ở trang Cài đặt). Điện thoại hoặc máy tính chỉ cần mở trang trên và nhập **mã thiết bị**, không cần biết IP.
+- Khi đã nối WiFi có Internet, ESP32 tự gửi số liệu lên máy chủ MQTT công cộng (mặc định HiveMQ, đổi được sang EMQX hoặc tắt ở trang Cài đặt). Mở trang là thấy ngay bảng điều khiển (chạy dữ liệu mẫu cho tới khi nối thiết bị). Để nối thiết bị thật: **quét mã QR** (trang chủ của bộ đo có sẵn mã QR, in ra dán lên tủ được qua nút "Mã QR" sau khi đã nối) hoặc nhập mã thiết bị. Không cần biết IP.
 - Mã thiết bị gồm 8 ký tự ngẫu nhiên, tạo một lần ở lần bật đầu tiên, hiện ở trang chủ của bộ đo và trên Serial Monitor. Trang chủ của bộ đo có sẵn nút "Xem từ xa" đã điền mã.
 - Trang web cũng gửi được lệnh "Đánh dấu mốc" về ESP32.
 - **Giới hạn cần biết:** máy chủ công cộng không cam kết hoạt động liên tục; người vận hành máy chủ thấy được số liệu; ai biết mã thiết bị thì xem được số liệu công suất. Dữ liệu đầy đủ luôn nằm trong thẻ SD. Nếu cần bảo mật hơn, dùng máy chủ MQTT riêng (đổi trong mã).
