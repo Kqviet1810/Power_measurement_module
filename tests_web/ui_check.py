@@ -1,11 +1,26 @@
 """Kiểm giao diện bằng Chrome headless (Playwright): chạy  python tests_web/ui_check.py
 Cần playwright và Chrome. Ảnh chụp lưu vào thư mục tạm, in đường dẫn ra màn hình."""
-import http.server, json, os, sys, tempfile, threading, subprocess
+import atexit, http.server, json, os, pathlib, shutil, sys, tempfile, threading, subprocess, time
 
 from playwright.sync_api import sync_playwright
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGE = "file://" + os.path.join(REPO, "docs", "index.html")
+PAGE = pathlib.Path(REPO, "docs", "index.html").as_uri()
+CHROME = os.environ.get("CHROME") or next((p for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe", "/usr/bin/google-chrome") if os.path.exists(p)), None)
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+# Không có mosquitto (vd. Windows) thì dùng broker tối giản trong tools/sim
+if shutil.which("mosquitto_pub") is None:
+    MINI = os.path.join(REPO, "tools", "sim", "mqtt_mini.py")
+    _run, _popen = subprocess.run, subprocess.Popen
+    _broker = _popen([sys.executable, MINI, "broker"])
+    atexit.register(_broker.kill)
+    time.sleep(1.5)
+    def _fix(c):
+        return [sys.executable, MINI, c[0][10:]] + c[1:] if c[0].startswith("mosquitto_") else c
+    subprocess.run = lambda c, *a, **k: _run(_fix(c), *a, **k)
+    subprocess.Popen = lambda c, *a, **k: _popen(_fix(c), *a, **(dict(k, encoding="utf-8") if k.get("text") else k))
 OUT = tempfile.mkdtemp(prefix="vtb669-ui-")
 fails = []
 
@@ -88,7 +103,7 @@ csvdir = tempfile.mkdtemp(prefix="vtb669-csv-")
 subprocess.run([sys.executable, "-I", os.path.join(REPO, "tests_web", "gen_expected.py"), csvdir], cwd=REPO, check=True, capture_output=True)
 
 with sync_playwright() as pw:
-    br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    br = pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     for scheme, w, h in (("light", 360, 740), ("dark", 360, 740), ("light", 1280, 900), ("dark", 1280, 900)):
         print(f"== {scheme} {w}x{h}")
         ctx = br.new_context(viewport={"width": w, "height": h}, color_scheme=scheme, device_scale_factor=1)

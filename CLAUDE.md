@@ -1,60 +1,65 @@
 # CLAUDE.md – Bàn giao dự án Bộ đo công suất tiêu thụ
 
-Ngày bàn giao: 2026-12-25. Người dùng nói tiếng Việt (xưng "mình/bạn"), làm việc chủ yếu với **ESP32 trong Arduino IDE**. Trả lời bằng tiếng Việt. File `HANDOFF.md` là bản cũ (giai đoạn thiết kế), đã lỗi thời: lấy file này làm chuẩn.
+Cập nhật: 2026-12-25. Người dùng nói tiếng Việt (xưng "mình/bạn"), nhắn ngắn, hay gõ tắt, làm chủ yếu với ESP32 trong Arduino IDE trên Windows. Trả lời bằng tiếng Việt, ngắn và cụ thể. `HANDOFF.md` là bản thiết kế cũ, đã lỗi thời.
 
-## 1. Mục tiêu
-Tên dự án và giao diện là "Bộ đo công suất tiêu thụ" (dùng chung, không gắn với một máy). Lò VTB-669 là nơi lắp đầu tiên. Mã nội bộ (`vtb669/` trên MQTT, khóa lưu trong trình duyệt) giữ nguyên để tương thích.
+## 1. Mục tiêu và hướng đi
+Đo, ghi và xem công suất tiêu thụ (dùng chung, nơi lắp đầu tiên là lò chân không VTB-669, tối đa khoảng 155 kW, 2 tủ 45 + 110 kW), đo liên tục trên 24 giờ, cảnh báo vượt ngưỡng đã xin điện lực (trung bình trượt 15 phút).
 
-Đo và ghi công suất suốt chu trình lò VTB-669 (tối đa khoảng 155 kW, 2 tủ 45 + 110 kW), liên tục trên 24 giờ, xem trên điện thoại và máy tính, xuất Excel/biểu đồ, cảnh báo vượt ngưỡng công suất đã xin điện lực (trung bình trượt 15 phút).
+**Người dùng chỉ phát triển web (`docs/`) và firmware.** App Windows (`app/`, `main.py`) đã bỏ: đừng sửa, đừng thêm tính năng. Chưa xoá khỏi repo vì người dùng chưa xác nhận; test đối chiếu số liệu web và firmware đang dùng code Python của app làm chuẩn, muốn xoá phải viết lại phần đó.
 
-## 2. Phần cứng (BOM đã chốt trên Google Sheet, KHÔNG sửa BOM trong repo; chỉ sửa trên Google Sheet khi người dùng yêu cầu)
-- Đồng hồ CHINT DTSU666-CT, RS485 địa chỉ 1, 9600 N81, CT 400/5 = 80.
-- ESP32-CAM (đã tháo camera) + module TTL-RS485 tự đảo chiều (3,3 V) + thẻ SD. UART2: RX=GPIO13, TX=GPIO16, đã thử chạy trên mạch thật (GPIO13 là DAT3 của thẻ, phải gắn lại UART sau `SD_MMC.begin`). Board "ESP32 Dev Module", tắt PSRAM. SD qua SD_MMC 1-bit. Đèn flash GPIO4 (mức cao), LED đỏ GPIO33 (mức thấp). UART0 là cổng USB/nạp.
-- Phương án dự phòng: app PC + module USB-RS485 (offline). Người dùng đã có USB-RS485, ESP32-CAM và module TTL-RS485, CHƯA có đồng hồ thật.
+Mã nội bộ còn tên cũ (`vtb669/` trên MQTT, khóa localStorage, IndexedDB, tên exe `DoCongSuatLo`): giữ nguyên để tương thích.
 
-## 3. Kiến trúc và thư mục
-| Thư mục | Nội dung |
+## 2. Phần cứng
+- ESP32-CAM (đã tháo camera, đế ESP32-CAM-MB CH340) + module TTL-RS485 tự đảo chiều 3,3 V + thẻ SD. Đồng hồ CHINT DTSU666-CT, địa chỉ 1, 9600 N81, CT 400/5 = 80. Người dùng CHƯA có đồng hồ thật.
+- **RS485: ESP32 nhận ở IO13, phát ở IO16** (đã chạy trên mạch thật). Module của người dùng ghi nhãn ngược: IO13 nối chân "RXD", IO16 nối chân "TXD". Người dùng đã hàn, đừng bảo hàn lại, đừng đảo chân theo nhãn.
+- IO13 cũng là DAT3 của khe thẻ: `SD_MMC.begin` 1-bit ép chân này lên cao, nên firmware gọi `rs485Begin()` sau mỗi lần khởi động thẻ. Đừng bỏ.
+- Board "ESP32 Dev Module", tắt PSRAM (IO16). Đèn flash IO4, LED đỏ IO33 (mức thấp). UART0 là cổng USB.
+- BOM chốt trên Google Sheet: không sửa trong repo; không đặt hàng khi chưa được xác nhận.
+
+## 3. Thư mục
+| Đường dẫn | Nội dung |
 |---|---|
-| `firmware/esp32_power_logger/` | Sketch Arduino. Lõi C++11 độc lập nền tảng: `dtsu_core.h` (Modbus + DTSU666), `logger_app.h` (ghi CSV, demand 15 phút, `liveJson`), `mqtt_lite.h` (MQTT 3.1.1 tối giản). `.ino` chỉ nối phần cứng, WiFi (STA + AP cấu hình), trang chủ có QR, MQTT, và cổng Serial (`@LIVE` mỗi 2 giây, nhận `@MARK <nhãn>`). `qr_js.h` do `tools/gen_qr_header.py` sinh, không sửa tay. |
-| `firmware/test/` | Test lõi trên PC: `run_tests.sh` (7478 + 64 phép kiểm), `check_ino.sh` (kiểm cú pháp .ino với thư viện giả), `e2e_mqtt.sh` (cần mosquitto), stub thư viện Arduino/ESP32. |
-| `docs/index.html` | Trang web một file (GitHub Pages: nhánh hiện tại, thư mục `/docs`). Tab "Trực tiếp" (mở lên thấy ngay dữ liệu mẫu), tab "Xem file CSV" (phân tích). Kết nối: MQTT qua WebSocket bằng mã thiết bị / QR; Web Serial: từ ESP32 (`@LIVE`) hoặc đọc thẳng DTSU666 qua USB-RS485. Khối `CORE-BEGIN..END` (parse/thống kê) và `QR-BEGIN..END` (bộ tạo QR). |
-| `docs/sw.js`, `manifest.webmanifest`, `icon.svg` | Cài như ứng dụng và mở khi mất mạng (lấy mạng trước, mất mạng dùng bản lưu). Phiên đọc đồng hồ qua USB lưu trong IndexedDB `vtb669`; khối `XLSX-BEGIN..END` trong `index.html` tự dựng file Excel. |
-| `app/`, `main.py` | App PC (Python 3.12, customtkinter, pyserial, openpyxl): đọc Modbus trực tiếp, ghi phiên, báo cáo HTML/XLSX. |
-| `tests/`, `tests_web/` | pytest cho app (kể cả bộ thử RS485), `check_parse.js`, `ui_check.py` (Playwright + mosquitto + Chrome, có giả lập Web Serial). |
-| `tools/rs485_test/` | Bộ thử RS485 khi chưa có đồng hồ: ESP32-CAM giả làm DTSU666 (`dtsu_simulator`), `pc_slave.py` giả lập trên PC, hướng dẫn `HUONG_DAN_THU_RS485.md`. |
+| `firmware/esp32_power_logger/` | Sketch. Lõi C++11 có test: `dtsu_core.h`, `logger_app.h`, `mqtt_lite.h`, `usb_cmd.h`. `qr_js.h` do `tools/gen_qr_header.py` sinh. |
+| `firmware/test/` | `run_tests.sh`, `check_ino.sh` (thư viện giả trong `stubs/`: gọi hàm Arduino mới thì thêm vào stub), `e2e_mqtt.sh`. |
+| `docs/` | Trang web một file `index.html` (GitHub Pages), `sw.js` (mở khi mất mạng), manifest, icon. Khối `CORE`, `QR`, `XLSX` đánh dấu bằng chú thích BEGIN/END. |
+| `tests_web/` | `ui_check.py` (Playwright), `check_parse.js`. |
+| `tools/sim/` | Mô phỏng và thử phần cứng, xem `tools/sim/README.md`. |
+| `tools/rs485_test/` | Đồng hồ giả: `pc_slave.py` (trên PC), `dtsu_simulator` (trên ESP32). |
 
-## 4. Thanh ghi DTSU666 (float32 big-endian, FC03)
-Ua 0x2006, Ub 0x2008, Uc 0x200A; Ia 0x200C, Ib 0x200E, Ic 0x2010; Pt 0x2012 (Pa/b/c 0x2014/16/18); PFt 0x202A; Freq 0x2044; ImpEp 0x101E; CT 0x0006, PT 0x0007. Đơn vị phía thứ cấp: U 0,1 V, I 0,001 A, P 0,1 W, PF 0,001, Hz 0,01. Nhân CT/PT khi hiển thị. Tự dò thứ tự word bằng cách bỏ phiếu trên Ua/Ub/Uc (hợp lý trong 100..30000 đơn vị 0,1 V). Bỏ qua bản dội lại 8 byte yêu cầu (module USB-RS485 hay dội).
+Web có: xem trực tiếp qua MQTT (mã thiết bị / QR), qua cáp USB (Web Serial trên máy tính, WebUSB trên Android), đọc thẳng đồng hồ; phiên đo tự lưu (IndexedDB), giữ màn hình, tự dừng, Excel có biểu đồ; sửa ngưỡng ngay trên trang; cài WiFi qua cáp; tải ảnh QR.
 
-## 5. Kênh xem từ xa
-ESP32 publish lên broker công cộng (HiveMQ `broker.hivemq.com`, hoặc EMQX `broker.emqx.io`) qua TCP 1883. Chủ đề `vtb669/<ID>/live` (retained JSON), `/online`, `/cmd` (`mark:<nhãn>`). Trang web subscribe qua `wss://…:8884/mqtt` (HiveMQ) hoặc `:8084` (EMQX). Mã thiết bị 8 ký tự ngẫu nhiên đóng vai mật khẩu: ai có mã/QR đều xem được. Broker công cộng không cam kết hoạt động và nhà vận hành thấy dữ liệu. Dữ liệu đầy đủ luôn nằm trên thẻ SD.
+## 4. Giao thức
+- Cổng USB 115200: ESP32 gửi `@LIVE {json}` mỗi 2 giây. Nhận `@MARK <nhãn>`, `@INFO` (trả `@NET {...}`), `@WIFI <hex tên> <hex mật khẩu>` (`-` là rỗng; trả `@WIFIOK` hoặc `@WIFIERR ...` rồi khởi động lại).
+- WiFi: chưa nối được mạng thì phát `BoDoCongSuat` (`http://192.168.4.1/config`); nối được thì không phát nữa, cài đặt tại `http://<IP>/config`. Chỉ 2,4 GHz. Mật khẩu WiFi không được gửi qua MQTT công cộng.
+- MQTT: broker công cộng HiveMQ/EMQX, `vtb669/<ID>/live|online|cmd`. Mã thiết bị đóng vai mật khẩu: không ghi mã thật vào repo.
+- DTSU666 (float32 big-endian, FC03): Ua/b/c 0x2006.., Ia/b/c 0x200C.., Pt 0x2012, PFt 0x202A, Freq 0x2044, ImpEp 0x101E, CT 0x0006, PT 0x0007. Đơn vị thứ cấp 0,1 V; 0,001 A; 0,1 W; 0,001; 0,01 Hz.
 
-## 6. Cách chạy test (tất cả phải xanh trước khi commit)
+## 5. Kiểm tra trước khi commit
 ```
-bash firmware/test/run_tests.sh
+bash firmware/test/run_tests.sh       # cần g++, python3, openpyxl
 bash firmware/test/check_ino.sh
-bash firmware/test/e2e_mqtt.sh                 # cần mosquitto
-node tests_web/check_parse.js                  # 282 khớp, 0 lệch
-mosquitto -c <conf: tcp 1883 + websockets 9001, localhost> -d
-python3 tests_web/ui_check.py                  # cần playwright + Chrome + mosquitto
-xvfb-run -a python -m pytest -q                # Python 3.12 có tkinter; 92 đạt, 1 bỏ qua (bài chậm: RUN_SLOW=1)
-python3 tools/gen_qr_header.py                 # sau khi đổi khối QR trong docs/index.html
+node tests_web/check_parse.js         # 282 khớp, 0 lệch
+python tests_web/ui_check.py
+python -m pytest tests -q             # Windows bỏ qua các bài cần pty
 ```
-Kết quả lần chạy cuối (2026-12-25): tất cả đạt.
+Trên máy Windows của người dùng: C++ chạy trong WSL (chạy trên bản sao; file .sh có thể bị CRLF), `python3` không có (đặt biến `PYTHON`), biên dịch bằng `arduino-cli.exe` đi kèm Arduino IDE với `--fqbn esp32:esp32:esp32:PSRAM=disabled`. CI GitHub chạy Windows và có `g++`.
 
-## 7. Việc CHƯA làm / rủi ro (đọc kỹ)
-1. Chưa biên dịch `.ino` với core ESP32 thật (mới kiểm cú pháp bằng stub). Việc đầu tiên khi có Arduino IDE: biên dịch (core 2.x và 3.x), sửa lỗi nếu có.
-2. Chưa thử trên phần cứng thật: dây A/B, module TTL-RS485, broker công cộng, quét QR bằng camera, Web Serial với cổng COM thật, thẻ SD thật. Thứ tự đề xuất: (a) nạp `tools/rs485_test/dtsu_simulator` vào ESP32-CAM và cho trang web/app đọc qua USB-RS485; (b) nạp firmware logger và cho nó đọc `pc_slave.py`; (c) khi có đồng hồ thật thì đối chiếu với màn hình đồng hồ.
-3. Mật khẩu AP mặc định `vtb669dopower` (`AP_PASS` trong `.ino`) nằm trong repo công khai: đổi trước khi dùng thật.
-4. Repo đã để công khai theo ý người dùng. Không commit bí mật nào.
-5. `app/gui.py` có sửa đổi cục bộ CHƯA commit của người dùng: đừng ghi đè hay commit hộ khi chưa hỏi. Lỗi nhỏ đã biết: ô "Demand đỉnh" bị cắt chữ ở độ rộng 1100 px trong app PC.
-6. Độ chính xác: DTSU666-CT lớp 0,5S (tác dụng), cộng sai số CT (CT lớp 0,5 khoảng ±0,7% hệ thống). Lò dùng thyristor có sóng hài nên sai số có thể lớn hơn. So sánh với điện lực nên dùng kWh của đồng hồ.
-7. Chưa trả lời: SD hay WiFi làm kênh chính, điện năng theo mẻ/ca, báo động, chi tiết cáp.
-8. Điện lực tính theo kW hay kVA, chu kỳ 15 hay 30 phút: người dùng phải kiểm tra hợp đồng (mặc định đang là 15 phút, đổi được).
+## 6. Cách làm việc người dùng muốn
+- Đổi giao diện web: cho xem thử trên máy trước (`tools/sim/preview.py`), **chỉ commit/push khi người dùng bảo**. Push là GitHub Pages đổi ngay.
+- Nhánh `claude/festive-pascal-33e0mq` (mặc định, không có `main`), Pages lấy từ `/docs`. Thêm `?v=N` để tránh cache.
+- Đèn flash chói: khi thử trên bàn, người dùng muốn tắt. Làm trên bản sao sketch (cho `BoardLeds::white` và đoạn tự kiểm tra trong `setup()` luôn ghi LOW), không commit. **Mạch hiện đang nạp bản tắt đèn này.**
+- Trước khi nạp code: đóng tab web đang nối cáp và Serial Monitor (cổng bị giữ). Hỏi cổng nào nếu không chắc: `esptool chip_id` phân biệt được ESP32 với USB-RS485 (lần gần nhất ESP32 = COM5, USB-RS485 = COM4).
 
-## 8. Quy ước làm việc
-- Không đặt hàng, không thao tác giỏ hàng khi chưa được xác nhận rõ.
-- Không đụng vào BOM trong repo; BOM chỉ sửa trên Google Sheet.
-- Giữ lõi C++ độc lập nền tảng và có test; thêm tính năng thì thêm test.
-- Nhánh làm việc: `claude/festive-pascal-33e0mq` (nhánh mặc định, không có `main`). GitHub Pages dùng nhánh này, thư mục `/docs`.
-- WebFetch/Pages có cache: thêm `?v=N` khi kiểm tra bản mới.
+## 7. Đã thử thật / chưa thử
+Đã thử trên mạch: biên dịch core 3.3.11, nạp, RS485 hai chiều với đồng hồ giả (hàng trăm khung, 0 lỗi), thẻ SD nhận, `@INFO`.
+
+Chưa thử: đồng hồ thật (đối chiếu số kW, CT), ghi file SD dài ngày, đọc cáp USB trên điện thoại Android thật, quét QR in ra, ẩn tab lâu khi đo, lệnh `@WIFI` trên mạch thật, xem từ xa qua broker, core 2.x.
+
+WiFi: người dùng báo đã nối được, nhưng lần khởi động kiểm sau đó ESP32 không nối kịp trong 15 giây (log có `sta is connecting, cannot set config`, rơi về chế độ AP, chưa có giờ nên chưa ghi thẻ). Nên kiểm lại bằng `@INFO`; nếu lặp lại, xem `startWifi()`.
+
+## 8. Rủi ro và việc treo
+- Module USB-RS485 của người dùng đã tự ngắt hai lần (`Access is denied` khi đang đọc): nghi cáp/cổng USB.
+- Mật khẩu AP mặc định nằm công khai trong repo (`AP_PASS`): đề nghị đổi trước khi lắp thật.
+- Repo công khai: không commit bí mật, tên WiFi nhà xưởng, mã thiết bị.
+- Hợp đồng điện lực tính kW hay kVA, chu kỳ 15 hay 30 phút: chưa rõ (mặc định 15).
+- Độ chính xác phụ thuộc CT và sóng hài thyristor; đối chiếu điện lực nên dùng kWh của đồng hồ.
