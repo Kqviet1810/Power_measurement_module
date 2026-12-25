@@ -82,3 +82,12 @@ Trang xem: https://kqviet1810.github.io/Power_measurement_module/ (tab "Trực t
 ## Thử dây RS485 trước khi lắp tủ
 
 Xem `tools/rs485_test/HUONG_DAN_THU_RS485.md` (đồng hồ giả trên ESP32 và trên PC).
+
+## Đọc qua cáp USB từ trang web (không cần Internet)
+
+Trang web có nút **Cáp USB** (dùng Web Serial, chỉ chạy trên Chrome/Edge bản máy tính, trang mở bằng https hoặc file đã tải về). Hai cách:
+
+1. **Từ ESP32:** cắm cáp USB (hoặc USB-TTL nối U0T/U0R) vào máy tính. Firmware gửi mỗi 2 giây một dòng `@LIVE {json}` ra cổng `Serial` 115200 (cùng nội dung với MQTT) và nhận lệnh `@MARK tên mốc` để đặt nhãn vào dòng CSV kế tiếp. Các dòng khác (log in ra Serial) được trang bỏ qua. Đóng Arduino Serial Monitor trước khi bấm chọn cổng, vì một cổng chỉ một chương trình giữ được.
+2. **Đọc thẳng đồng hồ DTSU666:** nối A/B của USB-RS485 (hoặc USB-TTL cộng module TTL-RS485) vào đồng hồ. Trang tự hỏi Modbus (địa chỉ, baud, chu kỳ chọn trong hộp thoại), tự nhận thứ tự word, tính trung bình 15 phút và đỉnh, giữ phiên đo trong trình duyệt để **Tải CSV** (đúng định dạng app PC) hoặc **Phân tích phiên này**. Dữ liệu chỉ nằm trong bộ nhớ trang: tải CSV trước khi đóng tab. Cách này không ghi thẻ SD.
+
+Đã thử bằng cổng USB giả lập trong trình duyệt (cả hai cách, cả word đảo và đồng hồ không trả lời). Chưa thử với cổng COM thật.

@@ -548,6 +548,33 @@ static const char* resetReasonText() {
 }
 
 // ------------------------------------------------------------------ setup / loop
+// ------------------------------------------------------------------ cổng USB (Serial): trang web đọc qua Web Serial
+// Mỗi 2 giây gửi một dòng "@LIVE {json}"; nhận lệnh "@MARK tên mốc" từ trang web.
+static void usbPump(uint32_t now) {
+  static uint32_t lastLive = 0;
+  static char cmd[64];
+  static size_t cn = 0;
+  while (Serial.available()) {
+    int c = Serial.read();
+    if (c < 0) break;
+    if (c == '\n' || c == '\r') {
+      cmd[cn] = 0;
+      if (cn > 6 && strncmp(cmd, "@MARK ", 6) == 0) app->markLabel(cmd + 6);
+      cn = 0;
+    } else if (cn < sizeof cmd - 1) {
+      cmd[cn++] = (char)c;
+    }
+  }
+  if (now - lastLive >= 2000) {
+    lastLive = now;
+    char buf[1100];
+    if (app->liveJson(buf, sizeof buf)) {
+      Serial.print("@LIVE ");
+      Serial.println(buf);
+    }
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_FLASH_LED, OUTPUT);
@@ -599,6 +626,7 @@ void loop() {
     Serial.printf("%s | P=%.2f kW  I=%.1f/%.1f/%.1f A  U=%.0f/%.0f/%.0f V  kWh=%.1f | dòng=%u lỗi=%u\n", app->statusText(),
                   s.p_kw, s.ia, s.ib, s.ic, s.ua, s.ub, s.uc, s.kwh, (unsigned)app->rowsLogged(), (unsigned)app->readErrors());
   }
+  usbPump(now);
   if (restartAt && (int32_t)(now - restartAt) >= 0) ESP.restart();
   delay(2);
 }

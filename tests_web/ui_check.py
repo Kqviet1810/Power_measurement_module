@@ -10,6 +10,48 @@ OUT = tempfile.mkdtemp(prefix="vtb669-ui-")
 fails = []
 
 
+
+MOCK_SERIAL = r"""
+(() => {
+  const crc = (u) => { let c = 0xFFFF; for (const b of u) { c ^= b; for (let k = 0; k < 8; k++) c = (c & 1) ? (c >>> 1) ^ 0xA001 : c >>> 1; } return c; };
+  const f32 = (v, swap) => { const d = new DataView(new ArrayBuffer(4)); d.setFloat32(0, v); const a = d.getUint16(0), b = d.getUint16(2); return swap ? [b, a] : [a, b]; };
+  const regs = (addr, n, swap) => {
+    const T = { 0x2006: 2200, 0x2008: 2210, 0x200A: 2190, 0x200C: 5000, 0x200E: 5100, 0x2010: 4900, 0x2012: 12500, 0x2014: 4100, 0x2016: 4200, 0x2018: 4200, 0x202A: 950, 0x2044: 5000, 0x101E: 1234.5 };
+    const out = [];
+    if (addr === 6) return [80, 10].slice(0, n);
+    for (let i = 0; i < n; i += 2) { const v = T[addr + i] ?? 0; out.push(...f32(v, swap)); }
+    return out.slice(0, n);
+  };
+  window.__serialLog = { opened: 0, closed: 0, writes: [], signals: null, baud: 0 };
+  Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort: async () => {
+    let ctl, closed = false;
+    const port = {
+      readable: null, writable: null,
+      async open(o) { window.__serialLog.opened++; window.__serialLog.baud = o.baudRate; const self = this;
+        this.readable = new ReadableStream({ start(c) { ctl = c; if (window.__mock === 'esp') {
+            let n = 0; const j = (p) => '@LIVE ' + JSON.stringify({ time: '2026-12-25 11:00:0' + (n % 10), p, kwh: 12.5, ia: 4, ib: 4, ic: 4, ua: 220, ub: 221, uc: 219, pf: 0.95, hz: 50, avg: p, avg_ready: 1, peak: p, thr: 100, over: 0, meter_ok: 1, time_ok: 1, rows: 5, errs: 0, msg: 'USB-TEST' }) + '\n';
+            const tm = setInterval(() => { if (closed) return clearInterval(tm); n++; const line = 'rac roi khong phai json\n' + j(77.7 + n); const m = Math.floor(line.length / 2);
+              ctl.enqueue(new TextEncoder().encode(line.slice(0, m))); setTimeout(() => { if (!closed) ctl.enqueue(new TextEncoder().encode(line.slice(m))); }, 30); }, 250);
+          } }, cancel() { closed = true; } });
+        this.writable = new WritableStream({ write(chunk) {
+            window.__serialLog.writes.push(Array.from(chunk));
+            if (window.__mock === 'esp') return;
+            const rq = Array.from(chunk); if (rq.length !== 8 || crc(rq.slice(0, 6)) !== (rq[6] | rq[7] << 8)) return;
+            if (window.__mock === 'silent') return;
+            const a = rq[2] << 8 | rq[3], n = rq[4] << 8 | rq[5];
+            const body = []; for (const r of regs(a, n, window.__mock === 'swap')) body.push(r >> 8, r & 255);
+            const fr = [rq[0], 3, 2 * n, ...body]; const c = crc(fr); fr.push(c & 255, c >> 8);
+            setTimeout(() => { if (!closed) ctl.enqueue(new Uint8Array([...rq, ...fr])); }, 15);   // module tự dội lại yêu cầu rồi mới trả lời
+          } });
+      },
+      async setSignals(s) { window.__serialLog.signals = s; },
+      async close() { window.__serialLog.closed++; closed = true; try { ctl.close(); } catch (e) {} }
+    };
+    return port;
+  } } });
+})();
+"""
+
 def check(name, cond, extra=""):
     print(("  ok   " if cond else "  LỖI  ") + name + (" " + str(extra) if extra and not cond else ""))
     if not cond:
@@ -147,6 +189,58 @@ with sync_playwright() as pw:
         subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", "vtb669/UITEST01/live", "-r", "-n"]); subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", "vtb669/UITEST01/online", "-r", "-n"])
         check("không có lỗi JS/console", not errs, errs[:3])
         ctx.close()
+    # đọc qua cáp USB (Web Serial giả lập)
+    for mode in ("esp", "meter", "swap", "silent"):
+        ctx = br.new_context(viewport={"width": 1280, "height": 900}, color_scheme="dark")
+        pg = ctx.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.add_init_script(MOCK_SERIAL + "window.__mock=%r;" % mode)
+        pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1200)
+        pg.click("#usbBtn"); pg.wait_for_timeout(200)
+        check(f"[usb {mode}] hộp thoại cáp USB mở", pg.is_visible("#uEsp") and pg.is_visible("#uMeter"))
+        if mode == "esp":
+            pg.click("#uEsp"); pg.wait_for_timeout(1800)
+            lg = pg.evaluate("window.__serialLog")
+            check("[usb esp] mở cổng 115200 và tắt DTR/RTS", lg["baud"] == 115200 and lg["signals"] == {"dataTerminalReady": False, "requestToSend": False}, lg)
+            check("[usb esp] hiện số liệu từ dòng @LIVE (bỏ dòng rác, ghép mảnh)", __import__("re").search(r"(^|\n)(7[89]|8\d|9\d),7\n", pg.inner_text("#liveBig")) is not None, pg.inner_text("#liveBig")[:80])
+            check("[usb esp] báo đang nhận qua USB", "USB" in pg.inner_text("#onlineBadge") and "USB" in pg.inner_text("#devShow"), pg.inner_text("#onlineBadge"))
+            check("[usb esp] không có nhãn 'không rõ'", "không rõ" not in pg.inner_text("#badges"), pg.inner_text("#badges"))
+            check("[usb esp] ẩn nút QR", not pg.is_visible("#qrBtn"))
+            pg.fill("#markText", "Moc USB"); pg.click("#markBtn"); pg.wait_for_timeout(300)
+            w = pg.evaluate("window.__serialLog.writes.map(a=>String.fromCharCode(...a)).join('')")
+            check("[usb esp] đánh dấu mốc gửi @MARK qua cáp", "@MARK Moc USB\n" in w, w)
+            pg.click("#discBtn"); pg.wait_for_timeout(500)
+            lg = pg.evaluate("window.__serialLog")
+            check("[usb esp] Đổi thiết bị: đóng cổng và về dữ liệu mẫu", lg["closed"] == 1 and "mẫu" in pg.inner_text("#gMode").lower(), (lg["closed"], pg.inner_text("#gMode")))
+        else:
+            pg.fill("#uInt", "1"); pg.fill("#uThr", "50")
+            pg.click("#uMeter"); pg.wait_for_timeout(3500)
+            if mode == "silent":
+                check("[usb silent] đồng hồ không trả lời: báo lỗi dây A/B", "không có phản hồi" in pg.inner_text("#liveMsg").lower() or "Không có phản hồi" in pg.inner_text("#liveMsg"), pg.inner_text("#liveMsg"))
+            else:
+                big = pg.inner_text("#liveBig")
+                check(f"[usb {mode}] đọc ra 100 kW (12500 × CT 80 / 10)", "100,0" in big or "100" in big.split("\n")[0], big[:100])
+                check(f"[usb {mode}] dòng trạng thái nêu địa chỉ và CT", "CT 80" in pg.inner_text("#liveMsg"), pg.inner_text("#liveMsg"))
+                if mode == "swap": check("[usb swap] tự nhận word đảo", "word đảo" in pg.inner_text("#liveMsg"), pg.inner_text("#liveMsg"))
+                check(f"[usb {mode}] điện áp 220 V, dòng 400 A trong ô pha", "220" in pg.inner_text("#liveSmall") and "400" in pg.inner_text("#liveSmall"), pg.inner_text("#liveSmall")[:120])
+                check(f"[usb {mode}] vượt ngưỡng 50 kW được báo", pg.is_visible("#csvBtn") and pg.is_visible("#anaBtn"))
+                pg.fill("#markText", "Moc"); pg.click("#markBtn"); pg.wait_for_timeout(1800)
+                with pg.expect_download() as dl: pg.click("#csvBtn")
+                path = dl.value.path(); csv = open(path, encoding="utf-8-sig").read()
+                lines = csv.strip().splitlines()
+                check(f"[usb {mode}] CSV có tiêu đề và >= 2 dòng, đúng định dạng app", lines[0].startswith("Thời gian;P (kW);Điện năng (kWh)") and len(lines) >= 3 and lines[1].split(";")[1] == "100,000" and any(l.endswith(";Moc") for l in lines), lines[:3])
+                if mode == "meter":
+                    pg.click("#anaBtn"); pg.wait_for_timeout(800)
+                    check("[usb meter] 'Phân tích phiên này' mở tab phân tích với dữ liệu", pg.is_visible("#tab-file") and "100" in pg.inner_text("#tab-file"), pg.inner_text("#tab-file")[:100])
+        check(f"[usb {mode}] không có lỗi JS", not errs, errs[:3])
+        ctx.close()
+    # trình duyệt không có Web Serial
+    ctx = br.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page()
+    pg.add_init_script("Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined });")
+    pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
+    pg.click("#usbBtn"); pg.wait_for_timeout(200)
+    check("không có Web Serial: báo dùng Chrome/Edge, nút bị khóa", "Chrome hoặc Edge" in pg.inner_text("#mBox") and pg.is_disabled("#uEsp") and pg.is_disabled("#uMeter"))
+    ctx.close()
     # chạm 2 ngón (mô phỏng bằng CDP) và in
     ctx = br.new_context(viewport={"width": 390, "height": 800}, has_touch=True, is_mobile=True, color_scheme="dark")
     pg = ctx.new_page(); pg.goto(PAGE + "#mau"); pg.wait_for_timeout(500)

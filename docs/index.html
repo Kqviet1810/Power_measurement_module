@@ -163,6 +163,14 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
 .mbox video{width:100%;border-radius:14px;background:#000;aspect-ratio:1/1;object-fit:cover}
 .mbox canvas{width:min(100%,280px);height:auto;border-radius:12px;image-rendering:pixelated}
 .mbox p{color:var(--muted);font-size:.9rem;margin:10px 0}
+.mbox.wide{max-width:600px;text-align:left}
+.mbox.wide h2{margin-bottom:4px}
+.usbopt{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:var(--card2)}
+.usbopt b{display:block;margin-bottom:2px}
+.usbopt p{margin:2px 0 10px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 10px;margin:0 0 12px}
+.fgrid label{font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.fgrid input,.fgrid select{width:100%;min-height:40px}
 .mbox .link{font-size:.78rem;word-break:break-all}
 @media (max-width:860px){
   .dash{grid-template-columns:1fr}
@@ -180,7 +188,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
   canvas.ch{height:240px}canvas.ch.short{height:210px}
   .pair{padding:14px}
   .pair .pc{width:100%;display:grid;grid-template-columns:1fr auto;gap:8px}
-  .pair .pc #scanBtn{grid-column:1/-1}
+  .pair .pc #scanBtn,.pair .pc #usbBtn{grid-column:1/-1}
   .pair input{width:100%;min-width:0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -302,12 +310,13 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
         <button class="btn primary" id="scanBtn" type="button">Quét mã QR</button>
         <input type="text" id="devId" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="hoặc nhập mã" aria-label="Mã thiết bị">
         <button class="btn" id="connBtn" type="button">Kết nối</button>
+        <button class="btn" id="usbBtn" type="button">Cáp USB</button>
       </div>
     </div>
 
     <div id="connBar" class="cbar" hidden>
       <div class="pill"><span>Thiết bị <b id="devShow"></b></span><span class="badge" id="onlineBadge">...</span></div>
-      <div class="row"><button class="btn small" id="qrBtn" type="button">Mã QR</button><button class="btn small" id="discBtn" type="button">Đổi thiết bị</button></div>
+      <div class="row"><button class="btn small" id="qrBtn" type="button">Mã QR</button><button class="btn small" id="csvBtn" type="button" hidden>Tải CSV</button><button class="btn small" id="anaBtn" type="button" hidden>Phân tích phiên này</button><button class="btn small" id="discBtn" type="button">Đổi thiết bị</button></div>
     </div>
     <p class="msg" id="liveMsg" role="status" aria-live="polite" style="margin:0 0 12px">Dữ liệu mẫu đang chạy.</p>
 
@@ -370,6 +379,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
         <li>Số liệu đi qua máy chủ trung gian MQTT công cộng. Chọn đúng máy chủ đã chọn trong Cài đặt của bộ đo: <select id="brokerSel"><option value="hivemq">HiveMQ (mặc định)</option><option value="emqx">EMQX</option></select></li>
         <li>Mã thiết bị gồm 8 ký tự ngẫu nhiên và hoạt động như mật khẩu: ai có mã (hoặc quét được mã QR) thì xem được số liệu công suất. Đừng đăng mã ở nơi công khai.</li>
         <li>Máy chủ công cộng không cam kết hoạt động liên tục. Dữ liệu đầy đủ luôn nằm trong thẻ SD của bộ đo.</li>
+        <li>Không có Internet tại xưởng? Bấm "Cáp USB" để đọc thẳng qua cáp: từ ESP32 (cắm USB) hoặc từ đồng hồ (qua USB-RS485). Cần Chrome hoặc Edge trên máy tính.</li>
       </ol>
     </details>
   </main>
@@ -1411,20 +1421,23 @@ const MQ = {
 };
 
 function topicOf(k) { return 'vtb669/' + live.id + '/' + k; }
-function showBars(connected) {
+function showBars(connected, label) {
   $('connBar').hidden = !connected;
   $('pairBox').hidden = connected;
-  $('devShow').textContent = connected ? prettyId(live.id) : '';
+  $('devShow').textContent = connected ? (label || prettyId(live.id)) : '';
+  $('qrBtn').hidden = !!usb.mode;
+  $('csvBtn').hidden = $('anaBtn').hidden = usb.mode !== 'meter';
 }
-function setOnline(v) {
+function setOnline(v, txt) {
   live.online = v;
   const b = $('onlineBadge');
   b.className = 'badge ' + (v === true ? 'ok' : v === false ? 'bad' : '');
-  b.textContent = v === true ? 'thiết bị trực tuyến' : v === false ? 'thiết bị ngoại tuyến' : 'đang chờ thiết bị';
+  b.textContent = txt || (v === true ? 'thiết bị trực tuyến' : v === false ? 'thiết bị ngoại tuyến' : 'đang chờ thiết bị');
 }
 
 function startLive(id, brokerName) {
   stopDemo();
+  usbStop();
   stopLive(true);
   live.id = id; live.token++; live.tries = 0; live.brokerUrl = brokerUrl(brokerName || lsGet('vtb669.broker') || 'hivemq');
   lsSet('vtb669.id', id);
@@ -1514,10 +1527,17 @@ function doConnect() {
 }
 $('devId').addEventListener('keydown', function (e) { if (e.key === 'Enter') doConnect(); });
 $('connBtn').addEventListener('click', doConnect);
-$('discBtn').addEventListener('click', function () { lsSet('vtb669.id', ''); live.id = ''; stopLive(false); $('devId').value = ''; });
+$('discBtn').addEventListener('click', function () { lsSet('vtb669.id', ''); live.id = ''; usbStop(); stopLive(false); $('devId').value = ''; });
 function sendMark() {
   const t = $('markText').value.replace(/[\r\n]+/g, ' ').trim();
   if (!t) { $('markMsg').textContent = 'Nhập tên mốc trước.'; return; }
+  if (usb.mode === 'esp') {
+    usbWrite(new TextEncoder().encode('@MARK ' + t.slice(0, 30) + '\n')).then(function () {
+      $('markMsg').textContent = 'Đã gửi mốc "' + t.slice(0, 30) + '" qua cáp USB. ESP32 sẽ gắn vào dòng dữ liệu kế tiếp.'; $('markText').value = '';
+    }, function () { $('markMsg').textContent = 'Gửi qua cáp USB không được.'; });
+    return;
+  }
+  if (usb.mode === 'meter') { usb.label = t.slice(0, 30); usb.force = true; $('markMsg').textContent = 'Đã đặt mốc "' + usb.label + '", ghi vào dòng kế tiếp của phiên này.'; $('markText').value = ''; return; }
   if (!live.ws || live.ws.readyState !== 1) { $('markMsg').textContent = 'Chưa kết nối, không gửi được.'; return; }
   live.ws.send(MQ.publish(topicOf('cmd'), 'mark:' + t.slice(0, 30)));
   $('markMsg').textContent = 'Đã gửi mốc "' + t.slice(0, 30) + '". Thiết bị sẽ gắn vào dòng dữ liệu kế tiếp (vài giây).';
@@ -1546,8 +1566,8 @@ function onLive(j) {
   $('overBanner').textContent = 'VƯỢT NGƯỠNG: trung bình ' + (isFinite(avg) ? F(avg, 1) : '--') + ' kW so với ngưỡng ' + (isFinite(th) ? F(th, 1) : '--') + ' kW';
   const bd = [];
   function badge(name, v, okText, badText, badCls) {
-    if (v === null) bd.push('<span class="badge">' + name + ': không rõ</span>');
-    else bd.push('<span class="badge ' + (v ? 'ok' : (badCls || 'bad')) + '">' + name + ': ' + (v ? okText : badText) + '</span>');
+    if (v === null) return;
+    bd.push('<span class="badge ' + (v ? 'ok' : (badCls || 'bad')) + '">' + name + ': ' + (v ? okText : badText) + '</span>');
   }
   badge('Đồng hồ', truth(j.meter_ok), 'đọc được', 'lỗi đọc');
   badge('Thẻ nhớ', truth(j.sd_ok), 'sẵn sàng', 'không có/lỗi', 'warn');
@@ -1600,7 +1620,7 @@ function onLive(j) {
   if (j.errs !== undefined) foot.push('Lỗi đọc: ' + esc(j.errs));
   if (j.msg) foot.push('Thông báo: ' + esc(j.msg));
   $('liveFoot').innerHTML = foot.join(' · ');
-  pushHist(p, ready !== false && isFinite(avg) ? avg : NaN, th, j.time);
+  pushHist(p, ready !== false && isFinite(avg) ? avg : NaN, th, j.time || String(Date.now()));
 }
 function pushHist(p, avg, th, key, tSec) {
   if (!isFinite(p) || key === live.lastTime) return;
@@ -1651,7 +1671,7 @@ function stopDemo() { if (demo.timer) { clearInterval(demo.timer); demo.timer = 
 /* ---------- cửa sổ nổi, quét và tạo mã QR ---------- */
 const SITE = 'https://kqviet1810.github.io/Power_measurement_module/';
 function openModal(html) { $('mBox').innerHTML = html; $('modal').hidden = false; }
-function closeModal() { stopScan(); $('modal').hidden = true; $('mBox').innerHTML = ''; document.body.classList.remove('pqr'); }
+function closeModal() { stopScan(); $('modal').hidden = true; $('mBox').innerHTML = ''; $('mBox').classList.remove('wide'); document.body.classList.remove('pqr'); }
 $('modal').addEventListener('click', function (e) { if (e.target === $('modal') || (e.target.closest && e.target.closest('[data-close]'))) closeModal(); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
 function linkFor(id) {
@@ -1703,6 +1723,222 @@ async function startScan() {
 }
 $('scanBtn').addEventListener('click', startScan);
 $('qrBtn').addEventListener('click', showQr);
+
+/* ---------- đọc qua cáp USB (Web Serial, Chrome và Edge trên máy tính) ---------- */
+const usb = { port: null, reader: null, run: 0, mode: '', rx: [], dec: null, line: '', lastRx: 0, stale: 0, rows: [], label: '', force: false, cfg: null, since: 0 };
+const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+function usbSupported() { return !!(navigator.serial && navigator.serial.requestPort); }
+const USBCFG0 = { addr: 1, baud: 9600, interval: 2, thr: 0, demand: 15 };
+function usbCfg() { try { return Object.assign({}, USBCFG0, JSON.parse(lsGet('vtb669.usb') || '{}')); } catch (e) { return Object.assign({}, USBCFG0); } }
+function crc16(u) { let c = 0xFFFF; for (let i = 0; i < u.length; i++) { c ^= u[i]; for (let k = 0; k < 8; k++) c = (c & 1) ? (c >>> 1) ^ 0xA001 : c >>> 1; } return c; }
+function usbWrite(bytes) {
+  if (!usb.port || !usb.port.writable) return Promise.reject(new Error('Chưa mở cổng'));
+  const w = usb.port.writable.getWriter();
+  return w.write(bytes).finally(function () { w.releaseLock(); });
+}
+async function usbStop() {
+  usb.run++; usb.mode = '';
+  clearInterval(usb.stale); usb.stale = 0;
+  const rd = usb.reader, pt = usb.port; usb.reader = null; usb.port = null;
+  try { if (rd) await rd.cancel(); } catch (e) { /* bỏ qua */ }
+  await sleep(40);
+  try { if (pt) await pt.close(); } catch (e) { /* bỏ qua */ }
+}
+function usbLost(token) {
+  if (token !== usb.run) return;
+  usb.run++; clearInterval(usb.stale); usb.stale = 0;
+  setOnline(false, 'mất cáp USB');
+  setLiveMsg('Mất kết nối cổng USB (rút cáp, hoặc chương trình khác chiếm cổng). Bấm "Đổi thiết bị" rồi nối lại.', 'err');
+}
+async function usbReadLoop(port, token) {
+  try {
+    while (port.readable && token === usb.run) {
+      const rd = port.readable.getReader(); usb.reader = rd;
+      try {
+        for (;;) { const r = await rd.read(); if (r.done) break; if (r.value && token === usb.run) usbBytes(r.value); }
+      } finally { try { rd.releaseLock(); } catch (e) { /* bỏ qua */ } }
+      break;
+    }
+  } catch (e) { /* cổng bị rút */ }
+  usbLost(token);
+}
+function usbBytes(v) {
+  if (usb.mode === 'esp') {
+    usb.line += usb.dec.decode(v, { stream: true });
+    let k;
+    while ((k = usb.line.indexOf('\n')) >= 0) { const ln = usb.line.slice(0, k).trim(); usb.line = usb.line.slice(k + 1); usbLine(ln); }
+    if (usb.line.length > 4000) usb.line = '';
+  } else {
+    for (let i = 0; i < v.length; i++) usb.rx.push(v[i]);
+    if (usb.rx.length > 600) usb.rx.splice(0, usb.rx.length - 600);
+  }
+}
+function usbLine(ln) {
+  if (ln.indexOf('@LIVE ') !== 0) return;
+  let j; try { j = JSON.parse(ln.slice(6)); } catch (e) { return; }
+  usb.lastRx = Date.now(); setOnline(true, 'đang nhận qua USB');
+  setLiveMsg('Đang nhận số liệu qua cáp USB từ ESP32.', 'ok');
+  try { onLive(j); } catch (e) { /* bỏ qua gói lỗi */ }
+}
+function usbStaleCheck() {
+  if (usb.mode !== 'esp') return;
+  if (!usb.lastRx) {
+    if (Date.now() - usb.since > 8000) setLiveMsg('Chưa thấy dữ liệu từ cổng USB. Kiểm tra: đã nạp firmware mới (có dòng @LIVE)? đúng cổng? chương trình khác (Serial Monitor) đang giữ cổng?', 'err');
+    return;
+  }
+  const age = Math.round((Date.now() - usb.lastRx) / 1000);
+  if (age > 8) setLiveMsg('Số liệu từ USB đã cũ ' + age + ' giây.', 'err');
+}
+function usbDialog() {
+  const c = usbCfg();
+  const ok = usbSupported();
+  openModal('<div class="mbox-in"><h2 id="mTitle">Đọc qua cáp USB</h2>' +
+    (ok ? '<p>Không cần Internet. Chọn cách nối, trình duyệt sẽ hỏi cổng COM.</p>' : '<p style="color:var(--bad)">Trình duyệt này không có Web Serial. Hãy dùng Chrome hoặc Edge bản máy tính (Windows, macOS, Linux). Trang phải mở bằng https hoặc từ file đã tải về.</p>') +
+    '<div class="usbopt"><b>1. Từ ESP32 qua cáp USB</b><p>Cắm cáp USB của ESP32 (ESP32-CAM-MB hoặc bộ USB-TTL nối chân U0T/U0R). Cần firmware mới, bộ đo gửi số liệu ra cổng USB mỗi 2 giây, vẫn ghi thẻ SD như thường.</p>' +
+    '<button class="btn primary" id="uEsp" type="button"' + (ok ? '' : ' disabled') + '>Chọn cổng ESP32</button></div>' +
+    '<div class="usbopt"><b>2. Đọc thẳng đồng hồ DTSU666 (không cần ESP32)</b><p>Nối A/B của module USB-RS485 (hoặc USB-TTL cộng module TTL-RS485) vào đồng hồ. Trang tự hỏi đồng hồ, tính trung bình 15 phút và ghi phiên đo để tải CSV.</p>' +
+    '<div class="fgrid"><label>Địa chỉ<input id="uAddr" type="number" min="1" max="247" value="' + c.addr + '"></label>' +
+    '<label>Baud<select id="uBaud">' + [2400, 4800, 9600, 19200].map(function (b) { return '<option' + (b === c.baud ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
+    '<label>Chu kỳ (giây)<input id="uInt" type="number" min="1" max="60" value="' + c.interval + '"></label>' +
+    '<label>Ngưỡng (kW)<input id="uThr" type="number" min="0" step="0.1" value="' + c.thr + '"></label>' +
+    '<label>Cửa sổ (phút)<input id="uDem" type="number" min="1" max="60" value="' + c.demand + '"></label></div>' +
+    '<button class="btn primary" id="uMeter" type="button"' + (ok ? '' : ' disabled') + '>Chọn cổng và đọc đồng hồ</button></div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn" data-close type="button">Đóng</button></div></div>');
+  $('mBox').classList.add('wide');
+  $('uEsp').addEventListener('click', function () { startUsb('esp', usbCfg()); });
+  $('uMeter').addEventListener('click', function () {
+    const n = function (id, lo, hi, d) { const v = parseFloat($(id).value); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+    const cfg = { addr: Math.round(n('uAddr', 1, 247, 1)), baud: Math.round(n('uBaud', 2400, 19200, 9600)), interval: Math.round(n('uInt', 1, 60, 2)), thr: n('uThr', 0, 1e6, 0), demand: Math.round(n('uDem', 1, 60, 15)) };
+    lsSet('vtb669.usb', JSON.stringify(cfg));
+    startUsb('meter', cfg);
+  });
+}
+$('usbBtn').addEventListener('click', usbDialog);
+async function startUsb(mode, cfg) {
+  let port;
+  try { port = await navigator.serial.requestPort(); } catch (e) { return; }
+  closeModal();
+  stopDemo(); stopLive(true); await usbStop();
+  const token = ++usb.run;
+  usb.mode = mode; usb.cfg = cfg; usb.rx = []; usb.line = ''; usb.lastRx = 0; usb.rows = []; usb.label = ''; usb.force = false; usb.since = Date.now();
+  usb.dec = new TextDecoder();
+  live.id = ''; live.lastTime = ''; live.lastRx = 0;
+  liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0;
+  showBars(true, mode === 'esp' ? 'USB · ESP32' : 'USB · đồng hồ địa chỉ ' + cfg.addr); setOnline(null, 'đang mở cổng'); $('gMode').textContent = 'QUA CÁP USB';
+  try { await port.open({ baudRate: mode === 'esp' ? 115200 : cfg.baud, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 4096 }); }
+  catch (e) {
+    usb.mode = ''; usb.run++;
+    showBars(false); startDemo();
+    setLiveMsg('Không mở được cổng: ' + (e && e.message ? e.message : e) + '. Cổng có thể đang bị Arduino Serial Monitor hoặc app PC giữ.', 'err');
+    return;
+  }
+  try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) { /* một số bộ chuyển không hỗ trợ */ }
+  usb.port = port;
+  usbReadLoop(port, token);
+  if (mode === 'esp') {
+    setLiveMsg('Đang chờ số liệu từ ESP32 qua cáp USB…'); usb.stale = setInterval(usbStaleCheck, 2000);
+  } else {
+    setLiveMsg('Đang hỏi đồng hồ…'); meterLoop(token, cfg);
+  }
+}
+
+/* --- đọc Modbus RTU trực tiếp từ DTSU666 --- */
+async function readRegs(addr, start, count, token) {
+  const rq = new Uint8Array(8);
+  rq[0] = addr; rq[1] = 3; rq[2] = start >> 8; rq[3] = start & 255; rq[4] = count >> 8; rq[5] = count & 255;
+  const c = crc16(rq.subarray(0, 6)); rq[6] = c & 255; rq[7] = c >> 8;
+  let last = 'timeout';
+  for (let attempt = 0; attempt < 3 && token === usb.run; attempt++) {
+    usb.rx.length = 0;
+    await usbWrite(rq);
+    const want = 5 + 2 * count, t0 = Date.now();
+    let fr = null;
+    while (Date.now() - t0 < 500 && token === usb.run) {
+      if (usb.rx.length >= 8 && rq.every(function (b, i) { return usb.rx[i] === b; })) usb.rx.splice(0, 8);   // module tự dội lại yêu cầu
+      if (usb.rx.length >= 5 && (usb.rx[1] & 0x80)) { fr = usb.rx.splice(0, 5); break; }
+      if (usb.rx.length >= want) { fr = usb.rx.splice(0, want); break; }
+      await sleep(8);
+    }
+    if (!fr) { last = 'timeout'; await sleep(60); continue; }
+    const crcOk = (crc16(fr.slice(0, fr.length - 2)) === (fr[fr.length - 2] | fr[fr.length - 1] << 8));
+    if (!crcOk) { last = 'crc'; await sleep(60); continue; }
+    if (fr[0] !== addr) { last = 'addr'; continue; }
+    if (fr[1] & 0x80) throw new Error('Đồng hồ báo lỗi Modbus (mã ' + fr[2] + '). Kiểm tra địa chỉ và thanh ghi.');
+    const out = []; for (let i = 0; i < count; i++) out.push(fr[3 + 2 * i] << 8 | fr[4 + 2 * i]);
+    return out;
+  }
+  throw new Error(last === 'crc' ? 'Sai CRC: kiểm tra dây A/B, baud, nhiễu.' : last === 'addr' ? 'Phản hồi từ địa chỉ khác.' : 'Không có phản hồi từ đồng hồ: kiểm tra dây A/B (thử đảo), địa chỉ, baud.');
+}
+function f32(hi, lo, swap) { const dv = new DataView(new ArrayBuffer(4)); dv.setUint16(0, swap ? lo : hi); dv.setUint16(2, swap ? hi : lo); return dv.getFloat32(0); }
+function two(n) { return n < 10 ? '0' + n : String(n); }
+function stamp(d) { return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); }
+async function meterLoop(token, cfg) {
+  let ct = 1, pt = 1, swap = false, rows = 0, errs = 0, kwh0 = NaN, peak = 0, started = Date.now();
+  const win = [];
+  try {
+    const r = await readRegs(cfg.addr, 6, 2, token);
+    if (r[0] < 1 || r[0] > 9999) throw new Error('Tỉ số CT đọc được không hợp lý (' + r[0] + ').');
+    ct = r[0]; pt = r[1] ? r[1] * 0.1 : 1;
+    const v = await readRegs(cfg.addr, 0x2006, 6, token);
+    let nrm = 0, swp = 0;
+    for (let i = 0; i < 6; i += 2) { const a = f32(v[i], v[i + 1], false), b = f32(v[i], v[i + 1], true); if (isFinite(a) && a >= 100 && a <= 30000) nrm++; if (isFinite(b) && b >= 100 && b <= 30000) swp++; }
+    swap = swp > nrm;
+  } catch (e) {
+    if (token === usb.run) { setOnline(false, 'không đọc được'); setLiveMsg(String(e.message || e), 'err'); }
+    if (token !== usb.run) return;
+  }
+  while (token === usb.run) {
+    const t0 = Date.now();
+    try {
+      const b = await readRegs(cfg.addr, 0x2006, 20, token);
+      const pf = await readRegs(cfg.addr, 0x202A, 2, token), hz = await readRegs(cfg.addr, 0x2044, 2, token), en = await readRegs(cfg.addr, 0x101E, 2, token);
+      if (token !== usb.run) return;
+      const v = []; for (let i = 0; i < 10; i++) v.push(f32(b[2 * i], b[2 * i + 1], swap));
+      const o = { ua: v[0] * 0.1 * pt, ub: v[1] * 0.1 * pt, uc: v[2] * 0.1 * pt, ia: v[3] * 0.001 * ct, ib: v[4] * 0.001 * ct, ic: v[5] * 0.001 * ct,
+        p: v[6] * 0.1 * ct * pt / 1000, pf: f32(pf[0], pf[1], swap) * 0.001, hz: f32(hz[0], hz[1], swap) * 0.01, kwh: f32(en[0], en[1], swap) };
+      if (!Object.keys(o).every(function (k) { return isFinite(o[k]); })) throw new Error('Dữ liệu đọc được không hợp lệ (NaN).');
+      const now = Date.now();
+      win.push([now, o.p]); while (win.length && now - win[0][0] > cfg.demand * 60000) win.shift();
+      const avg = win.reduce(function (a, x) { return a + x[1]; }, 0) / win.length;
+      const ready = now - started >= cfg.demand * 60000 - cfg.interval * 1000;
+      if (o.p > peak) peak = o.p;
+      if (isNaN(kwh0)) kwh0 = o.kwh;
+      rows++;
+      const d = new Date(now);
+      if (usb.force || !usb.rows.length || now - usb.rows[usb.rows.length - 1].t >= cfg.interval * 1000 - 250) {
+        usb.rows.push({ t: now, s: stamp(d), o: o, label: usb.label }); usb.label = ''; usb.force = false;
+        if (usb.rows.length > 100000) usb.rows.shift();
+      }
+      usb.lastRx = now; setOnline(true, 'đang đọc đồng hồ');
+      setLiveMsg('Đang đọc trực tiếp đồng hồ qua USB (địa chỉ ' + cfg.addr + ', CT ' + ct + (swap ? ', word đảo' : '') + ').', 'ok');
+      onLive({ time: stamp(d), p: o.p, kwh: o.kwh, ia: o.ia, ib: o.ib, ic: o.ic, ua: o.ua, ub: o.ub, uc: o.uc, pf: o.pf, hz: o.hz,
+        avg: avg, avg_ready: ready ? 1 : 0, peak: peak, thr: cfg.thr, over: ready && cfg.thr > 0 && avg > cfg.thr ? 1 : 0,
+        meter_ok: 1, time_ok: 1, rows: usb.rows.length, errs: errs, msg: 'Đọc trực tiếp qua USB, phiên đo lưu trong trình duyệt. Tải CSV trước khi đóng trang.' });
+    } catch (e) {
+      if (token !== usb.run) return;
+      errs++; setOnline(false, 'lỗi đọc'); setLiveMsg(String(e.message || e), 'err');
+    }
+    await sleep(Math.max(100, cfg.interval * 1000 - (Date.now() - t0)));
+  }
+}
+function fx(v, d) { return v.toFixed(d).replace('.', ','); }
+function sessionCsv() {
+  const out = ['Thời gian;P (kW);Điện năng (kWh);Ia (A);Ib (A);Ic (A);Ua (V);Ub (V);Uc (V);PF;Tần số (Hz);Nhãn'];
+  for (const r of usb.rows) {
+    const o = r.o;
+    out.push([r.s, fx(o.p, 3), fx(o.kwh, 2), fx(o.ia, 2), fx(o.ib, 2), fx(o.ic, 2), fx(o.ua, 1), fx(o.ub, 1), fx(o.uc, 1), fx(o.pf, 3), fx(o.hz, 2), r.label.replace(/[;\r\n]/g, ' ')].join(';'));
+  }
+  return '\ufeff' + out.join('\r\n') + '\r\n';
+}
+$('csvBtn').addEventListener('click', function () {
+  if (!usb.rows.length) { setLiveMsg('Chưa có dòng dữ liệu nào để tải.', 'err'); return; }
+  const d = new Date(usb.rows[0].t);
+  download('vtb669_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()) + '.csv', sessionCsv(), 'text/csv;charset=utf-8');
+});
+$('anaBtn').addEventListener('click', function () {
+  if (usb.rows.length < 2) { setLiveMsg('Cần ít nhất 2 dòng dữ liệu để phân tích.', 'err'); return; }
+  addFiles([new File([sessionCsv()], 'phien_usb.csv', { type: 'text/csv' })]); setTab('file');
+});
 
 /* ---------- khởi động ---------- */
 applyTheme();
