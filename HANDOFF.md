@@ -1,3 +1,5 @@
+> **Đã lỗi thời (bản giai đoạn thiết kế).** Bản bàn giao hiện hành là `CLAUDE.md`.
+
 # HANDOFF – Dự án đo công suất lò chân không VTB-669 (ESP32 + Arduino IDE)
 
 Tài liệu tổng hợp để Claude trên PC tiếp quản. Ngày: 2026-12-17.
