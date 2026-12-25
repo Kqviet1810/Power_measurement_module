@@ -4,116 +4,187 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Đo công suất lò VTB-669</title>
+<meta name="theme-color" content="#0f2230">
+<title>Giám sát điện năng lò VTB-669</title>
+<meta name="description" content="Xem công suất, điện năng và dòng điện của lò chân không VTB-669 trực tiếp trên điện thoại, hoặc mở file CSV để xem lại cả mẻ.">
+<meta property="og:title" content="Giám sát điện năng lò VTB-669">
+<meta property="og:description" content="Công suất, điện năng và ngưỡng của điện lực trên một màn hình. Xem trực tiếp hoặc xem lại từ file CSV.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f2230'/%3E%3Cpath d='M5 21h5l3-10 4 14 3-8 2 4h5' fill='none' stroke='%23f2b23a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <style>
 :root{
-  --bg:#f4f6f9;--card:#ffffff;--fg:#14202e;--muted:#5b6b7c;--line:#dce3ea;--grid:#e8edf2;
-  --accent:#2563eb;--accent-fg:#ffffff;--bad:#d92d20;--good:#15803d;--warn:#b45309;
-  --c1:#2563eb;--c2:#d97706;--c3:#059669;--shadow:0 1px 2px rgba(16,24,40,.06);
-  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --bg:#e8ebe9;--card:#f7f8f6;--fg:#0f2230;--muted:#56656f;--line:#c8d0cd;--grid:#dde2df;--seg-off:#cdd5d2;
+  --band:#0f2230;--band-fg:#eaf0f3;--band-muted:#9fb2bc;--signal:#f2b23a;
+  --accent:#0f2230;--accent-fg:#ffffff;--bad:#c4311a;--good:#17795a;--warn:#9a5b00;
+  --c1:#1b4fd0;--c2:#d4860a;--c3:#0e8a74;
+  --font:"Barlow","Bahnschrift","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --num:"Barlow Semi Condensed","Bahnschrift","Arial Narrow",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0e1620;--card:#162029;--fg:#e6edf3;--muted:#93a4b5;--line:#293644;--grid:#223040;
-    --accent:#4c8dff;--accent-fg:#06101c;--bad:#ff6b5e;--good:#3fcf8e;--warn:#fbbf24;
-    --c1:#60a5fa;--c2:#fbbf24;--c3:#34d399;--shadow:none;
+    --bg:#09121a;--card:#0f1b25;--fg:#e4edf1;--muted:#8fa3af;--line:#233442;--grid:#1a2a37;--seg-off:#1d2d3a;
+    --band:#050b10;--accent:#e4edf1;--accent-fg:#09121a;--bad:#ff6a4d;--good:#3ccf9f;--warn:#f2b23a;
+    --c1:#6fa8ff;--c2:#f2b23a;--c3:#3cc9a8;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0e1620;--card:#162029;--fg:#e6edf3;--muted:#93a4b5;--line:#293644;--grid:#223040;
-  --accent:#4c8dff;--accent-fg:#06101c;--bad:#ff6b5e;--good:#3fcf8e;--warn:#fbbf24;
-  --c1:#60a5fa;--c2:#fbbf24;--c3:#34d399;--shadow:none;
+  --bg:#09121a;--card:#0f1b25;--fg:#e4edf1;--muted:#8fa3af;--line:#233442;--grid:#1a2a37;--seg-off:#1d2d3a;
+  --band:#050b10;--accent:#e4edf1;--accent-fg:#09121a;--bad:#ff6a4d;--good:#3ccf9f;--warn:#f2b23a;
+  --c1:#6fa8ff;--c2:#f2b23a;--c3:#3cc9a8;
 }
 :root[data-theme="light"]{color-scheme:light}
 :root[data-theme="dark"]{color-scheme:dark}
 :root.print-light.print-light.print-light{
-  --bg:#fff;--card:#fff;--fg:#14202e;--muted:#5b6b7c;--line:#dce3ea;--grid:#e8edf2;
-  --accent:#2563eb;--bad:#d92d20;--good:#15803d;--warn:#b45309;--c1:#2563eb;--c2:#d97706;--c3:#059669;
+  --bg:#fff;--card:#fff;--fg:#0f2230;--muted:#56656f;--line:#c8d0cd;--grid:#dde2df;
+  --accent:#0f2230;--bad:#c4311a;--good:#17795a;--warn:#9a5b00;--c1:#1b4fd0;--c2:#d4860a;--c3:#0e8a74;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--font)}
-.wrap{max-width:1100px;margin:0 auto;padding:12px}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px}
-h1{font-size:1.2rem;margin:0;line-height:1.2}
-.sub{margin:2px 0 0;color:var(--muted);font-size:.85rem}
-h2{font-size:1rem;margin:0 0 8px}
-.btn{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:10px;
-  border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;box-shadow:var(--shadow)}
-.btn:hover{border-color:var(--accent)}
-.btn:focus-visible,input:focus-visible,summary:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--font)}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 16px}
+.band{background:var(--band);color:var(--band-fg)}
+.band .wrap{padding-top:18px;padding-bottom:0}
+header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 0 14px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand svg{flex:none}
+h1{font:700 1.7rem/1.05 var(--num);margin:0;letter-spacing:.005em}
+.sub{margin:3px 0 0;color:var(--band-muted);font-size:.92rem}
+h2{font:600 1.1rem/1.25 var(--num);letter-spacing:.01em;margin:0 0 10px}
+.btn{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:6px 16px;border-radius:4px;
+  border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;font-weight:500}
+.btn:hover{border-color:var(--fg)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.tab:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
-.btn.small{min-height:34px;padding:3px 10px;font-size:.9rem}
+.btn.small{min-height:36px;padding:3px 12px;font-size:.92rem}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
-.tab{font:inherit;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:10px 14px;cursor:pointer;min-height:44px}
-.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow)}
-.drop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;background:var(--card)}
-.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
-.drop p{margin:0 0 10px;color:var(--muted)}
+.band .btn{white-space:nowrap;background:transparent;color:var(--band-fg);border-color:rgba(255,255,255,.28)}
+.band .btn:hover{border-color:var(--signal)}
+.tabs{display:flex;gap:2px}
+.tab{font:600 1rem/1 var(--font);background:none;border:0;border-bottom:3px solid transparent;color:var(--band-muted);padding:12px 16px 11px;cursor:pointer;min-height:46px}
+.tab:hover{color:var(--band-fg)}
+.tab[aria-selected="true"]{color:var(--band-fg);border-bottom-color:var(--signal)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px}
+.drop{border:1.5px dashed var(--muted);border-radius:6px;padding:22px 16px;margin-bottom:14px;text-align:center;background:var(--card)}
+.drop.over{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 8%,var(--card))}
+.drop p{margin:0 0 12px;color:var(--muted);max-width:60ch;margin-inline:auto}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none;justify-content:center}
-.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:.82rem;background:var(--bg);max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:3px 4px 3px 10px;font-size:.85rem;background:var(--bg);max-width:100%}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
-.chip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1;min-width:28px;min-height:28px;border-radius:50%}
+.chip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1;min-width:28px;min-height:28px;border-radius:4px}
 .chip button:hover{color:var(--bad)}
-.msg{margin:8px 0 0;font-size:.9rem;color:var(--muted);min-height:1.2em}
+.msg{margin:10px 0 0;font-size:.92rem;color:var(--muted);min-height:1.2em}
 .msg.err{color:var(--bad)}.msg.ok{color:var(--good)}
 .settings{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .settings label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-input[type=text],input[type=number]{font:inherit;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:10rem;max-width:100%}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;box-shadow:var(--shadow)}
-.card .k{font-size:.78rem;color:var(--muted)}
-.card .v{font-size:1.35rem;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.card .v small{font-size:.8rem;font-weight:500;color:var(--muted)}
-.card .s{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+input[type=text],input[type=number],select{font:inherit;min-height:42px;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:10rem;max-width:100%}
+select{width:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.card{background:var(--card);padding:12px 14px;min-width:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.card .k{font-size:.82rem;color:var(--muted)}
+.card .v{font:600 1.75rem/1.15 var(--num);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.card .v small{font:500 .85rem var(--font);color:var(--muted)}
+.card .s{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
 .card.bad .v{color:var(--bad)}.card.warn .v{color:var(--warn)}.card.good .v{color:var(--good)}
 .card.wide{grid-column:span 2}
-.warns{margin:8px 0}
-.warn-item{border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:.9rem;background:color-mix(in srgb,var(--warn) 8%,transparent)}
-.warn-item.bad{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
-.chartbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
-.hint{font-size:.8rem;color:var(--muted)}
-.chartbox{margin-bottom:12px}
-.chartbox h2{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
-.legend{display:inline-flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;font-weight:400;color:var(--muted)}
-.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.warns{margin:12px 0}
+.warn-item{border-left:4px solid var(--warn);color:var(--fg);padding:9px 14px;margin:6px 0;font-size:.92rem;background:color-mix(in srgb,var(--warn) 10%,var(--card))}
+.warn-item.bad{border-left-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+.chartbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hint{font-size:.84rem;color:var(--muted)}
+.chartbox{margin-bottom:14px}
+.chartbox h2{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.legend{display:inline-flex;flex-wrap:wrap;gap:4px 14px;font:400 .84rem var(--font);color:var(--muted)}
+.legend i{display:inline-block;width:16px;height:3px;margin-right:6px;vertical-align:middle}
 canvas.ch{display:block;width:100%;height:280px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
 canvas.ch.short{height:220px}
 .tbl{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
-th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;white-space:normal;min-width:7rem}
-th{color:var(--muted);font-weight:600;font-size:.8rem}
+th{color:var(--muted);font-weight:500;font-size:.84rem}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
-.live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
-.big{font-size:2.2rem}
-.badges{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.badge{border-radius:999px;padding:3px 10px;font-size:.82rem;border:1px solid var(--line);color:var(--muted)}
-.badge.ok{color:var(--good);border-color:var(--good)}.badge.bad{color:var(--bad);border-color:var(--bad)}.badge.warn{color:var(--warn);border-color:var(--warn)}
-.banner{border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:600;border:1px solid var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
-details.guide{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:10px;background:var(--bg)}
-details.guide summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
-details.guide li{margin:6px 0}
-code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:.88em;overflow-wrap:anywhere}
-footer{color:var(--muted);font-size:.8rem;text-align:center;padding:14px 0 24px}
+.badges{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:.9rem;color:var(--muted)}
+.badge::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.badge.ok{color:var(--good)}.badge.bad{color:var(--bad)}.badge.warn{color:var(--warn)}
+#onlineBadge{font-weight:600}
+.banner{border-left:5px solid var(--bad);padding:10px 14px;margin:0 0 14px;font:700 1.05rem var(--num);letter-spacing:.04em;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+details.guide{border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin-top:16px;background:var(--bg)}
+details.guide summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;align-items:center}
+details.guide li{margin:8px 0}
+code{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:0 5px;font-size:.88em;overflow-wrap:anywhere}
+footer{color:var(--muted);font-size:.84rem;text-align:center;padding:18px 0 28px}
 .print-head{display:none}
 [hidden]{display:none!important}
-@media (max-width:420px){
-  .wrap{padding:8px}
-  h1{font-size:1.05rem}
-  .btn{padding:6px 10px}
-  .card .v{font-size:1.15rem}
-  .big{font-size:1.8rem}
-  canvas.ch{height:240px}canvas.ch.short{height:200px}
-  .card.wide{grid-column:span 2}
+
+/* ----- màn hình trực tiếp ----- */
+.pair{max-width:560px}
+.pair ol{margin:10px 0 14px;padding-left:1.2rem;color:var(--muted)}
+.pair li{margin:4px 0}
+.pair input{width:min(100%,15rem);font:600 1.3rem var(--num);letter-spacing:.14em;text-transform:uppercase;text-align:center}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden;margin-bottom:14px}
+.hero-main{padding:20px 22px 16px;min-width:0}
+.hero-k{font-size:.9rem;color:var(--muted)}
+.hero-num{font:700 clamp(4.2rem,13vw,8rem)/.95 var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.015em;white-space:nowrap}
+.hero-num .u{font:500 .26em var(--font);color:var(--muted);margin-left:.3em;letter-spacing:0}
+.hero-state{margin-top:10px;font-size:1.08rem;font-weight:600}
+.hero-state.bad{color:var(--bad)}.hero-state.good{color:var(--good)}.hero-state.warn{color:var(--warn)}
+.meter{position:relative;height:30px;margin:34px 4px 30px 0}
+.meter .track,.meter .fill{position:absolute;left:0;top:0;height:100%;
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 11px);mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 11px)}
+.meter .track{width:100%;background:var(--seg-off)}
+.meter .fill{width:0;background:var(--c1);transition:width .5s ease}
+.meter .fill.warn{background:var(--c2)}.meter .fill.bad{background:var(--bad)}
+.meter .mthr{position:absolute;top:-10px;bottom:-10px;width:2px;background:var(--bad)}
+.meter .mthr b{position:absolute;top:-18px;left:0;transform:translateX(-50%);font:600 .76rem var(--font);white-space:nowrap;color:var(--bad)}
+.meter .mavg{position:absolute;bottom:-13px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:9px solid var(--c2)}
+.meter .mavg b{position:absolute;top:10px;left:50%;transform:translateX(-50%);font:600 .74rem var(--font);white-space:nowrap;color:var(--c2)}
+.mscale{display:flex;justify-content:space-between;font:500 .76rem var(--num);color:var(--muted)}
+.hero-side{border-left:1px solid var(--line);display:grid;align-content:stretch}
+.kv{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.kv:last-child{border-bottom:0}
+.kv .k{font-size:.84rem;color:var(--muted)}
+.kv .v{font:600 1.9rem/1.1 var(--num);font-variant-numeric:tabular-nums}
+.kv .v small{font:500 .85rem var(--font);color:var(--muted)}
+.kv .v.bad{color:var(--bad)}
+.live2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.live2>*{margin:0}
+table.phases{border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
+table.phases th,table.phases td{font:600 1.35rem var(--num);padding:8px 14px}
+table.phases thead th{font:500 .84rem var(--font);color:var(--muted)}
+table.phases tbody th{font:500 .95rem var(--font);color:var(--muted);text-align:left}
+table.phases td small{font:500 .8rem var(--font);color:var(--muted)}
+table.phases tr:last-child>*{border-bottom:0}
+.pfhz{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
+.pfhz .kv:first-child{border-right:1px solid var(--line)}
+.pfhz .kv{border-bottom:0;padding:14px 18px}
+.markrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+.markrow input{flex:1 1 220px;width:auto}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .hero-side{border-left:0;border-top:1px solid var(--line);grid-template-columns:1fr 1fr}
+  .hero-side .kv{border-bottom:1px solid var(--line)}
+  .hero-side .kv:nth-child(odd){border-right:1px solid var(--line)}
+  .live2{grid-template-columns:1fr}
 }
+@media (max-width:420px){
+  .wrap{padding:12px 12px}
+  h1{font-size:1.4rem}
+  .btn{padding:6px 12px}
+  .card .v{font-size:1.45rem}
+  canvas.ch{height:240px}canvas.ch.short{height:200px}
+  .hero-main{padding:16px 16px 14px}
+  .brand svg{width:34px;height:34px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{
   @page{size:A4 landscape;margin:10mm}
   body{background:#fff;color:#000;font-size:11pt}
-  header.top,.tabs,.drop,#tab-live,.chartbar,.actions,footer,.settings .btn,.chip button,#fileMsg{display:none!important}
+  .band,.tabs,.drop,#tab-live,.chartbar,.actions,footer,.settings .btn,.chip button,#fileMsg{display:none!important}
   .wrap{max-width:none;padding:0}
   .panel,.card{box-shadow:none;break-inside:avoid}
   .print-head{display:block;margin-bottom:8px}
@@ -126,19 +197,25 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;padding:14px 0 24px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1>Đo công suất lò VTB-669</h1>
-      <p class="sub">Xem file CSV và số liệu trực tiếp từ ESP32</p>
+<div class="band">
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#f2b23a"/><path d="M5 21h5l3-10 4 14 3-8 2 4h5" fill="none" stroke="#0f2230" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div>
+          <h1>Lò VTB-669</h1>
+          <p class="sub">Giám sát điện năng lò chân không</p>
+        </div>
+      </div>
+      <button class="btn small" id="themeBtn" type="button" title="Đổi giao diện sáng/tối">Giao diện: Tự động</button>
+    </header>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabbtn-file" data-tab="file" aria-selected="true" type="button">Xem file CSV</button>
+      <button class="tab" role="tab" id="tabbtn-live" data-tab="live" aria-selected="false" type="button">Trực tiếp</button>
     </div>
-    <button class="btn small" id="themeBtn" type="button" title="Đổi giao diện sáng/tối">Giao diện: Tự động</button>
-  </header>
-
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tabbtn-file" data-tab="file" aria-selected="true" type="button">Xem file CSV</button>
-    <button class="tab" role="tab" id="tabbtn-live" data-tab="live" aria-selected="false" type="button">Trực tiếp</button>
   </div>
+</div>
+<div class="wrap">
 
   <!-- ===================== TAB FILE ===================== -->
   <main id="tab-file">
@@ -209,48 +286,65 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;padding:14px 0 24px}
 
   <!-- ===================== TAB LIVE ===================== -->
   <main id="tab-live" hidden>
-    <div class="panel">
-      <h2>Xem trực tiếp từ ESP32</h2>
+    <div id="pairBox" class="panel pair">
+      <h2>Nối với thiết bị đo</h2>
+      <ol>
+        <li>Bật bộ đo ở tủ điện và cho nó vào WiFi có Internet.</li>
+        <li>Đọc <b>mã thiết bị</b> trên trang chủ của bộ đo (dòng "Mã thiết bị") hoặc cổng Serial lúc khởi động.</li>
+        <li>Nhập mã vào ô dưới. Trang sẽ nhớ mã này cho những lần sau.</li>
+      </ol>
       <div class="row" style="justify-content:flex-start">
-        <label for="ip" class="hint">Địa chỉ IP của ESP32</label>
-        <input type="text" id="ip" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.4.1">
+        <label for="devId" class="hint">Mã thiết bị</label>
+        <input type="text" id="devId" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="K7QM-4XWA">
         <button class="btn primary" id="connBtn" type="button">Kết nối</button>
-        <button class="btn" id="discBtn" type="button" hidden>Ngắt</button>
       </div>
-      <p class="msg" id="liveMsg" role="status" aria-live="polite">Chưa kết nối.</p>
-      <div class="banner" id="httpsBanner" hidden>Trang này đang mở bằng https nên trình duyệt sẽ chặn việc gọi http://địa-chỉ-ESP32. Hãy làm theo hướng dẫn bên dưới.</div>
-
-      <div id="liveBody" hidden>
-        <div class="banner" id="overBanner" hidden>VƯỢT NGƯỠNG</div>
-        <div class="badges" id="badges"></div>
-        <div class="live-grid" id="liveBig"></div>
-        <div class="live-grid" id="liveSmall"></div>
-        <p class="hint" id="liveFoot"></p>
-        <div class="chartbox" style="margin-top:10px">
-          <h2>Công suất gần đây (kW)
-            <span class="legend"><span><i style="background:var(--c1)"></i>P</span><span><i style="background:var(--c2)"></i>Trung bình 15 phút</span></span>
-          </h2>
-          <canvas class="ch short" id="cvL" role="img" aria-label="Biểu đồ công suất trực tiếp"></canvas>
-        </div>
-      </div>
-
-      <details class="guide" id="mixGuide">
-        <summary>Không kết nối được? Hướng dẫn (lỗi chặn nội dung hỗn hợp, “mixed content”)</summary>
-        <p>Trình duyệt không cho một trang https (như trang trên GitHub Pages) gọi sang địa chỉ http của ESP32, vì ESP32 không có chứng chỉ https. Có hai cách:</p>
-        <ol>
-          <li><b>Cách chính:</b> mở thẳng trang do chính ESP32 phục vụ: <a id="espLink" href="http://192.168.4.1/" target="_blank" rel="noopener">http://192.168.4.1/</a>. Trang này cùng nguồn với ESP32 nên không bị chặn. Điện thoại hoặc máy tính phải đang dùng cùng mạng Wi-Fi với ESP32 (hoặc nối vào Wi-Fi do chính ESP32 phát, thường có địa chỉ 192.168.4.1).</li>
-          <li><b>Cách phụ:</b> bấm nút <i>Tải trang này về</i> bên dưới, rồi mở file đã tải bằng trình duyệt trên máy tính (địa chỉ bắt đầu bằng <code>file://</code>). Trang mở từ file được phép gọi http nên chế độ trực tiếp chạy được. Trên điện thoại, nhất là iPhone, cách này thường không dùng được, hãy dùng cách chính.</li>
-          <li>Firmware ESP32 cần trả về header <code>Access-Control-Allow-Origin: *</code> ở địa chỉ <code>/api/live</code> thì trang mở từ file hoặc từ nơi khác mới đọc được.</li>
-          <li>Khi nối vào Wi-Fi của ESP32, điện thoại có thể báo “không có Internet” và tự chuyển sang 4G. Hãy chọn giữ kết nối Wi-Fi đó, hoặc tạm tắt dữ liệu di động.</li>
-        </ol>
-        <p><button class="btn" id="saveSelf" type="button">Tải trang này về</button></p>
-        <p class="hint" id="saveMsg"></p>
-      </details>
+      <p class="hint" style="margin:10px 0 0">Chưa có thiết bị? Bấm "Dữ liệu mẫu" ở tab Xem file CSV để xem thử giao diện.</p>
     </div>
+
+    <div id="connBar" class="row" style="justify-content:space-between;margin-bottom:10px" hidden>
+      <div class="row" style="gap:12px">
+        <span>Thiết bị <b id="devShow"></b></span>
+        <span class="badge" id="onlineBadge">...</span>
+      </div>
+      <button class="btn small" id="discBtn" type="button">Đổi thiết bị</button>
+    </div>
+    <p class="msg" id="liveMsg" role="status" aria-live="polite" style="margin:0 0 12px">Chưa kết nối.</p>
+
+    <div id="liveBody" hidden>
+      <div class="banner" id="overBanner" hidden>VƯỢT NGƯỠNG</div>
+      <div class="badges" id="badges"></div>
+      <section class="hero" id="liveBig" aria-label="Công suất hiện tại"></section>
+      <div class="live2" id="liveSmall"></div>
+      <div class="panel">
+        <h2>Đánh dấu giai đoạn</h2>
+        <div class="markrow">
+          <input type="text" id="markText" maxlength="30" placeholder="Ví dụ: Giữ nhiệt 1200">
+          <button class="btn primary" id="markBtn" type="button">Đánh dấu mốc</button>
+        </div>
+        <p class="hint" id="markMsg">Mốc được ghi vào dòng dữ liệu kế tiếp trên thẻ SD, và hiện trong báo cáo theo giai đoạn.</p>
+      </div>
+      <div class="panel chartbox">
+        <h2>Công suất gần đây
+          <span class="legend"><span><i style="background:var(--c1)"></i>P tức thời (kW)</span><span><i style="background:var(--c2)"></i>Trung bình 15 phút</span></span>
+        </h2>
+        <canvas class="ch short" id="cvL" role="img" aria-label="Biểu đồ công suất trực tiếp"></canvas>
+        <p class="hint" id="liveFoot" style="margin:6px 0 0"></p>
+      </div>
+    </div>
+
+    <details class="guide" id="advGuide">
+      <summary>Không kết nối được, hoặc muốn biết số liệu đi đường nào</summary>
+      <ol>
+        <li>Bộ đo phải nối WiFi có Internet (đặt ở trang Cài đặt của bộ đo). Nếu chỉ phát WiFi riêng thì xem tại <code>http://192.168.4.1/</code> khi điện thoại nối vào WiFi đó.</li>
+        <li>Số liệu đi qua máy chủ trung gian MQTT công cộng. Chọn đúng máy chủ đã chọn trong Cài đặt của bộ đo: <select id="brokerSel"><option value="hivemq">HiveMQ (mặc định)</option><option value="emqx">EMQX</option></select></li>
+        <li>Mã thiết bị gồm 8 ký tự ngẫu nhiên và hoạt động như mật khẩu: ai có mã thì xem được số liệu công suất. Đừng đăng mã ở nơi công khai.</li>
+        <li>Máy chủ công cộng không cam kết hoạt động liên tục. Dữ liệu đầy đủ luôn nằm trong thẻ SD của bộ đo.</li>
+      </ol>
+    </details>
   </main>
 
-  <footer>Trang chạy hoàn toàn trong trình duyệt, dữ liệu CSV không được gửi đi đâu. Biểu đồ tự vẽ nên dùng được khi không có mạng.
-    <br><button class="btn small" id="saveSelf2" type="button" style="margin-top:8px">Tải trang này về</button></footer>
+  <footer>File CSV được xử lý ngay trong trình duyệt, không gửi đi đâu. Biểu đồ tự vẽ nên xem file được cả khi không có mạng.
+    <br><button class="btn small" id="saveSelf" type="button" style="margin-top:10px">Tải trang này về để dùng offline</button> <span class="hint" id="saveMsg"></span></footer>
 </div>
 
 <!-- ============================ LÕI XỬ LÝ (không phụ thuộc giao diện, được kiểm thử bằng Node) ============================ -->
@@ -579,7 +673,7 @@ if (THEMES.indexOf(theme) < 0) theme = 'auto';
 function applyTheme() {
   if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', theme);
-  $('themeBtn').textContent = 'Giao diện: ' + THEME_NAME[theme];
+  $('themeBtn').textContent = '◐ ' + THEME_NAME[theme];
   redrawAll();
 }
 $('themeBtn').addEventListener('click', function () {
@@ -1104,7 +1198,7 @@ async function saveSelf(msgEl) {
       const r = await fetch(url, { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       download('vtb669_xem_cong_suat.html', await r.text(), 'text/html;charset=utf-8');
-      set('Đã tải. Mở file vừa tải bằng trình duyệt trên máy tính để dùng chế độ trực tiếp.');
+      set('Đã tải. Mở file vừa tải bằng trình duyệt để xem CSV khi không có mạng.');
     } else {
       set('Bạn đang mở trang từ file sẵn rồi, không cần tải lại. Dùng thẳng file này.');
     }
@@ -1113,7 +1207,6 @@ async function saveSelf(msgEl) {
   }
 }
 $('saveSelf').addEventListener('click', function () { saveSelf($('saveMsg')); });
-$('saveSelf2').addEventListener('click', function () { setTab('live'); $('mixGuide').open = true; saveSelf($('saveMsg')); });
 
 /* ---------- chế độ xem trực tiếp ---------- */
 const liveGrp = new Group();
@@ -1122,76 +1215,161 @@ const liveData = { t: [], p: [], dem: [], gapMax: 30, thr: 0, labels: [], labelT
 const chL = new Chart($('cvL'), liveGrp, { series: [{ k: 'p', name: 'P', c: 0 }, { k: 'dem', name: 'TB 15 phút', c: 1, w: 2 }], unit: 'kW', dec: 2, zero: true, thr: true, left: 54 });
 chL.setData(liveData);
 
-const live = { running: false, token: 0, timer: 0, ctl: null, fails: 0, host: '' };
-function sanitizeHost(v) {
-  v = String(v || '').trim().replace(/^https?:\/\//i, '').replace(/[\/?#].*$/, '');
-  return /^[A-Za-z0-9]([A-Za-z0-9.\-]*[A-Za-z0-9])?(:\d{1,5})?$/.test(v) ? v : null;
+/* ---------- kết nối: MQTT qua WebSocket tới máy chủ trung gian, ESP32 đẩy số liệu lên đó ---------- */
+const BROKERS = { hivemq: 'wss://broker.hivemq.com:8884/mqtt', emqx: 'wss://broker.emqx.io:8084/mqtt' };
+const live = { id: '', ws: null, buf: [], timer: 0, ping: 0, stale: 0, tries: 0, token: 0, online: null, lastTime: '', lastRx: 0, brokerUrl: '' };
+
+function normId(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function validId(v) { return /^[A-Z0-9]{6,16}$/.test(v); }
+function prettyId(v) { return v.length === 8 ? v.slice(0, 4) + '-' + v.slice(4) : v; }
+function brokerUrl(name) {
+  if (BROKERS[name]) return BROKERS[name];
+  // dành cho thử nghiệm: wss://... bất kỳ, hoặc ws:// chỉ với máy cục bộ
+  if (/^wss:\/\/[A-Za-z0-9.\-]+(:\d{1,5})?(\/[A-Za-z0-9_\-\/]*)?$/.test(name)) return name;
+  if (/^ws:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?(\/[A-Za-z0-9_\-\/]*)?$/.test(name)) return name;
+  return BROKERS.hivemq;
 }
 function setLiveMsg(t, kind) { const m = $('liveMsg'); m.textContent = t; m.className = 'msg' + (kind ? ' ' + kind : ''); }
-function updateEspLink() {
-  const h = sanitizeHost($('ip').value) || '192.168.4.1';
-  const a = $('espLink'); a.href = 'http://' + h + '/'; a.textContent = 'http://' + h + '/';
-}
-const isHttps = location.protocol === 'https:';
-$('httpsBanner').hidden = !isHttps;
-$('mixGuide').open = isHttps;
-$('ip').value = lsGet('vtb669.ip') || '';
-updateEspLink();
-$('ip').addEventListener('input', updateEspLink);
-$('ip').addEventListener('keydown', function (e) { if (e.key === 'Enter') startLive(); });
-$('connBtn').addEventListener('click', startLive);
-$('discBtn').addEventListener('click', function () { stopLive('Đã ngắt kết nối.'); });
 
-function startLive() {
-  const host = sanitizeHost($('ip').value);
-  if (!host) { setLiveMsg('Địa chỉ không hợp lệ. Nhập dạng 192.168.4.1 (có thể kèm cổng, ví dụ 192.168.1.50:8080).', 'err'); return; }
-  stopLive('', true);
-  lsSet('vtb669.ip', host);
-  live.host = host; live.running = true; live.fails = 0; live.token++;
-  liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0;
-  $('connBtn').hidden = true; $('discBtn').hidden = false;
-  setLiveMsg('Đang kết nối tới ' + host + '…');
-  poll(live.token);
+/* bộ mã hoá/giải mã MQTT 3.1.1 tối giản (QoS 0), cùng đặc tả với phía ESP32 */
+const MQ = {
+  str: function (s) { const u = new TextEncoder().encode(s); return [u.length >> 8, u.length & 255].concat(Array.from(u)); },
+  len: function (n) { const o = []; do { let b = n % 128; n = Math.floor(n / 128); if (n) b |= 128; o.push(b); } while (n); return o; },
+  pkt: function (h, body) { return new Uint8Array([h].concat(MQ.len(body.length), body)); },
+  connect: function (cid, ka) { return MQ.pkt(0x10, MQ.str('MQTT').concat([4, 2, ka >> 8, ka & 255], MQ.str(cid))); },
+  subscribe: function (topic) { return MQ.pkt(0x82, [0, 1].concat(MQ.str(topic), [0])); },
+  publish: function (topic, text) { return MQ.pkt(0x30, MQ.str(topic).concat(Array.from(new TextEncoder().encode(text)))); },
+  ping: function () { return new Uint8Array([0xC0, 0]); },
+  // lấy các gói đầy đủ ra khỏi bộ đệm byte, trả danh sách {type, flags, body}
+  parse: function (buf) {
+    const out = [];
+    for (;;) {
+      if (buf.length < 2) break;
+      let i = 1, rem = 0, mult = 1, ok = false;
+      while (i < buf.length && i <= 4) { const b = buf[i++]; rem += (b & 127) * mult; mult *= 128; if (!(b & 128)) { ok = true; break; } }
+      if (!ok) { if (i > 4) buf.length = 0; break; }
+      if (buf.length < i + rem) break;
+      out.push({ type: buf[0] >> 4, flags: buf[0] & 15, body: buf.slice(i, i + rem) });
+      buf.splice(0, i + rem);
+    }
+    return out;
+  }
+};
+
+function topicOf(k) { return 'vtb669/' + live.id + '/' + k; }
+function showBars(connected) {
+  $('pairBox').hidden = connected; $('connBar').hidden = !connected;
+  $('devShow').textContent = connected ? prettyId(live.id) : '';
 }
-function stopLive(msg, silent) {
-  live.running = false; live.token++;
-  clearTimeout(live.timer);
-  if (live.ctl) { try { live.ctl.abort(); } catch (e) { /* bỏ qua */ } }
-  $('connBtn').hidden = false; $('discBtn').hidden = true;
-  if (!silent) setLiveMsg(msg || 'Chưa kết nối.');
+function setOnline(v) {
+  live.online = v;
+  const b = $('onlineBadge');
+  b.className = 'badge ' + (v === true ? 'ok' : v === false ? 'bad' : '');
+  b.textContent = v === true ? 'thiết bị trực tuyến' : v === false ? 'thiết bị ngoại tuyến' : 'đang chờ thiết bị';
 }
-async function poll(token) {
-  if (!live.running || token !== live.token) return;
-  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  live.ctl = ctl;
-  const to = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
-  let ok = false;
-  try {
-    const r = await fetch('http://' + live.host + '/api/live', { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
+
+function startLive(id, brokerName) {
+  stopLive(true);
+  live.id = id; live.token++; live.tries = 0; live.brokerUrl = brokerUrl(brokerName || lsGet('vtb669.broker') || 'hivemq');
+  lsSet('vtb669.id', id);
+  if (brokerName) lsSet('vtb669.broker', brokerName);
+  liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0; live.lastTime = ''; live.lastRx = 0;
+  showBars(true); setOnline(null);
+  connectWs(live.token);
+}
+function stopLive(silent) {
+  live.token++;
+  clearTimeout(live.timer); clearInterval(live.ping); clearInterval(live.stale);
+  if (live.ws) { try { live.ws.onclose = null; live.ws.close(); } catch (e) { /* bỏ qua */ } live.ws = null; }
+  if (!silent) { showBars(false); $('liveBody').hidden = true; setLiveMsg('Chưa kết nối.'); }
+}
+function connectWs(token) {
+  if (token !== live.token) return;
+  setLiveMsg('Đang kết nối tới máy chủ trung gian…');
+  let ws;
+  try { ws = new WebSocket(live.brokerUrl, 'mqtt'); } catch (e) { retryWs(token, 'Không mở được kết nối.'); return; }
+  ws.binaryType = 'arraybuffer';
+  live.ws = ws; live.buf = [];
+  ws.onopen = function () { ws.send(MQ.connect('web-' + Math.random().toString(36).slice(2, 10), 30)); };
+  ws.onmessage = function (ev) {
     if (token !== live.token) return;
-    onLive(j); ok = true;
-  } catch (e) {
-    if (token !== live.token) return;
-    onLiveFail(e);
-  } finally { clearTimeout(to); }
-  if (ok) live.fails = 0;
-  if (live.running && token === live.token) live.timer = setTimeout(function () { poll(token); }, 2000);
+    const u = new Uint8Array(ev.data);
+    for (let i = 0; i < u.length; i++) live.buf.push(u[i]);
+    for (const p of MQ.parse(live.buf)) onPacket(p, ws, token);
+  };
+  ws.onclose = function () { if (token === live.token) retryWs(token, 'Mất kết nối tới máy chủ trung gian.'); };
+  ws.onerror = function () { /* onclose sẽ xử lý */ };
 }
-function onLiveFail(e) {
-  live.fails++;
-  let why;
-  if (e && e.name === 'AbortError') why = 'Quá thời gian chờ 4 giây, ESP32 không trả lời.';
-  else if (e && /^HTTP /.test(e.message || '')) why = 'ESP32 trả về lỗi (' + e.message + ').';
-  else if (e instanceof SyntaxError) why = 'Dữ liệu trả về không phải JSON hợp lệ.';
-  else why = 'Không kết nối được.';
-  let more = ' Thử lại sau mỗi 2 giây (lần thất bại ' + live.fails + ').';
-  if (isHttps) more += ' Trang https không được gọi http: xem hướng dẫn bên dưới và mở http://' + live.host + '/ trực tiếp.';
-  else more += ' Kiểm tra: cùng mạng Wi-Fi với ESP32, đúng địa chỉ IP, ESP32 đã bật và firmware có header Access-Control-Allow-Origin.';
-  setLiveMsg(why + more, 'err');
-  if (live.fails >= 2) $('mixGuide').open = true;
+function retryWs(token, why) {
+  if (token !== live.token) return;
+  clearInterval(live.ping); clearInterval(live.stale);
+  live.tries++;
+  const wait = Math.min(30, 2 * live.tries);
+  setLiveMsg(why + ' Thử lại sau ' + wait + ' giây (lần ' + live.tries + ').', 'err');
+  setOnline(null);
+  live.timer = setTimeout(function () { connectWs(token); }, wait * 1000);
 }
+function onPacket(p, ws, token) {
+  if (p.type === 2) {  // CONNACK
+    if (p.body.length >= 2 && p.body[1] === 0) {
+      live.tries = 0;
+      ws.send(MQ.subscribe('vtb669/' + live.id + '/+'));
+      live.ping = setInterval(function () { try { ws.send(MQ.ping()); } catch (e) { /* bỏ qua */ } }, 20000);
+      live.stale = setInterval(checkStale, 3000);
+      setLiveMsg('Đã nối máy chủ trung gian, đang chờ số liệu từ thiết bị…', 'ok');
+    } else {
+      setLiveMsg('Máy chủ trung gian từ chối kết nối (mã ' + (p.body[1]) + ').', 'err');
+    }
+  } else if (p.type === 3) {  // PUBLISH
+    const b = p.body, tl = (b[0] << 8) | b[1];
+    const topic = new TextDecoder().decode(new Uint8Array(b.slice(2, 2 + tl)));
+    const off = 2 + tl + (((p.flags >> 1) & 3) ? 2 : 0);
+    const text = new TextDecoder().decode(new Uint8Array(b.slice(off)));
+    const key = topic.split('/').pop();
+    if (key === 'online') { setOnline(text === 'online'); checkStale(); }
+    else if (key === 'live') {
+      let j; try { j = JSON.parse(text); } catch (e) { return; }
+      live.lastRx = Date.now();
+      if (live.online === null) setOnline(true);  // có số liệu mới đến thì chắc chắn đang chạy
+      onLive(j);
+      checkStale();
+    }
+  }
+}
+function checkStale() {
+  if (!live.ws) return;
+  if (live.online === false) { setLiveMsg('Thiết bị đang ngoại tuyến (mất WiFi hoặc mất điện). Số liệu hiển thị là lần cuối nhận được.', 'err'); return; }
+  if (!live.lastRx) return;
+  const age = Math.round((Date.now() - live.lastRx) / 1000);
+  if (age > 20) setLiveMsg('Số liệu đã cũ ' + age + ' giây, đang chờ thiết bị gửi tiếp.', 'err');
+  else setLiveMsg('Đang nhận số liệu trực tiếp từ thiết bị ' + prettyId(live.id) + '.', 'ok');
+}
+
+$('devId').value = lsGet('vtb669.id') ? prettyId(lsGet('vtb669.id')) : '';
+$('brokerSel').value = (lsGet('vtb669.broker') && BROKERS[lsGet('vtb669.broker')]) ? lsGet('vtb669.broker') : 'hivemq';
+$('brokerSel').addEventListener('change', function () {
+  lsSet('vtb669.broker', $('brokerSel').value);
+  if (live.id) startLive(live.id, $('brokerSel').value);
+});
+function doConnect() {
+  const id = normId($('devId').value);
+  if (!validId(id)) { setLiveMsg('Mã thiết bị không hợp lệ. Mã gồm 8 chữ và số, ví dụ K7QM-4XWA.', 'err'); return; }
+  startLive(id, $('brokerSel').value);
+}
+$('devId').addEventListener('keydown', function (e) { if (e.key === 'Enter') doConnect(); });
+$('connBtn').addEventListener('click', doConnect);
+$('discBtn').addEventListener('click', function () { lsSet('vtb669.id', ''); live.id = ''; stopLive(false); $('devId').value = ''; });
+function sendMark() {
+  const t = $('markText').value.replace(/[\r\n]+/g, ' ').trim();
+  if (!t) { $('markMsg').textContent = 'Nhập tên mốc trước.'; return; }
+  if (!live.ws || live.ws.readyState !== 1) { $('markMsg').textContent = 'Chưa kết nối, không gửi được.'; return; }
+  live.ws.send(MQ.publish(topicOf('cmd'), 'mark:' + t.slice(0, 30)));
+  $('markMsg').textContent = 'Đã gửi mốc "' + t.slice(0, 30) + '". Thiết bị sẽ gắn vào dòng dữ liệu kế tiếp (vài giây).';
+  $('markText').value = '';
+}
+$('markBtn').addEventListener('click', sendMark);
+$('markText').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendMark(); });
+
 function nv(x) { const v = typeof x === 'string' ? parseFloat(x.replace(',', '.')) : Number(x); return x === null || x === undefined || x === '' || !isFinite(v) ? NaN : v; }
 function truth(x) { if (x === undefined || x === null) return null; return x === true || x === 1 || x === '1' || x === 'true' || x === 'ok' || x === 'OK'; }
 function bigCard(label, val, unit, cls, sub) { return card(label, val, unit, sub, cls); }
@@ -1200,8 +1378,8 @@ function onLive(j) {
   $('liveBody').hidden = false;
   const p = nv(j.p), kwh = nv(j.kwh), avg = nv(j.avg), peak = nv(j.peak), th = nv(j.thr);
   const ready = truth(j.avg_ready), over = truth(j.over);
-  setLiveMsg('Đã kết nối tới ' + live.host + ', cập nhật mỗi 2 giây.', 'ok');
   $('overBanner').hidden = !over;
+  $('overBanner').textContent = 'VƯỢT NGƯỠNG: trung bình ' + (isFinite(nv(j.avg)) ? F(nv(j.avg), 1) : '--') + ' kW so với ngưỡng ' + (isFinite(nv(j.thr)) ? F(nv(j.thr), 1) : '--') + ' kW';
   const bd = [];
   function badge(name, v, okText, badText, badCls) {
     if (v === null) bd.push('<span class="badge">' + name + ': không rõ</span>');
@@ -1212,27 +1390,47 @@ function onLive(j) {
   badge('Giờ', truth(j.time_ok), 'đã đồng bộ', 'chưa đồng bộ', 'warn');
   if (over !== null) bd.push('<span class="badge ' + (over ? 'bad' : 'ok') + '">Ngưỡng: ' + (over ? 'đang vượt' : 'bình thường') + '</span>');
   $('badges').innerHTML = bd.join('');
-  const avgTxt = ready === false ? 'đang tích lũy' : F(avg, 1);
-  $('liveBig').innerHTML = [
-    card('Công suất P', '<span class="big">' + F(p, 2) + '</span>', 'kW', '', over ? 'bad' : ''),
-    card('Trung bình 15 phút', ready === false ? '<span style="font-size:1rem">đang tích lũy</span>' : F(avg, 1), ready === false ? '' : 'kW', th > 0 ? 'ngưỡng ' + F(th, 1) + ' kW' : '', over ? 'bad' : ''),
-    card('Điện năng', F(kwh, 1, true), 'kWh', ''),
-    card('Đỉnh', F(peak, 1), 'kW', '')
-  ].join('');
-  $('liveSmall').innerHTML = [
-    card('Dòng Ia / Ib / Ic', F(nv(j.ia), 1) + ' / ' + F(nv(j.ib), 1) + ' / ' + F(nv(j.ic), 1), 'A', '', '', true),
-    card('Áp Ua / Ub / Uc', F(nv(j.ua), 1) + ' / ' + F(nv(j.ub), 1) + ' / ' + F(nv(j.uc), 1), 'V', '', '', true),
-    card('PF', F(nv(j.pf), 3), '', ''),
-    card('Tần số', F(nv(j.hz), 2), 'Hz', '')
-  ].join('');
+  const hasThr = isFinite(th) && th > 0;
+  const avgOk = ready !== false && isFinite(avg);
+  const peakV = isFinite(peak) ? peak : 0;
+  let max = Math.max(hasThr ? th * 1.25 : 0, peakV * 1.05, isFinite(p) ? p * 1.1 : 0, 20);
+  const step = max > 200 ? 50 : max > 80 ? 20 : 10;
+  max = Math.ceil(max / step) * step;
+  const pct = function (v) { return Math.max(0, Math.min(100, v / max * 100)); };
+  let state, scls = '', fcls = '';
+  if (over) { state = 'Vượt ngưỡng ' + (avgOk && hasThr ? F(avg - th, 1) + ' kW (trung bình 15 phút)' : ''); scls = 'bad'; fcls = 'bad'; }
+  else if (hasThr && avgOk) { const room = th - avg; state = 'Dưới ngưỡng, còn ' + F(room, 1) + ' kW'; scls = room < th * 0.1 ? 'warn' : 'good'; fcls = room < th * 0.1 ? 'warn' : ''; }
+  else if (hasThr) { state = 'Đang tích lũy trung bình 15 phút'; }
+  else { state = 'Chưa đặt ngưỡng cảnh báo'; }
+  $('liveBig').innerHTML =
+    '<div class="hero-main"><div class="hero-k">Công suất tức thời</div>' +
+    '<div class="hero-num">' + F(p, 1) + '<span class="u">kW</span></div>' +
+    '<div class="hero-state ' + scls + '">' + esc(state) + '</div>' +
+    '<div class="meter" aria-hidden="true"><div class="track"></div><div class="fill ' + fcls + '" style="width:' + pct(p).toFixed(1) + '%"></div>' +
+    (hasThr ? '<div class="mthr" style="left:' + pct(th).toFixed(1) + '%"><b>ngưỡng ' + F(th, 0) + '</b></div>' : '') +
+    (avgOk ? '<div class="mavg" style="left:' + pct(avg).toFixed(1) + '%"><b>TB 15 phút</b></div>' : '') +
+    '</div><div class="mscale"><span>0</span><span>' + (max / 2) + '</span><span>' + max + ' kW</span></div></div>' +
+    '<div class="hero-side">' +
+    '<div class="kv"><div class="k">Trung bình 15 phút</div><div class="v ' + (over ? 'bad' : '') + '">' + (avgOk ? F(avg, 1) + ' <small>kW</small>' : '<small>đang tích lũy</small>') + '</div></div>' +
+    '<div class="kv"><div class="k">Ngưỡng của điện lực</div><div class="v">' + (hasThr ? F(th, 1) + ' <small>kW</small>' : '<small>chưa đặt</small>') + '</div></div>' +
+    '<div class="kv"><div class="k">Điện năng trên đồng hồ</div><div class="v">' + F(kwh, 1, true) + ' <small>kWh</small></div></div>' +
+    '<div class="kv"><div class="k">Đỉnh từ lúc bật</div><div class="v">' + F(peak, 1) + ' <small>kW</small></div></div></div>';
+  const ph = [['A', j.ia, j.ua], ['B', j.ib, j.ub], ['C', j.ic, j.uc]].map(function (r) {
+    return '<tr><th scope="row">Pha ' + r[0] + '</th><td>' + F(nv(r[1]), 1) + '</td><td>' + F(nv(r[2]), 1) + '</td></tr>';
+  }).join('');
+  $('liveSmall').innerHTML =
+    '<table class="phases"><thead><tr><th></th><th>Dòng điện (A)</th><th>Điện áp (V)</th></tr></thead><tbody>' + ph + '</tbody></table>' +
+    '<div class="pfhz"><div class="kv"><div class="k">Hệ số công suất</div><div class="v">' + F(nv(j.pf), 3) + '</div></div>' +
+    '<div class="kv"><div class="k">Tần số</div><div class="v">' + F(nv(j.hz), 2) + ' <small>Hz</small></div></div></div>';
   const foot = [];
-  if (j.time) foot.push('Giờ ESP32: ' + esc(j.time));
+  if (j.time) foot.push('Giờ thiết bị: ' + esc(j.time));
   if (j.rows !== undefined) foot.push('Số dòng đã ghi: ' + esc(j.rows));
   if (j.errs !== undefined) foot.push('Lỗi đọc: ' + esc(j.errs));
   if (j.msg) foot.push('Thông báo: ' + esc(j.msg));
   $('liveFoot').innerHTML = foot.join(' · ');
   // lịch sử cho biểu đồ
-  if (isFinite(p)) {
+  if (isFinite(p) && j.time !== live.lastTime) {
+    live.lastTime = j.time;
     const now = Date.now() / 1000;
     liveData.t.push(now); liveData.p.push(p); liveData.dem.push(ready !== false && isFinite(avg) ? avg : NaN);
     if (liveData.t.length > 1800) { liveData.t.shift(); liveData.p.shift(); liveData.dem.shift(); }
@@ -1245,8 +1443,13 @@ function onLive(j) {
 /* ---------- khởi động ---------- */
 applyTheme();
 if (/(^|[#&])mau\b/.test(location.hash)) loadDemo();
-else if (/(^|[#&])live\b/.test(location.hash)) setTab('live');
-window.__vtb = { grp: grp, state: function () { return { files: files.length, rows: rows.length, res: res }; }, onLive: onLive, sanitizeHost: sanitizeHost };
+else {
+  const hm = /(?:^|[#&])id=([A-Za-z0-9\-]+)/.exec(location.hash), bm = /(?:^|[#&])b=([^&]+)/.exec(location.hash);
+  const hid = hm ? normId(hm[1]) : normId(lsGet('vtb669.id'));
+  if (validId(hid)) { setTab('live'); $('devId').value = prettyId(hid); startLive(hid, bm ? decodeURIComponent(bm[1]) : null); }
+  else if (/(^|[#&])live\b/.test(location.hash)) setTab('live');
+}
+window.__vtb = { grp: grp, state: function () { return { files: files.length, rows: rows.length, res: res }; }, onLive: onLive, normId: normId, MQ: MQ, live: live };
 })();
 </script>
 </body>

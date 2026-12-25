@@ -48,7 +48,7 @@ with sync_playwright() as pw:
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "api/live" not in m.text and "ERR_FAILED" not in m.text else None)
+        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "WebSocket connection" not in m.text and "ERR_FAILED" not in m.text else None)
         pg.goto(PAGE + "#mau")
         pg.wait_for_timeout(600)
         st = pg.evaluate("window.__vtb.state().res.peak_kw")
@@ -89,21 +89,41 @@ with sync_playwright() as pw:
         s = pg.evaluate("(() => { const s=window.__vtb.state(); return [s.files, s.rows, s.res.gaps]; })()")
         check("nạp 2 file thật, ghép lại", s[0] == 2 and s[1] == 1416 + 1424 and s[2] == 3, s)
         pg.screenshot(path=os.path.join(OUT, f"files_{scheme}_{w}.png"), full_page=True)
-        # tab trực tiếp
-        pg.click("#tabbtn-live")
-        pg.fill("#ip", f"127.0.0.1:{port}")
-        pg.click("#connBtn"); pg.wait_for_timeout(900)
+        # tab trực tiếp qua MQTT/WebSocket (cần mosquitto: tcp 1883 và websockets 9001 ở 127.0.0.1)
+        LIVE = json.dumps({"time": "2026-12-25 10:00:00", "p": 108.4, "kwh": 1500.2, "ia": 170.1, "ib": 168.2, "ic": 172.0,
+                           "ua": 228.1, "ub": 227.5, "uc": 229.0, "pf": 0.93, "hz": 50.01, "avg": 101.2, "avg_ready": 1,
+                           "peak": 111.0, "thr": 100, "over": 1, "meter_ok": 1, "sd_ok": 0, "time_ok": 1,
+                           "rows": 1234, "errs": 2, "msg": "<b>thử</b>"}, ensure_ascii=False)
+        pub = lambda t, m, r=True: subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", t, "-m", m] + (["-r"] if r else []), check=True)
+        pub("vtb669/UITEST01/live", LIVE); pub("vtb669/UITEST01/online", "online")
+        pg.goto(PAGE + "#id=UITEST01&b=ws%3A%2F%2F127.0.0.1%3A9001"); pg.reload(); pg.wait_for_timeout(1500)
         txt = pg.inner_text("#liveBody")
-        check("trực tiếp hiện số liệu", "108,40" in txt and "VƯỢT NGƯỠNG" in pg.inner_text("#overBanner"), txt[:120])
+        check("trang tự vào tab trực tiếp từ link có mã", pg.is_visible("#liveBody"))
+        check("trực tiếp hiện số liệu", "108,4" in txt and "VƯỢT NGƯỠNG" in pg.inner_text("#overBanner"), txt[:120])
+        check("báo thiết bị trực tuyến", "trực tuyến" in pg.inner_text("#onlineBadge"), pg.inner_text("#onlineBadge"))
         check("msg được thoát HTML", "<b>" not in pg.inner_html("#liveFoot"))
         pg.screenshot(path=os.path.join(OUT, f"live_{scheme}_{w}.png"), full_page=True)
+        # đánh dấu mốc từ web
+        sub = subprocess.Popen(["mosquitto_sub", "-h", "127.0.0.1", "-t", "vtb669/UITEST01/cmd", "-C", "1", "-W", "6"], stdout=subprocess.PIPE, text=True)
+        pg.wait_for_timeout(300)
+        pg.fill("#markText", "Giữ nhiệt 1200"); pg.click("#markBtn")
+        out = sub.communicate(timeout=10)[0].strip()
+        check("lệnh đánh dấu mốc tới được thiết bị", out == "mark:Giữ nhiệt 1200", out)
+        # thiết bị ngoại tuyến
+        pub("vtb669/UITEST01/online", "offline"); pg.wait_for_timeout(600)
+        check("báo thiết bị ngoại tuyến", "ngoại tuyến" in pg.inner_text("#liveMsg") and "ngoại tuyến" in pg.inner_text("#onlineBadge"), pg.inner_text("#liveMsg"))
+        pub("vtb669/UITEST01/online", "online"); pg.wait_for_timeout(600)
+        # tin mới tới thì cập nhật
+        pub("vtb669/UITEST01/live", LIVE.replace("108.4", "55.5").replace("2026-12-25 10:00:00", "2026-12-25 10:00:03")); pg.wait_for_timeout(600)
+        check("cập nhật số liệu mới", "55,5" in pg.inner_text("#liveBig"), pg.inner_text("#liveBig")[:80])
+        # đổi thiết bị, mã sai, máy chủ không tới được
         pg.click("#discBtn")
-        # IP sai: không treo
-        pg.fill("#ip", "10.255.255.1"); pg.click("#connBtn"); pg.wait_for_timeout(5200)
-        check("lỗi mạng được báo, giao diện vẫn sống", "Quá thời gian" in pg.inner_text("#liveMsg") or "Không kết nối" in pg.inner_text("#liveMsg"), pg.inner_text("#liveMsg"))
+        pg.fill("#devId", "a b;c"); pg.click("#connBtn")
+        check("mã không hợp lệ bị chặn", "không hợp lệ" in pg.inner_text("#liveMsg"))
+        pg.goto(PAGE + "#id=UITEST01&b=ws%3A%2F%2F127.0.0.1%3A1"); pg.reload(); pg.wait_for_timeout(1800)
+        check("máy chủ không tới được: báo lỗi, giao diện vẫn sống", "Thử lại sau" in pg.inner_text("#liveMsg"), pg.inner_text("#liveMsg"))
         pg.click("#discBtn")
-        pg.fill("#ip", "a b;c"); pg.click("#connBtn")
-        check("địa chỉ không hợp lệ bị chặn", "không hợp lệ" in pg.inner_text("#liveMsg"))
+        subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", "vtb669/UITEST01/live", "-r", "-n"]); subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", "vtb669/UITEST01/online", "-r", "-n"])
         check("không có lỗi JS/console", not errs, errs[:3])
         ctx.close()
     # chạm 2 ngón (mô phỏng bằng CDP) và in
