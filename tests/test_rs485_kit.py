@@ -157,6 +157,7 @@ def test_pc_slave_main_loop_logic_over_pty_with_app(tmp_path):
 
 def test_firmware_core_reads_pc_slave_over_pty(tmp_path):
     """Lõi firmware C++ (mã thật chạy trên ESP32) đọc đồng hồ giả Python qua cổng nối tiếp ảo."""
+    pytest.importorskip("termios", reason="pty_reader.cpp cần termios, chỉ có trên Linux/macOS")
     exe = tmp_path / "pty_reader"
     subprocess.run(["g++", "-std=gnu++11", "-O1", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "firmware" / "esp32_power_logger"),
                     str(KIT / "pty_reader.cpp"), "-o", str(exe)], check=True)
