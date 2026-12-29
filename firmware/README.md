@@ -73,7 +73,7 @@ Trang xem: https://kqviet1810.github.io/Power_measurement_module/ (tab "Trực t
 
 - Khi đã nối WiFi có Internet, ESP32 tự gửi số liệu lên máy chủ MQTT công cộng (mặc định HiveMQ, đổi được sang EMQX hoặc tắt ở trang Cài đặt). Mở trang là thấy ngay bảng điều khiển (chạy dữ liệu mẫu cho tới khi nối thiết bị). Để nối thiết bị thật: **quét mã QR** (trang chủ của bộ đo có sẵn mã QR, in ra dán lên tủ được qua nút "Mã QR" sau khi đã nối) hoặc nhập mã thiết bị. Không cần biết IP.
 - Mã thiết bị gồm 8 ký tự ngẫu nhiên, tạo một lần ở lần bật đầu tiên, hiện ở trang chủ của bộ đo và trên Serial Monitor. Trang chủ của bộ đo có sẵn nút "Xem từ xa" đã điền mã.
-- Mỗi bộ đo tự sinh một **mật khẩu thiết bị** 10 ký tự ở lần bật đầu. Xem trên Serial Monitor, hoặc đọc qua cáp USB trên trang web rồi bấm "Mã QR" để tải nhãn in sẵn mã QR và mật khẩu.
+- **Mật khẩu thiết bị** đặt ở `DEVICE_PASS` trong `.ino` (hiện là `12345678`, nên đổi nếu cần kín). Đọc qua cáp USB trên trang web rồi bấm "Mã QR" để tải nhãn in sẵn mã QR và mật khẩu.
 - Số liệu gửi lên máy chủ công cộng được **mã hoá** bằng mật khẩu thiết bị (`secure.h`). Người vận hành máy chủ chỉ thấy mã thiết bị và gói đã mã hoá. **Giới hạn:** máy chủ công cộng không cam kết hoạt động liên tục; lệnh gửi ngược về bộ đo (`cmd`) chưa được xác thực; dữ liệu đầy đủ luôn nằm trong thẻ SD.
 - Mạng chỉ phát WiFi riêng (không có Internet): vẫn xem được tại `http://192.168.4.1/`.
 - Thử kiểm: `firmware/test/run_tests.sh` (có test MQTT) và `firmware/test/e2e_mqtt.sh` (chạy với mosquitto thật). Firmware chưa được biên dịch bằng lõi ESP32 thật trong môi trường này, chỉ kiểm cú pháp bằng bản giả thư viện.

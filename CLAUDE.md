@@ -32,7 +32,7 @@ Web có: xem trực tiếp qua MQTT (mã thiết bị / QR), qua cáp USB (Web S
 - Cổng USB 115200: ESP32 gửi `@LIVE {json}` mỗi 2 giây. Nhận `@MARK <nhãn>`, `@INFO` (trả `@NET {...}`), `@WIFI <hex tên> <hex mật khẩu>` (`-` là rỗng; trả `@WIFIOK` hoặc `@WIFIERR ...` rồi khởi động lại).
 - WiFi: chưa nối được mạng thì phát `BoDoCongSuat` (`http://192.168.4.1/config`); nối được thì không phát nữa, cài đặt tại `http://<IP>/config`. Chỉ 2,4 GHz. Mật khẩu WiFi không được gửi qua MQTT công cộng.
 - MQTT: broker công cộng HiveMQ/EMQX, `vtb669/<ID>/live|online|cmd`. `live` được mã hoá bằng mật khẩu thiết bị (`firmware/esp32_power_logger/secure.h`, web khối `SEC`, véc-tơ chung trong `tests_web/check_secure.js`). Web vẫn đọc được gói không mã hoá của firmware cũ cho tới khi đã từng giải mã được gói của bộ đó. Không ghi mã hay mật khẩu thật vào repo.
-- Mật khẩu thiết bị (NVS `dpass`, `@NET.pass`) cũng là mật khẩu WiFi `BoDoCongSuat`.
+- Mật khẩu thiết bị (`DEVICE_PASS` trong `.ino`, `@NET.pass`) cũng là mật khẩu WiFi `BoDoCongSuat`. Người dùng chọn `12345678` cho đơn giản (2026-12-29), đã được báo là ai đoán được thì đọc được số liệu.
 - DTSU666 (float32 big-endian, FC03): Ua/b/c 0x2006.., Ia/b/c 0x200C.., Pt 0x2012, PFt 0x202A, Freq 0x2044, ImpEp 0x101E, CT 0x0006, PT 0x0007. Đơn vị thứ cấp 0,1 V; 0,001 A; 0,1 W; 0,001; 0,01 Hz.
 
 ## 5. Kiểm tra trước khi commit

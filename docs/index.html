@@ -1914,13 +1914,13 @@ function stopDemo() { $('tab-live').classList.remove('demo'); if (demo.timer) { 
 /* ---------- mật khẩu thiết bị và hướng dẫn ---------- */
 function askPassword(err) {
   $('tab-live').classList.remove('sheet');
-  openModal('<h2 id="mTitle">Mật khẩu thiết bị ' + esc(prettyId(live.id)) + '</h2><p>Nhập mật khẩu 10 ký tự in dưới mã QR trên bộ đo. Máy này sẽ nhớ cho lần sau.</p>' +
+  openModal('<h2 id="mTitle">Mật khẩu thiết bị ' + esc(prettyId(live.id)) + '</h2><p>Nhập mật khẩu in dưới mã QR trên bộ đo. Máy này sẽ nhớ cho lần sau.</p>' +
     '<input type="text" id="pwIn" class="pwin" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Mật khẩu thiết bị">' +
     '<p class="msg err" id="pwErr" role="alert">' + esc(err || '') + '</p>' +
     '<div class="row"><button class="btn primary" id="pwOk" type="button">Xem số liệu</button><button class="btn" id="pwGuide" type="button">Không thấy mật khẩu?</button><button class="btn" data-close type="button">Để sau</button></div>');
   const ok = function () {
     const pw = Sec.norm($('pwIn').value);
-    if (pw.length !== 10) { $('pwErr').textContent = 'Mật khẩu có đúng 10 chữ và số.'; return; }
+    if (pw.length < 8) { $('pwErr').textContent = 'Mật khẩu có ít nhất 8 chữ và số.'; return; }
     const keys = Sec.derive(live.id, pw);
     if (live.sealed && Sec.open(keys, live.sealed) === null) { $('pwErr').textContent = 'Mật khẩu không đúng.'; return; }
     live.keys = keys; lsSet('vtb669.pw.' + live.id, pw); closeModal();
@@ -1949,7 +1949,7 @@ const GUIDE = [
   ['g-change', 'Đổi sang WiFi khác', '<p><b>Mạng cũ không còn</b> (đổi chỗ, đổi mật khẩu): rút điện bộ đo rồi cắm lại, đợi khoảng 20 giây, WiFi BoDoCongSuat sẽ hiện ra. Làm lại như nối lần đầu.</p><p><b>Mạng cũ vẫn chạy</b>: nối điện thoại cùng mạng đó rồi mở <code>http://&lt;địa chỉ IP của bộ đo&gt;/config</code>. Xem địa chỉ IP trong danh sách thiết bị của router.</p><p><b>Dùng cáp USB</b>: bấm Kết nối, chọn Cáp USB, đọc từ ESP32, rồi bấm “WiFi của bộ đo”.</p>'],
   ['g-screen', 'Đọc màn hình', '<ul><li><b>Vòng tròn</b>: công suất đang tiêu thụ. Vạch đỏ là ngưỡng điện lực cho phép, chấm trắng là trung bình 15 phút.</li><li><b>Trạng thái</b> dưới vòng tròn: xanh là còn dư, cam là còn dưới 10%, đỏ là đã vượt ngưỡng. Vượt ngưỡng tính theo trung bình 15 phút.</li><li><b>Ngưỡng điện lực</b>: chạm vào số để sửa. Sửa ở đây chỉ đổi cách trang này hiển thị; muốn bộ đo cũng cảnh báo theo thì đặt trong trang Cài đặt của bộ đo.</li><li><b>Điện năng đồng hồ</b>: tổng kWh trên đồng hồ, dùng để đối chiếu hoá đơn.</li><li>Tab <b>Biểu đồ</b>: công suất, dòng và áp theo thời gian, tính từ lúc mở trang.</li><li>Tab <b>File CSV</b>: mở file lấy từ bộ đo để xem lại và xuất Excel.</li></ul>'],
   ['g-usb', 'Xem qua cáp USB (không cần mạng)', '<p>Cắm bộ đo vào máy tính (Chrome hoặc Edge) hoặc điện thoại Android (cần đầu OTG). Bấm Kết nối, chọn Cáp USB, rồi làm theo hướng dẫn trên màn hình. Đọc qua cáp không cần mật khẩu. iPhone không đọc được cáp.</p>'],
-  ['g-pass', 'Mật khẩu thiết bị và sự cố', '<p><b>Mật khẩu</b> gồm 10 chữ và số, mỗi bộ đo một mật khẩu, in dưới mã QR. Số liệu gửi qua Internet được mã hoá bằng mật khẩu này. Mất nhãn: cắm cáp USB, đọc từ ESP32 rồi bấm “Mã QR” để tải nhãn mới.</p><p><b>Trang báo ngoại tuyến hoặc không có số liệu</b>: kiểm tra bộ đo còn điện, WiFi nhà xưởng còn Internet, sóng tại chỗ lắp đủ mạnh.</p><p><b>Đồng hồ: lỗi đọc</b>: kiểm tra hai dây A, B và địa chỉ, tốc độ của đồng hồ.</p>']
+  ['g-pass', 'Mật khẩu thiết bị và sự cố', '<p><b>Mật khẩu</b> thiết bị được in dưới mã QR. Số liệu gửi qua Internet được mã hoá bằng mật khẩu này. Mất nhãn: cắm cáp USB, đọc từ ESP32 rồi bấm “Mã QR” để tải nhãn mới.</p><p><b>Trang báo ngoại tuyến hoặc không có số liệu</b>: kiểm tra bộ đo còn điện, WiFi nhà xưởng còn Internet, sóng tại chỗ lắp đủ mạnh.</p><p><b>Đồng hồ: lỗi đọc</b>: kiểm tra hai dây A, B và địa chỉ, tốc độ của đồng hồ.</p>']
 ];
 function openGuide(open) {
   openModal('<h2 id="mTitle">Hướng dẫn sử dụng</h2><div class="guidebox">' + GUIDE.map(function (g) {

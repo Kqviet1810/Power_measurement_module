@@ -29,7 +29,9 @@ static const int PIN_RS485_TX = 16;   // chân phát (PSRAM phải tắt)
 static const int PIN_FLASH_LED = 4;   // đèn flash trắng
 static const int PIN_RED_LED = 33;    // đèn đỏ nhỏ, sáng khi chân ở mức THẤP
 static const char* AP_SSID = "BoDoCongSuat";
-// mật khẩu WiFi riêng = mật khẩu thiết bị, mỗi bộ một mật khẩu (xem cfg.devPass)
+// Mật khẩu thiết bị: mã hoá số liệu gửi đi, đồng thời là mật khẩu WiFi riêng (tối thiểu 8 ký tự).
+// Đặt đơn giản theo yêu cầu người dùng; ai đoán được thì đọc được số liệu, muốn kín hơn hãy đổi ở đây.
+static const char* DEVICE_PASS = "12345678";
 static const uint32_t WDT_SECONDS = 60;
 
 // ------------------------------------------------------------------ cài đặt lưu trong flash
@@ -40,7 +42,7 @@ struct Config {
   String wifiPass;
   uint8_t broker = 1;  // 0 = tắt, 1 = HiveMQ, 2 = EMQX (máy chủ MQTT công cộng để xem từ xa)
   String devId;        // 8 ký tự ngẫu nhiên, nằm trong mã QR
-  String devPass;      // 10 ký tự ngẫu nhiên, in dưới mã QR: mã hoá số liệu gửi đi và làm mật khẩu WiFi riêng
+  String devPass;      // = DEVICE_PASS
 };
 
 static const char* const SITE_URL = "https://kqviet1810.github.io/Power_measurement_module/";
@@ -64,7 +66,7 @@ static void loadConfig() {
   cfg.wifiPass = prefs.getString("wpass", "");
   cfg.broker = (uint8_t)prefs.getUInt("mq", 1);
   cfg.devId = prefs.getString("devid", "");
-  cfg.devPass = prefs.getString("dpass", "");
+  cfg.devPass = DEVICE_PASS;
   prefs.end();
   if (cfg.broker > 2) cfg.broker = 1;
   if (cfg.devId.length() != 8) {  // lần đầu: tạo mã ngẫu nhiên (bỏ các ký tự dễ nhầm 0/O, 1/I)
@@ -75,17 +77,6 @@ static void loadConfig() {
     cfg.devId = id;
     prefs.begin("pwr", false);
     prefs.putString("devid", cfg.devId);
-    prefs.end();
-  }
-  if (cfg.devPass.length() != 10) {
-    WiFi.mode(WIFI_STA);  // bật sóng trước để bộ sinh số ngẫu nhiên của chip có nhiễu thật
-    static const char alpha[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    char pw[11];
-    for (int i = 0; i < 10; i++) pw[i] = alpha[esp_random() % 32];
-    pw[10] = 0;
-    cfg.devPass = pw;
-    prefs.begin("pwr", false);
-    prefs.putString("dpass", cfg.devPass);
     prefs.end();
   }
   if (cfg.s.addr < 1 || cfg.s.addr > 247) cfg.s.addr = 1;
