@@ -1,6 +1,6 @@
 # CLAUDE.md – Bàn giao dự án Bộ đo công suất tiêu thụ
 
-Cập nhật: 2026-12-25. Người dùng nói tiếng Việt (xưng "mình/bạn"), nhắn ngắn, hay gõ tắt, làm chủ yếu với ESP32 trong Arduino IDE trên Windows. Trả lời bằng tiếng Việt, ngắn và cụ thể. `HANDOFF.md` là bản thiết kế cũ, đã lỗi thời.
+Cập nhật: 2026-12-29. Người dùng nói tiếng Việt (xưng "mình/bạn"), nhắn ngắn, hay gõ tắt, làm chủ yếu với ESP32 trong Arduino IDE trên Windows. Trả lời bằng tiếng Việt, ngắn và cụ thể. `HANDOFF.md` là bản thiết kế cũ, đã lỗi thời.
 
 ## 1. Mục tiêu và hướng đi
 Đo, ghi và xem công suất tiêu thụ (dùng chung, nơi lắp đầu tiên là lò chân không VTB-669, tối đa khoảng 155 kW, 2 tủ 45 + 110 kW), đo liên tục trên 24 giờ, cảnh báo vượt ngưỡng đã xin điện lực (trung bình trượt 15 phút).
@@ -31,7 +31,8 @@ Web có: xem trực tiếp qua MQTT (mã thiết bị / QR), qua cáp USB (Web S
 ## 4. Giao thức
 - Cổng USB 115200: ESP32 gửi `@LIVE {json}` mỗi 2 giây. Nhận `@MARK <nhãn>`, `@INFO` (trả `@NET {...}`), `@WIFI <hex tên> <hex mật khẩu>` (`-` là rỗng; trả `@WIFIOK` hoặc `@WIFIERR ...` rồi khởi động lại).
 - WiFi: chưa nối được mạng thì phát `BoDoCongSuat` (`http://192.168.4.1/config`); nối được thì không phát nữa, cài đặt tại `http://<IP>/config`. Chỉ 2,4 GHz. Mật khẩu WiFi không được gửi qua MQTT công cộng.
-- MQTT: broker công cộng HiveMQ/EMQX, `vtb669/<ID>/live|online|cmd`. Mã thiết bị đóng vai mật khẩu: không ghi mã thật vào repo.
+- MQTT: broker công cộng HiveMQ/EMQX, `vtb669/<ID>/live|online|cmd`. `live` được mã hoá bằng mật khẩu thiết bị (`firmware/esp32_power_logger/secure.h`, web khối `SEC`, véc-tơ chung trong `tests_web/check_secure.js`). Web vẫn đọc được gói không mã hoá của firmware cũ cho tới khi đã từng giải mã được gói của bộ đó. Không ghi mã hay mật khẩu thật vào repo.
+- Mật khẩu thiết bị (NVS `dpass`, `@NET.pass`) cũng là mật khẩu WiFi `BoDoCongSuat`.
 - DTSU666 (float32 big-endian, FC03): Ua/b/c 0x2006.., Ia/b/c 0x200C.., Pt 0x2012, PFt 0x202A, Freq 0x2044, ImpEp 0x101E, CT 0x0006, PT 0x0007. Đơn vị thứ cấp 0,1 V; 0,001 A; 0,1 W; 0,001; 0,01 Hz.
 
 ## 5. Kiểm tra trước khi commit
@@ -39,6 +40,7 @@ Web có: xem trực tiếp qua MQTT (mã thiết bị / QR), qua cáp USB (Web S
 bash firmware/test/run_tests.sh       # cần g++, python3, openpyxl
 bash firmware/test/check_ino.sh
 node tests_web/check_parse.js         # 282 khớp, 0 lệch
+node tests_web/check_secure.js        # web giải đúng gói của secure.h
 python tests_web/ui_check.py
 python -m pytest tests -q             # Windows bỏ qua các bài cần pty
 ```
@@ -51,6 +53,10 @@ Trên máy Windows của người dùng: C++ chạy trong WSL (chạy trên bả
 - Trước khi nạp code: đóng tab web đang nối cáp và Serial Monitor (cổng bị giữ). Hỏi cổng nào nếu không chắc: `esptool chip_id` phân biệt được ESP32 với USB-RS485 (lần gần nhất ESP32 = COM5, USB-RS485 = COM4).
 
 ## 7. Đã thử thật / chưa thử
+Chưa thử trên mạch: firmware có mật khẩu và mã hoá (mới chạy test trên PC và kiểm cú pháp bằng stub; biên dịch được bằng core 3.3.11, **chưa nạp**). Mạch đang chạy bản cũ.
+
+Giao diện điện thoại người dùng đã chốt hướng: một màn hình, mỗi số một ô màu nhạt, đồng hồ kim gọn, không gradient, nền sáng; đã bảo bỏ đánh dấu mốc, khung trợ giúp và chân trang.
+
 Đã thử trên mạch: biên dịch core 3.3.11, nạp, RS485 hai chiều với đồng hồ giả (hàng trăm khung, 0 lỗi), thẻ SD nhận, `@INFO`.
 
 Chưa thử: đồng hồ thật (đối chiếu số kW, CT), ghi file SD dài ngày, đọc cáp USB trên điện thoại Android thật, quét QR in ra, ẩn tab lâu khi đo, lệnh `@WIFI` trên mạch thật, xem từ xa qua broker, core 2.x.
@@ -59,7 +65,7 @@ WiFi: người dùng báo đã nối được, nhưng lần khởi động kiể
 
 ## 8. Rủi ro và việc treo
 - Module USB-RS485 của người dùng đã tự ngắt hai lần (`Access is denied` khi đang đọc): nghi cáp/cổng USB.
-- Mật khẩu AP mặc định nằm công khai trong repo (`AP_PASS`): đề nghị đổi trước khi lắp thật.
+- Lệnh `cmd` qua MQTT (đánh dấu mốc) chưa xác thực; web không còn dùng, có thể bỏ khỏi firmware.
 - Repo công khai: không commit bí mật, tên WiFi nhà xưởng, mã thiết bị.
 - Hợp đồng điện lực tính kW hay kVA, chu kỳ 15 hay 30 phút: chưa rõ (mặc định 15).
 - Độ chính xác phụ thuộc CT và sóng hài thyristor; đối chiếu điện lực nên dùng kWh của đồng hồ.

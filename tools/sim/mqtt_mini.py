@@ -61,8 +61,10 @@ async def client(a):
     async with websockets.connect('ws://127.0.0.1:9001', subprotocols=['mqtt']) as w:
         await w.send(pkt(0x10, s('MQTT') + bytes([4, 2, 0, 30]) + s('t' + mode))); await w.recv()
         if mode == 'pub':
-            m = '' if '-n' in a else a[a.index('-m') + 1]
-            await w.send(pkt(0x30 | ('-r' in a), s(topic) + m.encode())); await asyncio.sleep(0.1)
+            if '-f' in a:                       # nội dung nhị phân lấy từ file (như mosquitto_pub -f)
+                with open(a[a.index('-f') + 1], 'rb') as fh: m = fh.read()
+            else: m = b'' if '-n' in a else a[a.index('-m') + 1].encode()
+            await w.send(pkt(0x30 | ('-r' in a), s(topic) + m)); await asyncio.sleep(0.1)
         else:
             await w.send(pkt(0x82, b'\x00\x01' + s(topic) + b'\x00')); await w.recv()
             d = await asyncio.wait_for(w.recv(), 6)

@@ -19,3 +19,8 @@ g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-
 g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
     -I../esp32_power_logger test_usbcmd.cpp -o build/test_usbcmd
 ./build/test_usbcmd
+
+# --- mã hoá số liệu gửi qua máy chủ công cộng
+g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+    -I../esp32_power_logger test_secure.cpp -o build/test_secure
+./build/test_secure

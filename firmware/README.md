@@ -54,7 +54,7 @@ Khi bật nguồn: đèn trắng sáng ngắn, đèn đỏ nháy 3 lần.
 
 ## WiFi và trang web
 
-- Chưa cài WiFi nhà máy: thiết bị phát WiFi **BoDoCongSuat** (mật khẩu trong `.ino`, nên đổi), mở `http://192.168.4.1/`.
+- Chưa cài WiFi nhà máy: thiết bị phát WiFi **BoDoCongSuat**, mật khẩu là mật khẩu thiết bị (xem mục dưới), mở `http://192.168.4.1/`.
 - Đã nhập WiFi nhà máy ở trang Cài đặt: thiết bị vào mạng đó và lấy giờ NTP; nếu mất mạng vẫn phát WiFi riêng.
 - Không có internet: bấm "Đặt giờ theo điện thoại/máy tính" trên trang chủ.
 - Trang chủ: số liệu trực tiếp, ô đánh dấu mốc giai đoạn (ví dụ "Giữ nhiệt 1200"), tải file, cài đặt.
@@ -73,11 +73,11 @@ Trang xem: https://kqviet1810.github.io/Power_measurement_module/ (tab "Trực t
 
 - Khi đã nối WiFi có Internet, ESP32 tự gửi số liệu lên máy chủ MQTT công cộng (mặc định HiveMQ, đổi được sang EMQX hoặc tắt ở trang Cài đặt). Mở trang là thấy ngay bảng điều khiển (chạy dữ liệu mẫu cho tới khi nối thiết bị). Để nối thiết bị thật: **quét mã QR** (trang chủ của bộ đo có sẵn mã QR, in ra dán lên tủ được qua nút "Mã QR" sau khi đã nối) hoặc nhập mã thiết bị. Không cần biết IP.
 - Mã thiết bị gồm 8 ký tự ngẫu nhiên, tạo một lần ở lần bật đầu tiên, hiện ở trang chủ của bộ đo và trên Serial Monitor. Trang chủ của bộ đo có sẵn nút "Xem từ xa" đã điền mã.
-- Trang web cũng gửi được lệnh "Đánh dấu mốc" về ESP32.
-- **Giới hạn cần biết:** máy chủ công cộng không cam kết hoạt động liên tục; người vận hành máy chủ thấy được số liệu; ai biết mã thiết bị thì xem được số liệu công suất. Dữ liệu đầy đủ luôn nằm trong thẻ SD. Nếu cần bảo mật hơn, dùng máy chủ MQTT riêng (đổi trong mã).
+- Mỗi bộ đo tự sinh một **mật khẩu thiết bị** 10 ký tự ở lần bật đầu. Xem trên Serial Monitor, hoặc đọc qua cáp USB trên trang web rồi bấm "Mã QR" để tải nhãn in sẵn mã QR và mật khẩu.
+- Số liệu gửi lên máy chủ công cộng được **mã hoá** bằng mật khẩu thiết bị (`secure.h`). Người vận hành máy chủ chỉ thấy mã thiết bị và gói đã mã hoá. **Giới hạn:** máy chủ công cộng không cam kết hoạt động liên tục; lệnh gửi ngược về bộ đo (`cmd`) chưa được xác thực; dữ liệu đầy đủ luôn nằm trong thẻ SD.
 - Mạng chỉ phát WiFi riêng (không có Internet): vẫn xem được tại `http://192.168.4.1/`.
 - Thử kiểm: `firmware/test/run_tests.sh` (có test MQTT) và `firmware/test/e2e_mqtt.sh` (chạy với mosquitto thật). Firmware chưa được biên dịch bằng lõi ESP32 thật trong môi trường này, chỉ kiểm cú pháp bằng bản giả thư viện.
-- Mật khẩu WiFi riêng mặc định `vtb669dopower` nằm trong mã nguồn công khai: hãy đổi `AP_PASS` trước khi lắp thật.
+- Mất nhãn mật khẩu: cắm cáp USB, mở Serial Monitor (115200) hoặc đọc qua trang web.
 
 ## Thử dây RS485 trước khi lắp tủ
 

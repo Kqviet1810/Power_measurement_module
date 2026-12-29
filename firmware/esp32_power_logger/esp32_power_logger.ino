@@ -19,6 +19,7 @@
 #include "dtsu_core.h"
 #include "logger_app.h"
 #include "mqtt_lite.h"
+#include "secure.h"
 #include "usb_cmd.h"
 #include "qr_js.h"
 
@@ -28,7 +29,7 @@ static const int PIN_RS485_TX = 16;   // chân phát (PSRAM phải tắt)
 static const int PIN_FLASH_LED = 4;   // đèn flash trắng
 static const int PIN_RED_LED = 33;    // đèn đỏ nhỏ, sáng khi chân ở mức THẤP
 static const char* AP_SSID = "BoDoCongSuat";
-static const char* AP_PASS = "vtb669dopower";  // nên đổi trước khi lắp thật (tối thiểu 8 ký tự)
+// mật khẩu WiFi riêng = mật khẩu thiết bị, mỗi bộ một mật khẩu (xem cfg.devPass)
 static const uint32_t WDT_SECONDS = 60;
 
 // ------------------------------------------------------------------ cài đặt lưu trong flash
@@ -38,7 +39,8 @@ struct Config {
   String wifiSsid;
   String wifiPass;
   uint8_t broker = 1;  // 0 = tắt, 1 = HiveMQ, 2 = EMQX (máy chủ MQTT công cộng để xem từ xa)
-  String devId;        // 8 ký tự ngẫu nhiên, đóng vai trò mật khẩu xem từ xa
+  String devId;        // 8 ký tự ngẫu nhiên, nằm trong mã QR
+  String devPass;      // 10 ký tự ngẫu nhiên, in dưới mã QR: mã hoá số liệu gửi đi và làm mật khẩu WiFi riêng
 };
 
 static const char* const SITE_URL = "https://kqviet1810.github.io/Power_measurement_module/";
@@ -62,6 +64,7 @@ static void loadConfig() {
   cfg.wifiPass = prefs.getString("wpass", "");
   cfg.broker = (uint8_t)prefs.getUInt("mq", 1);
   cfg.devId = prefs.getString("devid", "");
+  cfg.devPass = prefs.getString("dpass", "");
   prefs.end();
   if (cfg.broker > 2) cfg.broker = 1;
   if (cfg.devId.length() != 8) {  // lần đầu: tạo mã ngẫu nhiên (bỏ các ký tự dễ nhầm 0/O, 1/I)
@@ -72,6 +75,17 @@ static void loadConfig() {
     cfg.devId = id;
     prefs.begin("pwr", false);
     prefs.putString("devid", cfg.devId);
+    prefs.end();
+  }
+  if (cfg.devPass.length() != 10) {
+    WiFi.mode(WIFI_STA);  // bật sóng trước để bộ sinh số ngẫu nhiên của chip có nhiễu thật
+    static const char alpha[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    char pw[11];
+    for (int i = 0; i < 10; i++) pw[i] = alpha[esp_random() % 32];
+    pw[10] = 0;
+    cfg.devPass = pw;
+    prefs.begin("pwr", false);
+    prefs.putString("dpass", cfg.devPass);
     prefs.end();
   }
   if (cfg.s.addr < 1 || cfg.s.addr > 247) cfg.s.addr = 1;
@@ -242,6 +256,7 @@ static CmdHandler cmdHandler;
 static mqtt::Client mq(wnet, cmdHandler);
 static char topicLive[40], topicOnline[40], topicCmd[40];
 static bool mqttOn = false;
+static secure::Keys mqttKeys;
 static uint32_t lastMqttPub = 0;
 
 static String remoteLink() { return String(SITE_URL) + "#id=" + cfg.devId + (cfg.broker == 2 ? "&b=emqx" : ""); }
@@ -254,6 +269,7 @@ static void setupMqtt() {
   snprintf(topicCmd, sizeof topicCmd, "vtb669/%s/cmd", cfg.devId.c_str());
   char cid[24];
   snprintf(cid, sizeof cid, "vtb669-%s", cfg.devId.c_str());
+  secure::derive(cfg.devId.c_str(), cfg.devPass.c_str(), mqttKeys);
   mq.config(brokerHost(cfg.broker), 1883, cid, topicOnline, topicCmd);
   mqttOn = true;
 }
@@ -265,7 +281,14 @@ static void mqttPump() {
   if (mq.connected() && now - lastMqttPub >= 3000) {
     lastMqttPub = now;
     char buf[1100];
-    if (app->liveJson(buf, sizeof buf)) mq.publish(topicLive, buf, true, now);
+    size_t len = app->liveJson(buf, sizeof buf);
+    if (len && len < sizeof buf) {
+      static uint8_t sealed[sizeof buf + secure::OVERHEAD];
+      uint8_t nonce[secure::NONCE_LEN];
+      for (size_t i = 0; i < sizeof nonce; i++) nonce[i] = (uint8_t)esp_random();
+      size_t m = secure::seal(mqttKeys, nonce, buf, len, sealed, sizeof sealed);
+      if (m) mq.publishBytes(topicLive, sealed, m, true, now);
+    }
   }
 }
 
@@ -287,7 +310,7 @@ a{color:#1f6feb}
 <div id="msg" class="bad">Đang kết nối...</div>
 <div class="row">Mã thiết bị: <b>@@ID@@</b> &nbsp;<a href="@@LINK@@">Xem từ xa</a></div>
 <div class="row" style="flex-direction:column;align-items:flex-start;gap:6px"><canvas id="qr" width="1" height="1" style="width:190px;height:190px;image-rendering:pixelated;border-radius:8px"></canvas>
-<small>Quét mã QR bằng camera điện thoại (máy khác) để xem từ xa. Cần có Internet. Ai quét được mã này đều xem được số liệu.</small></div>
+<small>Quét mã QR bằng camera điện thoại (máy khác) để xem từ xa. Cần có Internet. Muốn xem còn phải nhập mật khẩu thiết bị in trên nhãn.</small></div>
 <div class="big"><span id="p">--</span> <small>kW</small></div>
 <div class="g">
 <div class="c"><span>Trung bình 15 phút</span><b id="avg">--</b></div>
@@ -508,7 +531,7 @@ static void startWifi() {
     Serial.printf("WiFi nhà máy: %s\n", WiFi.localIP().toString().c_str());
   } else {
     WiFi.mode(staConfigured ? WIFI_AP_STA : WIFI_AP);
-    WiFi.softAP(AP_SSID, AP_PASS);
+    WiFi.softAP(AP_SSID, cfg.devPass.c_str());
     if (staConfigured) WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
     Serial.printf("WiFi riêng '%s', mở http://%s/\n", AP_SSID, WiFi.softAPIP().toString().c_str());
   }
@@ -559,8 +582,8 @@ static void usbSendNet() {
   bool up = staConfigured && WiFi.status() == WL_CONNECTED;
   char ssid[100];
   usbcmd::jsonEscape(cfg.wifiSsid.c_str(), ssid, sizeof ssid);
-  Serial.printf("@NET {\"id\":\"%s\",\"broker\":%u,\"ssid\":\"%s\",\"connected\":%d,\"ip\":\"%s\",\"ap\":\"%s\"}\n", cfg.devId.c_str(),
-                (unsigned)cfg.broker, ssid, up ? 1 : 0, up ? WiFi.localIP().toString().c_str() : "", AP_SSID);
+  Serial.printf("@NET {\"id\":\"%s\",\"broker\":%u,\"ssid\":\"%s\",\"connected\":%d,\"ip\":\"%s\",\"ap\":\"%s\",\"pass\":\"%s\"}\n", cfg.devId.c_str(),
+                (unsigned)cfg.broker, ssid, up ? 1 : 0, up ? WiFi.localIP().toString().c_str() : "", AP_SSID, cfg.devPass.c_str());
 }
 
 static void usbCommand(const char* line) {
@@ -643,6 +666,7 @@ void setup() {
   setupWeb();
   setupMqtt();
   Serial.printf("Mã thiết bị: %s  (xem từ xa: %s)\n", prettyId().c_str(), remoteLink().c_str());
+  Serial.printf("Mật khẩu thiết bị (in dưới mã QR, cũng là mật khẩu WiFi %s): %s\n", AP_SSID, cfg.devPass.c_str());
   Serial.println("Sẵn sàng.");
 }
 

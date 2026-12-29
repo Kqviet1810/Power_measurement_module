@@ -72,6 +72,11 @@ MOCK_SERIAL = r"""
 })();
 """
 
+def open_conn(pg):
+    """Trên điện thoại phần kết nối được thu gọn: bấm nút đầu trang để mở. Máy tính: không làm gì."""
+    if pg.is_visible("#addBtn") and pg.get_attribute("#addBtn", "aria-expanded") != "true":
+        pg.click("#addBtn")
+
 def check(name, cond, extra=""):
     print(("  ok   " if cond else "  LỖI  ") + name + (" " + str(extra) if extra and not cond else ""))
     if not cond:
@@ -162,6 +167,18 @@ with sync_playwright() as pw:
         pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1800)
         check("mở trang là thấy ngay tab Trực tiếp", pg.is_visible("#tab-live") and not pg.is_visible("#tab-file"))
         check("dữ liệu mẫu chạy ngay (có số công suất)", pg.inner_text("#gNum").replace(",", "").replace(".", "").isdigit() and "mẫu" in pg.inner_text("#gMode").lower(), pg.inner_text("#gNum"))
+        if w < 620:
+            check("điện thoại: phần kết nối thu gọn", not pg.is_visible("#pairBox"))
+            fits = pg.evaluate("document.getElementById('liveSmall').getBoundingClientRect().bottom <= document.querySelector('.tabs').getBoundingClientRect().top")
+            check("điện thoại: công suất, ô số và ba pha nằm trọn một màn hình", fits)
+        if w < 620:
+            open_conn(pg); pg.mouse.click(w / 2, h - 200); pg.wait_for_timeout(200)
+            check("điện thoại: bấm ra ngoài thì bảng kết nối đóng", not pg.is_visible("#pairBox"))
+        pg.click("#tabbtn-chart"); pg.wait_for_timeout(400)
+        ink = pg.evaluate("""() => ['cvL','cvLI','cvLU'].map(id => { const c=document.getElementById(id); const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=4) if(d[i]) n++; return n; })""")
+        check("tab Biểu đồ vẽ đủ công suất, dòng, áp", pg.is_visible("#tab-chart") and min(ink) > 1000, ink)
+        pg.click("#tabbtn-live")
+        open_conn(pg)
         check("có nút quét QR và ô nhập mã", pg.is_visible("#scanBtn") and pg.is_visible("#devId"))
         pg.screenshot(path=os.path.join(OUT, f"first_{scheme}_{w}.png"), full_page=True)
         n1 = pg.evaluate("window.__vtb.live.id"); t1 = pg.inner_text("#liveFoot"); pg.wait_for_timeout(2200)
@@ -173,12 +190,6 @@ with sync_playwright() as pw:
         check("báo thiết bị trực tuyến", "trực tuyến" in pg.inner_text("#onlineBadge"), pg.inner_text("#onlineBadge"))
         check("msg được thoát HTML", "<b>" not in pg.inner_html("#liveFoot"))
         pg.screenshot(path=os.path.join(OUT, f"live_{scheme}_{w}.png"), full_page=True)
-        # đánh dấu mốc từ web
-        sub = subprocess.Popen(["mosquitto_sub", "-h", "127.0.0.1", "-t", "vtb669/UITEST01/cmd", "-C", "1", "-W", "6"], stdout=subprocess.PIPE, text=True)
-        pg.wait_for_timeout(300)
-        pg.fill("#markText", "Giữ nhiệt 1200"); pg.click("#markBtn")
-        out = sub.communicate(timeout=10)[0].strip()
-        check("lệnh đánh dấu mốc tới được thiết bị", out == "mark:Giữ nhiệt 1200", out)
         # thiết bị ngoại tuyến
         pub("vtb669/UITEST01/online", "offline"); pg.wait_for_timeout(600)
         check("báo thiết bị ngoại tuyến", "ngoại tuyến" in pg.inner_text("#liveMsg") and "ngoại tuyến" in pg.inner_text("#onlineBadge"), pg.inner_text("#liveMsg"))
@@ -187,7 +198,7 @@ with sync_playwright() as pw:
         pub("vtb669/UITEST01/live", LIVE.replace("108.4", "55.5").replace("2026-12-25 10:00:00", "2026-12-25 10:00:03")); pg.wait_for_timeout(600)
         check("cập nhật số liệu mới", "55,5" in pg.inner_text("#liveBig"), pg.inner_text("#liveBig")[:80])
         # mã QR của thiết bị: vẽ ra rồi giải mã ngược phải ra đúng đường dẫn
-        pg.click("#qrBtn"); pg.wait_for_timeout(300)
+        open_conn(pg); pg.click("#qrBtn"); pg.wait_for_timeout(300)
         qp = os.path.join(OUT, f"qr_{scheme}_{w}.png"); pg.locator("#qrCv").screenshot(path=qp)
         import cv2
         qimg = cv2.imread(qp); qv, _, _ = cv2.QRCodeDetector().detectAndDecode(cv2.resize(qimg, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST))
@@ -196,27 +207,55 @@ with sync_playwright() as pw:
         # quét QR bằng camera (giả lập BarcodeDetector và camera)
         pg.add_init_script("""window.BarcodeDetector = class { constructor(){} async detect(){ return [{rawValue:'https://kqviet1810.github.io/Power_measurement_module/#id=SCANTEST&b=hivemq'}]; } };
           navigator.mediaDevices.getUserMedia = async () => { const c=document.createElement('canvas'); c.width=64;c.height=64; return c.captureStream(5); };""")
-        pg.click("#discBtn"); pg.reload(); pg.wait_for_timeout(900)
-        pg.click("#scanBtn"); pg.wait_for_timeout(1500)
-        check("quét QR xong tự nối đúng thiết bị", "SCAN-TEST" in pg.inner_text("#devShow") and not pg.is_visible("#modal"), pg.inner_text("#devShow"))
+        open_conn(pg); pg.click("#discBtn"); pg.reload(); pg.wait_for_timeout(900)
+        open_conn(pg); pg.click("#scanBtn"); pg.wait_for_timeout(1500)
+        check("quét QR xong tự nối đúng thiết bị", "SCAN-TEST" in pg.inner_text("#devShow") and not pg.is_visible("#scanV"), pg.inner_text("#devShow"))
+        pg.wait_for_timeout(3500); pg.keyboard.press("Escape")   # hộp hỏi mật khẩu hiện sau khi nối được máy chủ
         # đổi thiết bị, mã sai, máy chủ không tới được
-        pg.click("#discBtn")
-        pg.fill("#devId", "a b;c"); pg.click("#connBtn")
+        open_conn(pg); pg.click("#discBtn")
+        open_conn(pg); pg.fill("#devId", "a b;c"); pg.click("#connBtn")
         check("mã không hợp lệ bị chặn", "không hợp lệ" in pg.inner_text("#liveMsg"))
         pg.goto(PAGE + "#id=UITEST01&b=ws%3A%2F%2F127.0.0.1%3A1"); pg.reload(); pg.wait_for_timeout(1800)
         check("máy chủ không tới được: báo lỗi, giao diện vẫn sống", "Thử lại sau" in pg.inner_text("#liveMsg"), pg.inner_text("#liveMsg"))
-        pg.click("#discBtn")
+        open_conn(pg); pg.click("#discBtn")
         subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", "vtb669/UITEST01/live", "-r", "-n"]); subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", "vtb669/UITEST01/online", "-r", "-n"])
         check("không có lỗi JS/console", not errs, errs[:3])
         ctx.close()
     # đọc qua cáp USB (Web Serial giả lập)
+    sealed = os.path.join(OUT, "sealed.bin")
+    with open(sealed, "wb") as fh: fh.write(bytes.fromhex("4531000102030405060708090a0b4ae6e9790d5508d4cb1f277141acd89eee520dd135830c8f4870bf185c3fcc367cd93e73e724c9921135ba64c4017ce4c9c19c5c2b57fd6413376dc455d0b414d9b549ad0ed51639c75e4db7fe1e53692273249d5ff292"))
+    mq = lambda *a: subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-r", "-t", *a], check=True)
+    mq("vtb669/UITEST01/live", "-f", sealed)
+    ctx = br.new_context(viewport={"width": 390, "height": 760}, has_touch=True, is_mobile=True); pg = ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    link = PAGE + "#id=UITEST01&b=ws%3A%2F%2F127.0.0.1%3A9001"
+    pg.goto(link); pg.wait_for_timeout(2500)
+    check("[mật khẩu] quét QR xong thì hỏi mật khẩu, chưa hiện số", pg.is_visible("#pwIn") and not pg.is_visible("#liveBody"))
+    pg.fill("#pwIn", "ABCDE99999"); pg.click("#pwOk"); pg.wait_for_timeout(600)
+    check("[mật khẩu] sai thì báo và vẫn hỏi", "không đúng" in pg.inner_text("#pwErr") and not pg.is_visible("#liveBody"))
+    pg.fill("#pwIn", "abcde23456"); pg.click("#pwOk"); pg.wait_for_timeout(600)
+    check("[mật khẩu] đúng thì hiện số liệu", not pg.is_visible("#modal") and pg.inner_text("#gNum") == "42,5", pg.inner_text("#gNum"))
+    pg.reload(); pg.wait_for_timeout(2500)
+    check("[mật khẩu] mở lại không phải nhập nữa", not pg.is_visible("#modal") and pg.inner_text("#gNum") == "42,5")
+    mq("vtb669/UITEST01/live", "-m", '{"p":999,"time":"x"}'); pg.wait_for_timeout(700)
+    check("[mật khẩu] tin giả không mã hoá bị bỏ qua", pg.inner_text("#gNum") == "42,5", pg.inner_text("#gNum"))
+    pg.click("#guideBtn"); pg.wait_for_timeout(300)
+    check("[hướng dẫn] nút quyển sách mở hướng dẫn", "Nối WiFi lần đầu" in pg.inner_text("#mBox") and "Đổi sang WiFi khác" in pg.inner_text("#mBox"))
+    pg.screenshot(path=os.path.join(OUT, "guide.png")); pg.keyboard.press("Escape")
+    mq("vtb669/UITEST01/live", "-n")
+    pg.goto(PAGE + "#id=NODATA22&b=ws%3A%2F%2F127.0.0.1%3A9001"); pg.reload(); pg.wait_for_timeout(2500)
+    pg.fill("#pwIn", "ABCDE23456"); pg.click("#pwOk"); pg.wait_for_timeout(8500)
+    check("[wifi lần đầu] bộ đo chưa lên mạng thì hiện hướng dẫn nối WiFi", pg.is_visible("#wifiHelp") and "BoDoCongSuat" in pg.inner_text("#mBox"))
+    pg.screenshot(path=os.path.join(OUT, "wifihelp.png"))
+    check("[mật khẩu] không lỗi JS", not errs, errs); ctx.close()
+
     for mode in ("esp", "meter", "swap", "silent"):
         ctx = br.new_context(viewport={"width": 1280, "height": 900}, color_scheme="dark")
         pg = ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.add_init_script(MOCK_SERIAL + "window.__mock=%r;" % mode)
         pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1200)
-        pg.click("#usbBtn"); pg.wait_for_timeout(200)
+        open_conn(pg); pg.click("#usbBtn"); pg.wait_for_timeout(200)
         check(f"[usb {mode}] hộp thoại cáp USB mở", pg.is_visible("#uEsp") and pg.is_visible("#uMeter"))
         if mode == "esp":
             pg.click("#uEsp"); pg.wait_for_timeout(1800)
@@ -226,10 +265,7 @@ with sync_playwright() as pw:
             check("[usb esp] báo đang nhận qua USB", "USB" in pg.inner_text("#onlineBadge") and "USB" in pg.inner_text("#devShow"), pg.inner_text("#onlineBadge"))
             check("[usb esp] không có nhãn 'không rõ'", "không rõ" not in pg.inner_text("#badges"), pg.inner_text("#badges"))
             check("[usb esp] ẩn nút QR", not pg.is_visible("#qrBtn"))
-            pg.fill("#markText", "Moc USB"); pg.click("#markBtn"); pg.wait_for_timeout(300)
-            w = pg.evaluate("window.__serialLog.writes.map(a=>String.fromCharCode(...a)).join('')")
-            check("[usb esp] đánh dấu mốc gửi @MARK qua cáp", "@MARK Moc USB\n" in w, w)
-            pg.click("#discBtn"); pg.wait_for_timeout(500)
+            open_conn(pg); pg.click("#discBtn"); pg.wait_for_timeout(500)
             lg = pg.evaluate("window.__serialLog")
             check("[usb esp] Đổi thiết bị: đóng cổng và về dữ liệu mẫu", lg["closed"] == 1 and "mẫu" in pg.inner_text("#gMode").lower(), (lg["closed"], pg.inner_text("#gMode")))
         else:
@@ -244,11 +280,11 @@ with sync_playwright() as pw:
                 if mode == "swap": check("[usb swap] tự nhận word đảo", "word đảo" in pg.inner_text("#liveMsg"), pg.inner_text("#liveMsg"))
                 check(f"[usb {mode}] điện áp 220 V, dòng 400 A trong ô pha", "220" in pg.inner_text("#liveSmall") and "400" in pg.inner_text("#liveSmall"), pg.inner_text("#liveSmall")[:120])
                 check(f"[usb {mode}] vượt ngưỡng 50 kW được báo", pg.is_visible("#csvBtn") and pg.is_visible("#anaBtn"))
-                pg.fill("#markText", "Moc"); pg.click("#markBtn"); pg.wait_for_timeout(1800)
+                pg.wait_for_timeout(1800)
                 with pg.expect_download() as dl: pg.click("#csvBtn")
                 path = dl.value.path(); csv = open(path, encoding="utf-8-sig").read()
                 lines = csv.strip().splitlines()
-                check(f"[usb {mode}] CSV có tiêu đề và >= 2 dòng, đúng định dạng app", lines[0].startswith("Thời gian;P (kW);Điện năng (kWh)") and len(lines) >= 3 and lines[1].split(";")[1] == "100,000" and any(l.endswith(";Moc") for l in lines), lines[:3])
+                check(f"[usb {mode}] CSV có tiêu đề và >= 2 dòng, đúng định dạng app", lines[0].startswith("Thời gian;P (kW);Điện năng (kWh)") and len(lines) >= 3 and lines[1].split(";")[1] == "100,000", lines[:3])
                 if mode == "meter":
                     pg.click("#anaBtn"); pg.wait_for_timeout(800)
                     check("[usb meter] 'Phân tích phiên này' mở tab phân tích với dữ liệu", pg.is_visible("#tab-file") and "100" in pg.inner_text("#tab-file"), pg.inner_text("#tab-file")[:100])
@@ -262,7 +298,7 @@ with sync_playwright() as pw:
     pg.on("dialog", lambda d: d.accept())
     pg.add_init_script(MOCK_SERIAL + "window.__mock='meter';")
     pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
-    pg.click("#usbBtn"); pg.fill("#uInt", "1"); pg.fill("#uThr", "50"); pg.fill("#uHours", "0.0015"); pg.click("#uMeter")
+    open_conn(pg); pg.click("#usbBtn"); pg.fill("#uInt", "1"); pg.fill("#uThr", "50"); pg.fill("#uHours", "0.0015"); pg.click("#uMeter")
     pg.wait_for_timeout(2500)
     check("[phiên] đang ghi: có thanh trạng thái và nút Dừng đo", pg.is_visible("#recBar") and pg.inner_text("#discBtn") == "Dừng đo", pg.inner_text("#discBtn"))
     pg.screenshot(path=os.path.join(OUT, "recording.png"), full_page=True)
@@ -341,14 +377,12 @@ with sync_playwright() as pw:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.add_init_script(MOCK_USB)
     pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
-    pg.click("#usbBtn"); check("[webusb] Android: nút đọc cáp bấm được", pg.is_enabled("#uEsp"))
+    open_conn(pg); pg.click("#usbBtn"); check("[webusb] Android: nút đọc cáp bấm được", pg.is_enabled("#uEsp"))
     pg.click("#uEsp"); pg.wait_for_timeout(1500)
     lg = pg.evaluate("window.__usbLog")
     check("[webusb] hiện số liệu từ ESP32", pg.inner_text("#gNum") == "42,5", pg.inner_text("#gNum"))
     check("[webusb] CH340: đặt 115200 và nhả DTR/RTS", [0x9a, 0x1312, 0xcc83] in lg["ctl"] and [0xa4, 0xff, 0] in lg["ctl"] and lg["claimed"] == [0], lg["ctl"])
-    pg.fill("#markText", "Moc DT"); pg.click("#markBtn"); pg.wait_for_timeout(300)
-    check("[webusb] gửi được mốc xuống ESP32", "@MARK Moc DT\n" in pg.evaluate("window.__usbLog.written || ''"))
-    pg.click("#discBtn"); pg.wait_for_timeout(600)
+    open_conn(pg); pg.click("#discBtn"); pg.wait_for_timeout(600)
     check("[webusb] ngắt thì đóng thiết bị", pg.evaluate("window.__usbLog.closed") == 1)
     check("[webusb] không có lỗi JS", not errs, errs[:3])
     ctx.close()
@@ -357,7 +391,7 @@ with sync_playwright() as pw:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.add_init_script(MOCK_SERIAL + "window.__mock='esp';")
     pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
-    pg.click("#usbBtn"); pg.click("#uEsp"); pg.wait_for_timeout(3000)
+    open_conn(pg); pg.click("#usbBtn"); pg.click("#uEsp"); pg.wait_for_timeout(3000)
     check("[wifi] có nút WiFi và QR khi nối ESP32 qua cáp", pg.is_visible("#wifiBtn") and pg.is_visible("#qrBtn"))
     pg.click("#wifiBtn"); pg.wait_for_timeout(500)
     check("[wifi] báo tình trạng mạng", "chưa cài WiFi" in pg.inner_text("#wState"), pg.inner_text("#wState"))
@@ -382,7 +416,7 @@ with sync_playwright() as pw:
     ctx = br.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page()
     pg.add_init_script("Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined });")
     pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
-    pg.click("#usbBtn"); pg.wait_for_timeout(200)
+    open_conn(pg); pg.click("#usbBtn"); pg.wait_for_timeout(200)
     check("không có Web Serial: báo dùng Chrome/Edge, nút bị khóa", "Chrome hoặc Edge" in pg.inner_text("#mBox") and pg.is_disabled("#uEsp") and pg.is_disabled("#uMeter"))
     ctx.close()
     # chạm 2 ngón (mô phỏng bằng CDP) và in

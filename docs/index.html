@@ -14,21 +14,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
-  --bg:#101416;--bg2:#161b1f;--card:#191f23;--card2:#21292e;--fg:#edf1f2;--muted:#93a1a9;--line:#2d373e;--grid:#242d33;--track:#2a343a;
-  --accent:#4c9bf0;--accent-fg:#06121f;
-  --bad:#ff6166;--good:#3fbf7f;--warn:#f0a020;
-  --c1:#4c9bf0;--c2:#f08c3a;--c3:#3fbf7f;
-  --pa:#f2c230;--pb:#3fbf7f;--pc:#ff6166;
+  --bg:#0f1115;--bg2:#13161b;--card:#15181e;--card2:#1d2128;--fg:#e8eaee;--muted:#919aa8;--line:#272c35;--grid:#1f242c;--track:#272c35;
+  --accent:#6ea0ff;--accent-fg:#0a1020;--a1:var(--accent);
+  --bad:#f87171;--good:#4ade80;--warn:#fbbf24;
+  --c1:#6ea0ff;--c2:#f59e0b;--c3:#4ade80;
+  --pa:#eab308;--pb:#4ade80;--pc:#f87171;
   --font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --num:Bahnschrift,"DIN Alternate","Roboto Condensed","Segoe UI",system-ui,sans-serif;
-  --r:8px;
+  --r:12px;
 }
 @media (prefers-color-scheme:light){
-  :root:not([data-theme]){--bg:#e9edee;--bg2:#e1e6e8;--card:#ffffff;--card2:#f3f5f6;--fg:#10191e;--muted:#56666f;--line:#ccd5d9;--grid:#e3e8ea;--track:#dde4e7;
-    --accent:#1463bd;--accent-fg:#ffffff;--bad:#c9262f;--good:#14804f;--warn:#a96200;--c1:#1463bd;--c2:#c2590a;--c3:#14804f;--pa:#b98a00;--pb:#14804f;--pc:#c9262f}
+  :root:not([data-theme]){--bg:#f6f7f9;--bg2:#eef0f3;--card:#ffffff;--card2:#f5f6f8;--fg:#16181d;--muted:#656d7b;--line:#e7e9ed;--grid:#eff1f4;--track:#eceef2;
+    --accent:#2563eb;--accent-fg:#ffffff;--bad:#d02b20;--good:#15803d;--warn:#b45309;--c1:#2563eb;--c2:#d97706;--c3:#15803d;--pa:#ca8a04;--pb:#16a34a;--pc:#dc2626}
 }
-:root[data-theme="light"]{--bg:#e9edee;--bg2:#e1e6e8;--card:#ffffff;--card2:#f3f5f6;--fg:#10191e;--muted:#56666f;--line:#ccd5d9;--grid:#e3e8ea;--track:#dde4e7;
-  --accent:#1463bd;--accent-fg:#ffffff;--bad:#c9262f;--good:#14804f;--warn:#a96200;--c1:#1463bd;--c2:#c2590a;--c3:#14804f;--pa:#b98a00;--pb:#14804f;--pc:#c9262f;color-scheme:light}
+:root[data-theme="light"]{--bg:#f6f7f9;--bg2:#eef0f3;--card:#ffffff;--card2:#f5f6f8;--fg:#16181d;--muted:#656d7b;--line:#e7e9ed;--grid:#eff1f4;--track:#eceef2;
+    --accent:#2563eb;--accent-fg:#ffffff;--bad:#d02b20;--good:#15803d;--warn:#b45309;--c1:#2563eb;--c2:#d97706;--c3:#15803d;--pa:#ca8a04;--pb:#16a34a;--pc:#dc2626;color-scheme:light}
 :root[data-theme="dark"]{color-scheme:dark}
 :root.print-light.print-light.print-light{--bg:#fff;--card:#fff;--card2:#fff;--fg:#10191e;--muted:#56666f;--line:#c9d3db;--grid:#e1e7ec;--bad:#c9262f;--good:#14804f;--warn:#a96200;--c1:#1463bd;--c2:#c2590a;--c3:#14804f}
 *{box-sizing:border-box}
@@ -120,51 +120,51 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
 .cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;color:var(--muted)}
 .pill b{color:var(--fg)}
-.meter{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px}
-.mhead{padding:18px 22px 16px}
-.gtitle{color:var(--muted);display:flex;justify-content:space-between;gap:8px}
-.gread{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 28px;margin:2px 0 14px}
-.gval{display:flex;align-items:baseline;gap:10px}
-.gnum{font:600 clamp(4rem,15vw,7rem)/.95 var(--num);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.gunit{font:500 1.5rem var(--num);color:var(--muted)}
-.gstate{font-weight:600;font-size:1.05rem;padding-bottom:8px}
-.gstate.bad{color:var(--bad)}.gstate.good{color:var(--good)}.gstate.warn{color:var(--warn)}
-.scale{position:relative;padding:20px 0 0}
-.track{position:relative;height:22px;background:var(--track)}
-.track .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent);transition:width .5s ease}
-.gwrap.warn .fill{background:var(--warn)}.gwrap.bad .fill{background:var(--bad)}
-.thr{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1.5px;background:var(--bad)}
-.thr span{position:absolute;bottom:calc(100% + 1px);left:50%;transform:translateX(-50%);font:600 .8rem var(--num);color:var(--bad);white-space:nowrap}
-.avgm{position:absolute;top:100%;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom:9px solid var(--c2);transition:left .5s ease}
-.ticks{position:relative;height:30px;margin-top:2px;font:400 .78rem var(--num);color:var(--muted)}
-.ticks span{position:absolute;top:8px;transform:translateX(-50%)}
-.ticks span::before{content:"";position:absolute;left:50%;top:-8px;height:6px;width:1px;background:var(--muted)}
-.ticks span:first-child{transform:none}.ticks span:first-child::before{left:0}
-.ticks span:last-child{transform:translateX(-100%)}.ticks span:last-child::before{left:100%}
-.gkey{font-size:.8rem;color:var(--muted);margin:4px 0 0;display:flex;gap:16px;flex-wrap:wrap}
-.gkey i{display:inline-block;width:0;height:0;border:5px solid transparent;border-top:0;border-bottom:7px solid var(--c2);margin-right:5px}
-.gkey b{display:inline-block;width:3px;height:11px;background:var(--bad);margin-right:6px;vertical-align:-1px}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.mhead{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px 14px}
+.gtitle{color:var(--muted);display:flex;justify-content:space-between;gap:8px;font-size:.9rem}
+.gwrap{position:relative;max-width:330px;margin:4px auto 0}
+.gwrap svg{display:block;width:100%;height:auto;overflow:visible}
+.g-end{fill:var(--muted);font:400 13px var(--num);opacity:.8}
+.tk{stroke:var(--track);stroke-width:2.6;stroke-linecap:round;transition:stroke .35s}
+.tk.hot{stroke:color-mix(in srgb,var(--bad) 28%,var(--track))}
+.tk.on{stroke:var(--accent)}
+.gwrap.warn .tk.on{stroke:var(--warn)}
+.gwrap.bad .tk.on,.tk.on.hot{stroke:var(--bad)}
+.g-thr{stroke:var(--bad);stroke-width:2.5;stroke-linecap:round}
+.g-avg{fill:var(--fg)}
+.gcenter{position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none}
+.gnum{font:600 clamp(3.4rem,17vw,4.4rem)/1 var(--num);font-variant-numeric:tabular-nums}
+.gunit{font:500 1.15rem var(--num);color:var(--muted);margin-top:2px}
+.gthrt{font:600 .82rem var(--num);color:var(--bad);margin-top:6px;min-height:1.3em}
+.gstate{display:table;margin:6px auto 0;padding:5px 14px;border-radius:999px;background:var(--card2);font-weight:600;font-size:.92rem;text-align:center}
+.gstate.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.gstate.good{color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--card))}
+.gstate.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--card))}
+.gkey{font-size:.76rem;color:var(--muted);margin-top:10px;display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
+.gkey i{display:inline-block;width:9px;height:9px;border-radius:50%;border:3px solid var(--c2);margin-right:6px;vertical-align:-1px;box-sizing:content-box;width:5px;height:5px}
+.gkey b{display:inline-block;width:4px;height:12px;border-radius:2px;background:var(--bad);margin-right:6px;vertical-align:-2px}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .banner{border-radius:var(--r);padding:12px 16px;margin:0 0 14px;font-weight:700;color:#fff;background:#c9262f}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
-.kpi{padding:12px 22px;min-width:0;border-left:1px solid var(--line)}
-.kpi:first-child{border-left:0}
-.kpi .k{font-size:.82rem;color:var(--muted)}
-.kpi .v{font:600 clamp(1.5rem,4vw,2rem)/1.2 var(--num);font-variant-numeric:tabular-nums}
-.kpi .v small{font:500 .9rem var(--num);color:var(--muted)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.kpi .ic{color:var(--accent);margin-bottom:8px}
+.kpi:nth-child(1) .ic{color:var(--c2)}.kpi:nth-child(2) .ic{color:var(--bad)}.kpi:nth-child(3) .ic{color:var(--warn)}.kpi:nth-child(4) .ic{color:var(--good)}
+.kpi .k{font-size:.8rem;color:var(--muted);line-height:1.3}
+.kpi .v{font:600 clamp(1.45rem,6.4vw,2rem)/1.25 var(--num);font-variant-numeric:tabular-nums}
+.kpi .v small{font:500 .85rem var(--num);color:var(--muted)}
 .kpi .v.bad{color:var(--bad)}
+.kpi .s{font-size:.76rem;color:var(--muted);line-height:1.35}
 .kpi label.k{display:block}
-input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/1.2 var(--num);background:var(--card2)}
-.kpi .s{font-size:.78rem;color:var(--muted)}
-.phs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.ph{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0;--pcol:var(--line)}
+.phs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.ph{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0;--pcol:var(--line);border-top:3px solid var(--pcol)}
 .ph:nth-child(1){--pcol:var(--pa)}.ph:nth-child(2){--pcol:var(--pb)}.ph:nth-child(3){--pcol:var(--pc)}
-.ph{border-top:3px solid var(--pcol)}
 .ph .k{font-size:.82rem;color:var(--muted)}
-.ph .v{font:600 1.65rem/1.2 var(--num);font-variant-numeric:tabular-nums}
+.ph .v{font:600 1.6rem/1.2 var(--num);font-variant-numeric:tabular-nums}
 .ph .v small{font:500 .85rem var(--num);color:var(--muted)}
 .ph .u{font:500 .95rem var(--num);color:var(--muted)}
-.bar{height:4px;background:var(--track);margin:6px 0;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--pcol);transition:width .5s ease}
+.bar{height:6px;border-radius:99px;background:var(--track);margin:7px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--pcol);transition:width .5s ease}
 .recbar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:var(--r);background:var(--card);padding:10px 14px;margin-bottom:14px}
 .recbar span{color:var(--muted)}
 .sess{list-style:none;margin:0;padding:0}
@@ -188,27 +188,140 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
 .fgrid.wide1{grid-template-columns:1fr}
 .mbox input[type=password]{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card2);color:var(--fg)}
 .mbox .link{font-size:.78rem;word-break:break-all}
+.tab .ic{display:none}
 @media (max-width:860px){
-  .kpis{grid-template-columns:1fr 1fr}
-  .kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}
-  .phs{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media (max-width:520px){
-  .wrap{padding:0 12px}
-  .band .wrap{flex-wrap:wrap;gap:10px}
-  .sub{display:none}
-  .tabs{order:3;width:100%}.tab{flex:1}
+  .meter{grid-template-columns:1fr}
   .phs{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .ph{grid-column:span 2;padding:11px 10px}.ph:nth-child(n+4){grid-column:span 3}
-  .ph .v{font-size:1.12rem}.ph .u{font-size:.76rem}
-  .card .v{font-size:1.4rem}
-  canvas.ch{height:240px}canvas.ch.short{height:210px}
-  .pair{padding:14px}
-  .mhead{padding:14px 14px 12px}.kpi{padding:10px 14px}
-  .pair .pc{width:100%;display:grid;grid-template-columns:1fr auto;gap:8px}
-  .pair .pc #scanBtn,.pair .pc #usbBtn{grid-column:1/-1}
-  .pair input{width:100%;min-width:0}
+  .ph{grid-column:span 2}.ph:nth-child(n+4){grid-column:span 3}
 }
+/* ---------- lớp giao diện: tối giản như mặt đồng hồ đo, một màu nhấn, đỏ/cam chỉ để cảnh báo ---------- */
+#addBtn{display:none}
+.brand svg rect{fill:var(--fg)}.brand svg path{stroke:var(--card)}
+.btn{border-radius:10px;background:var(--card)}
+.btn.primary{background:var(--accent)}
+.tabs{background:var(--card2);border:0;border-radius:10px}
+.tab{border-radius:8px}
+.tab[aria-selected="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tsw{position:relative;flex:none;width:56px;height:30px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--card2);cursor:pointer}
+.tsw svg{position:absolute;top:7px;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;z-index:1;transition:stroke .3s,transform .4s}
+.tsw .sun{left:7px}.tsw .moon{right:7px}
+.tsw .knob{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .3s cubic-bezier(.34,1.4,.64,1)}
+.tsw[aria-checked="false"] .sun{stroke:var(--fg)}
+.tsw[aria-checked="true"] .knob{transform:translateX(26px)}
+.tsw[aria-checked="true"] .moon{stroke:var(--fg);transform:rotate(-12deg)}
+.tsw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.gthrt{color:var(--muted);font-weight:500}
+.gstate,.gstate.good,.gstate.warn,.gstate.bad{background:none;padding:0;border-radius:0;color:var(--fg)}
+.gstate::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:8px}
+.gstate.good::before{background:var(--good)}.gstate.warn::before{background:var(--warn)}.gstate.bad::before{background:var(--bad)}
+.gstate.bad{color:var(--bad)}.gstate.warn{color:var(--warn)}
+#gMode:not(:empty){border:1px solid var(--line);border-radius:999px;padding:0 9px;font-size:.74rem}
+.gkey i{width:0;height:0;border:5px solid transparent;border-bottom:8px solid var(--fg);border-top:0;border-radius:0}
+.iconbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);cursor:pointer}
+.iconbtn .ic{display:block;width:19px;height:19px}
+.pwin{width:100%!important;max-width:none!important;text-align:center;font:600 1.5rem var(--num)!important;letter-spacing:.12em;text-transform:uppercase}
+.wait{text-align:center}.wait p{margin:0 0 12px;color:var(--muted)}
+.guidebox{text-align:left;max-height:60vh;overflow:auto;margin-bottom:12px}
+.guidebox details{border-bottom:1px solid var(--line)}
+.guidebox summary{cursor:pointer;font-weight:600;padding:12px 0}
+.guidebox ol,.guidebox ul{padding-left:20px;margin:0 0 12px}.guidebox li{margin:5px 0}.guidebox p{margin:0 0 12px}
+#mBox ol{text-align:left;padding-left:20px}
+/* mỗi số một ô, màu nền nhạt để tách bạch */
+.kpis{gap:10px}
+.kpi,.ph{--tint:var(--muted);background:color-mix(in srgb,var(--tint) 11%,var(--card));border:1px solid color-mix(in srgb,var(--tint) 30%,transparent);border-radius:var(--r)}
+.kpi:nth-child(1){--tint:var(--c2)}.kpi:nth-child(2){--tint:var(--bad)}.kpi:nth-child(3){--tint:var(--accent)}.kpi:nth-child(4){--tint:#8b5cf6}
+.ph:nth-child(1){--tint:var(--pa)}.ph:nth-child(2){--tint:var(--pb)}.ph:nth-child(3){--tint:var(--pc)}
+.kpi .ic{display:none}
+.kpi .k,.ph .k{color:var(--fg);font-weight:500}
+.bar{height:4px}
+.foot{margin:0 0 12px}
+
+@media (max-width:620px){
+  body{background:var(--card);padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  .wrap{padding:0 16px}
+  .band{position:static;background:var(--card)}
+  .band .wrap{padding-top:10px;padding-bottom:8px;flex-wrap:nowrap;gap:10px}
+  .brand{min-width:0;flex:1;gap:9px}
+  .brand svg{width:28px;height:28px}
+  .band .wrap{gap:7px}
+  .tsw{width:52px}.tsw[aria-checked="true"] .knob{transform:translateX(22px)}
+  @media (max-width:389px){.brand svg{display:none}}
+  .brand h1{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{display:none}
+  #addBtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:30px;padding:2px 11px;border-radius:999px;font-size:.84rem}
+  #addBtn i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  #addBtn.ok i{background:var(--good)}#addBtn.bad i{background:var(--bad)}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:0}
+  .tab,.tab[aria-selected="true"]{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;font-size:.72rem;font-weight:500;background:none;box-shadow:none;min-height:48px}
+  .tab[aria-selected="true"]{color:var(--accent);font-weight:600}
+  .tab .ic{display:block;width:21px;height:21px}
+  main{padding-top:4px}
+  .btn{min-height:44px}
+  .btn.small{min-height:36px;padding-left:10px;padding-right:10px}
+  .panel,.drop{padding:14px}
+
+  /* phần kết nối chỉ hiện khi bấm nút trên đầu trang; phần còn lại mờ đi */
+  #tab-live:not(.sheet)>#pairBox,#tab-live:not(.sheet)>#connBar{display:none}
+  #tab-live.sheet>#pairBox,#tab-live.sheet>#connBar{position:relative;z-index:40;background:var(--card);border:1px solid var(--line);margin-bottom:10px;box-shadow:0 0 0 100vmax rgba(10,14,24,.4);animation:tabin .2s ease-out}
+  #tab-live.sheet{animation:none}
+  #tab-live.sheet>#liveMsg.bad{position:relative;z-index:41;background:var(--card);border-radius:10px;padding:8px 12px}
+  .pair .pt{flex-basis:100%;min-width:0}
+  .pair .pt span{display:none}
+  .pair .pc{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pair .pc #scanBtn,.pair .pc #usbBtn{grid-row:1}
+  .pair input{grid-row:2;width:100%;min-width:0}.pair .pc #connBtn{grid-row:2}
+  #tab-live.demo>#liveMsg:not(.bad):not(.warn){display:none}
+  #tab-live>.msg{font-size:.78rem;margin:0 0 8px!important}
+
+  /* trang chính: đồng hồ nhỏ gọn, các ô số chiếm phần còn lại của màn hình */
+  .badges{gap:6px;margin:0}
+  .badge{font-size:.74rem;padding:3px 9px}
+  .badge.ok{display:none}
+  .badges:has(.badge:not(.ok)){margin-bottom:8px}
+  .banner{font-size:.82rem;padding:7px 10px;margin-bottom:8px}
+  .meter{display:flex;flex-direction:column;gap:8px;margin:0 0 8px;min-height:calc(100vh - 252px);min-height:calc(100dvh - 252px)}
+  .mhead{background:none;border:0;padding:0;position:relative}
+  .gtitle{position:absolute;right:0;top:0;min-height:0;font-size:.74rem;z-index:1}
+  .gtitle span:first-child{display:none}
+  .gwrap{width:100%;max-width:min(206px,27vh);min-width:168px;margin:0 auto}
+  .gwrap svg text.g-end{font-size:15px}
+  .gnum{font-size:min(2.8rem,5.8vh);font-weight:600;letter-spacing:-.01em}
+  .gunit{font-size:.85rem;margin-top:0}
+  .gthrt{display:none}
+  .gstate{margin:-4px auto 0;font-size:.86rem;font-weight:500}
+  .gkey{display:none}
+  .kpis{flex:1;grid-auto-rows:1fr;gap:8px;background:none;border:0;overflow:visible}
+  .kpi{padding:8px 12px;justify-content:center}
+  .kpi .k{font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:clamp(1.5rem,4.4vh,2rem);line-height:1.3;white-space:nowrap;font-weight:600}
+  .kpi .s{display:none}
+  input[type=number].thrin{width:3.3em;min-height:0;height:1.3em;padding:0;font-size:inherit;font-family:var(--num);font-weight:600;background:none;border:0;border-bottom:1px dashed var(--muted);border-radius:0}
+  .phs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 10px}
+  .ph{grid-column:span 2;padding:8px 4px;text-align:center}
+  .ph .k{font-size:.74rem}
+  .ph .v{font-size:1.45rem;line-height:1.3}
+  .ph .u{font-size:.86rem;font-weight:500}
+  .ph .bar{display:none}
+  .ph:nth-child(n+4){grid-column:span 3;display:flex;justify-content:center;align-items:baseline;gap:8px;padding:6px 4px}
+  .ph:nth-child(n+4) .v{font-size:1.1rem}
+  .foot{font-size:.74rem}
+  #tab-live.demo .foot{display:none}
+  .card .v{font-size:1.4rem}
+
+  /* đánh dấu mốc và biểu đồ: phẳng, không khung */
+  #liveBody>.panel{border:0;padding:4px 0 14px;background:none}
+  #tab-chart .chartbox{border:0;border-radius:0;background:none;padding:8px 0 6px;margin:0}
+  #tab-chart .chartbox+.chartbox{border-top:1px solid var(--line)}
+  .chartbox h2{font-size:.86rem;margin-bottom:4px;justify-content:space-between}
+  .legend{font-size:.74rem;gap:4px 10px}
+  .legend i{width:8px;height:8px}
+  canvas.ch{height:240px}canvas.ch.short{height:220px}
+  #tab-chart canvas.ch{margin-left:-10px;width:calc(100% + 10px);height:max(190px,31vh)}
+  #tab-chart canvas.ch.short{height:max(160px,24vh)}
+}
+main:not([hidden]){animation:tabin .2s ease-out}
+@keyframes tabin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{
   @page{size:A4 landscape;margin:10mm}
@@ -241,10 +354,13 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
         </div>
       </div>
       <div class="tabs" role="tablist">
-        <button class="tab" role="tab" id="tabbtn-live" data-tab="live" aria-selected="true" type="button">Trực tiếp</button>
-        <button class="tab" role="tab" id="tabbtn-file" data-tab="file" aria-selected="false" type="button">Xem file CSV</button>
+        <button class="tab" role="tab" id="tabbtn-live" data-tab="live" aria-selected="true" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4"/></svg>Trực tiếp</button>
+        <button class="tab" role="tab" id="tabbtn-chart" data-tab="chart" aria-selected="false" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 3 3 5-7"/></svg>Biểu đồ</button>
+        <button class="tab" role="tab" id="tabbtn-file" data-tab="file" aria-selected="false" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 17v-4M12 17v-7M15 17v-2"/></svg>File CSV</button>
       </div>
-      <button class="btn small" id="themeBtn" type="button" title="Đổi giao diện sáng/tối">Giao diện</button>
+      <button class="btn small" id="addBtn" type="button" aria-expanded="false"><i></i><span id="addTxt">Kết nối</span></button>
+      <button class="iconbtn" id="guideBtn" type="button" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg></button>
+      <button class="tsw" id="themeBtn" type="button" role="switch" aria-checked="false" aria-label="Nền tối" title="Đổi nền sáng/tối"><span class="knob"></span><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
     </header>
   </div>
 </div>
@@ -318,6 +434,28 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
     </div>
   </main>
 
+  <!-- ===================== TAB BIỂU ĐỒ ===================== -->
+  <main id="tab-chart" hidden>
+    <div class="panel chartbox">
+      <h2>Công suất (kW)
+        <span class="legend"><span><i style="background:var(--c1)"></i>Tức thời</span><span><i style="background:var(--c2)"></i>Trung bình 15 phút</span></span>
+      </h2>
+      <canvas class="ch" id="cvL" role="img" aria-label="Biểu đồ công suất trực tiếp"></canvas>
+    </div>
+    <div class="panel chartbox">
+      <h2>Dòng điện 3 pha (A)
+        <span class="legend"><span><i style="background:var(--pa)"></i>Pha A</span><span><i style="background:var(--pb)"></i>Pha B</span><span><i style="background:var(--pc)"></i>Pha C</span></span>
+      </h2>
+      <canvas class="ch short" id="cvLI" role="img" aria-label="Biểu đồ dòng điện trực tiếp"></canvas>
+    </div>
+    <div class="panel chartbox">
+      <h2>Điện áp 3 pha (V)
+        <span class="legend"><span><i style="background:var(--pa)"></i>Pha A</span><span><i style="background:var(--pb)"></i>Pha B</span><span><i style="background:var(--pc)"></i>Pha C</span></span>
+      </h2>
+      <canvas class="ch short" id="cvLU" role="img" aria-label="Biểu đồ điện áp trực tiếp"></canvas>
+    </div>
+  </main>
+
   <!-- ===================== TAB LIVE ===================== -->
   <main id="tab-live">
     <div id="pairBox" class="panel pair">
@@ -339,6 +477,11 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
     </div>
     <p class="msg" id="liveMsg" role="status" aria-live="polite" style="margin:0 0 12px">Dữ liệu mẫu đang chạy.</p>
 
+    <div class="panel wait" id="waitBox" hidden>
+      <p>Đang chờ số liệu từ bộ đo.</p>
+      <div class="row"><button class="btn primary" id="waitPw" type="button">Nhập mật khẩu</button><button class="btn" id="waitGuide" type="button">Cách nối WiFi</button></div>
+    </div>
+
     <div id="liveBody">
       <div class="banner" id="overBanner" hidden>VƯỢT NGƯỠNG</div>
       <div class="badges" id="badges"></div>
@@ -346,20 +489,24 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
       <div class="meter">
         <section class="mhead" id="liveBig" aria-label="Công suất hiện tại">
           <div class="gtitle"><span>Công suất tức thời</span><span id="gMode"></span></div>
-          <div class="gread"><div class="gval"><div class="gnum" id="gNum">--</div><div class="gunit">kW</div></div><div class="gstate" id="gState"></div></div>
           <div class="gwrap" id="gWrap">
-            <div class="scale" role="img" aria-label="Thước công suất so với ngưỡng">
-              <div class="track"><div class="fill" id="gVal"></div><div class="thr" id="gThr" hidden><span id="gThrT"></span></div><div class="avgm" id="gAvg" hidden></div></div>
-              <div class="ticks" id="gTicks"></div>
-            </div>
+            <svg viewBox="0 0 300 262" role="img" aria-label="Vòng đo công suất so với ngưỡng">
+              <g id="gTicks"></g>
+              <line class="g-thr" id="gThr" visibility="hidden"/>
+              <path class="g-avg" id="gAvg" d="M0 0L-6 -10L6 -10Z" visibility="hidden"/>
+              <text class="g-end" x="66" y="256" text-anchor="middle">0</text>
+              <text class="g-end" id="gMax" x="234" y="256" text-anchor="middle">--</text>
+            </svg>
+            <div class="gcenter"><div class="gnum" id="gNum">--</div><div class="gunit">kW</div><div class="gthrt" id="gThrT"></div></div>
           </div>
+          <div class="gstate" id="gState"></div>
           <div class="gkey"><span><b></b>Ngưỡng điện lực</span><span><i></i>Trung bình 15 phút</span></div>
         </section>
         <div class="kpis" id="kpis">
-          <div class="kpi"><div class="k">Trung bình 15 phút</div><div class="v" id="kAvg">--</div><div class="s" id="kAvgS"></div></div>
-          <div class="kpi"><label class="k" for="kThr">Ngưỡng của điện lực (bấm để sửa)</label><div class="v"><input id="kThr" class="thrin" type="number" min="0" step="1" inputmode="decimal" placeholder="chưa đặt"> <small>kW</small></div><div class="s" id="kThrS"></div></div>
-          <div class="kpi"><div class="k">Điện năng trên đồng hồ</div><div class="v" id="kKwh">--</div></div>
-          <div class="kpi"><div class="k">Đỉnh từ lúc bật</div><div class="v" id="kPeak">--</div></div>
+          <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3 0 3-10 6-10s3 8 6 8 3-5 6-5"/></svg><div class="k">Trung bình 15 phút</div><div class="v" id="kAvg">--</div><div class="s" id="kAvgS"></div></div>
+          <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3zM12 10v4M12 16.5v.5"/></svg><label class="k" for="kThr">Ngưỡng điện lực</label><div class="v"><input id="kThr" class="thrin" type="number" min="0" step="1" inputmode="decimal" placeholder="chưa đặt"> <small>kW</small></div><div class="s" id="kThrS"></div></div>
+          <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13h6l-1 9 9-12h-6z"/></svg><div class="k">Điện năng đồng hồ</div><div class="v" id="kKwh">--</div></div>
+          <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-10 4 5 3-7 5 12zM16 4h4v4"/></svg><div class="k">Đỉnh từ lúc bật</div><div class="v" id="kPeak">--</div></div>
         </div>
       </div>
       <div class="phs" id="liveSmall">
@@ -369,21 +516,7 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
         <div class="ph"><div class="k"><span>Hệ số công suất</span></div><div class="v" id="kPf">--</div></div>
         <div class="ph"><div class="k"><span>Tần số</span></div><div class="v" id="kHz">--</div></div>
       </div>
-      <div class="panel chartbox">
-        <h2>Công suất gần đây
-          <span class="legend"><span><i style="background:var(--c1)"></i>P tức thời (kW)</span><span><i style="background:var(--c2)"></i>Trung bình 15 phút</span></span>
-        </h2>
-        <canvas class="ch short" id="cvL" role="img" aria-label="Biểu đồ công suất trực tiếp"></canvas>
-        <p class="hint" id="liveFoot" style="margin:6px 0 0"></p>
-      </div>
-      <div class="panel">
-        <h2>Đánh dấu giai đoạn</h2>
-        <div class="markrow">
-          <input type="text" id="markText" maxlength="30" placeholder="Ví dụ: Giữ nhiệt 1200">
-          <button class="btn primary" id="markBtn" type="button">Đánh dấu mốc</button>
-        </div>
-        <p class="hint" id="markMsg">Mốc được ghi vào dòng dữ liệu kế tiếp trên thẻ SD, và hiện trong báo cáo theo giai đoạn.</p>
-      </div>
+      <p class="hint foot" id="liveFoot"></p>
     </div>
 
     <div class="panel" id="sessBox" hidden>
@@ -391,22 +524,9 @@ input[type=number].thrin{width:5.5em;min-height:38px;padding:0 8px;font:600 1em/
       <p class="hint">Phiên đọc thẳng đồng hồ được lưu tự động trong trình duyệt. Tải về Excel hoặc CSV để giữ lâu dài.</p>
       <ul class="sess" id="sessList"></ul>
     </div>
-
-    <details class="guide" id="advGuide">
-      <summary>Không kết nối được, hoặc muốn biết số liệu đi đường nào</summary>
-      <ol>
-        <li>Bộ đo phải nối WiFi có Internet (đặt ở trang Cài đặt của bộ đo). Nếu chỉ phát WiFi riêng thì xem tại <code>http://192.168.4.1/</code> khi điện thoại nối vào WiFi đó.</li>
-        <li>Số liệu đi qua máy chủ trung gian MQTT công cộng. Chọn đúng máy chủ đã chọn trong Cài đặt của bộ đo: <select id="brokerSel"><option value="hivemq">HiveMQ (mặc định)</option><option value="emqx">EMQX</option></select></li>
-        <li>Mã thiết bị gồm 8 ký tự ngẫu nhiên và hoạt động như mật khẩu: ai có mã (hoặc quét được mã QR) thì xem được số liệu công suất. Đừng đăng mã ở nơi công khai.</li>
-        <li>Máy chủ công cộng không cam kết hoạt động liên tục. Dữ liệu đầy đủ luôn nằm trong thẻ SD của bộ đo.</li>
-        <li>Không có Internet tại xưởng? Bấm "Cáp USB" để đọc thẳng qua cáp: từ ESP32 (cắm USB) hoặc từ đồng hồ (qua USB-RS485). Dùng Chrome hoặc Edge trên máy tính, hoặc Chrome trên điện thoại Android với cáp OTG.</li>
-      </ol>
-    </details>
   </main>
   <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="mbox" id="mBox"></div></div>
 
-  <footer>File CSV và phiên đo nằm trên máy của bạn, không gửi đi đâu. Mở trang một lần là lần sau dùng được cả khi không có mạng.
-    <br><button class="btn small" id="saveSelf" type="button" style="margin-top:10px">Tải trang này về để dùng offline</button> <span class="hint" id="saveMsg"></span></footer>
 </div>
 
 <!-- ============================ LÕI XỬ LÝ (không phụ thuộc giao diện, được kiểm thử bằng Node) ============================ -->
@@ -839,17 +959,15 @@ const QR = (function () {
 /*QR-END*/
 
 /* ---------- giao diện sáng/tối ---------- */
-const THEMES = ['auto', 'light', 'dark'], THEME_NAME = { auto: 'Tự động', light: 'Sáng', dark: 'Tối' };
-let theme = lsGet('vtb669.theme');
-if (THEMES.indexOf(theme) < 0) theme = 'dark';
+let theme = lsGet('vtb669.theme') === 'dark' ? 'dark' : 'light';
 function applyTheme() {
-  if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', theme);
-  $('themeBtn').textContent = 'Nền: ' + THEME_NAME[theme];
+  document.documentElement.setAttribute('data-theme', theme);
+  $('themeBtn').setAttribute('aria-checked', String(theme === 'dark'));
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#15181e' : '#ffffff');
   redrawAll();
 }
 $('themeBtn').addEventListener('click', function () {
-  theme = THEMES[(THEMES.indexOf(theme) + 1) % 3];
+  theme = theme === 'dark' ? 'light' : 'dark';
   lsSet('vtb669.theme', theme);
   applyTheme();
 });
@@ -1015,7 +1133,7 @@ class Chart {
       }
     }
     flush();
-    ctx.strokeStyle = color; ctx.lineWidth = width || 1.5; ctx.lineJoin = 'round';
+    ctx.strokeStyle = color; ctx.lineWidth = width || 1.25; ctx.lineJoin = 'round';
     ctx.setLineDash(dash || []);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -1070,7 +1188,6 @@ class Chart {
     let lastDay = -1;
     for (let tk = Math.ceil((x0 + off) / xs) * xs - off; tk <= x1 + 1e-6; tk += xs) {
       const x = Math.round(xOf(tk)) + 0.5;
-      ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
       const d = new Date(tk * 1000);
       let lab = xs >= 86400 ? Core.pad(d.getDate()) + '/' + Core.pad(d.getMonth() + 1)
         : (xs < 60 ? Core.fmtHMS(tk) : Core.pad(d.getHours()) + ':' + Core.pad(d.getMinutes()));
@@ -1082,7 +1199,7 @@ class Chart {
       lastDay = day;
     }
     // khung
-    ctx.strokeStyle = P.line; ctx.strokeRect(L + 0.5, T + 0.5, pw, ph);
+    ctx.strokeStyle = P.line; ctx.beginPath(); ctx.moveTo(L, T + ph + 0.5); ctx.lineTo(L + pw, T + ph + 0.5); ctx.stroke();
 
     ctx.save();
     ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
@@ -1116,7 +1233,7 @@ class Chart {
     // đường ngưỡng
     if (thr > 0) {
       const y = Math.round(yOf(thr)) + 0.5;
-      ctx.strokeStyle = P.bad; ctx.lineWidth = 1.5; ctx.setLineDash([7, 4]);
+      ctx.strokeStyle = P.bad; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
       ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); ctx.setLineDash([]);
     }
     // các đường
@@ -1178,7 +1295,7 @@ class Chart {
 
 /* ---------- trạng thái chế độ xem file ---------- */
 const grp = new Group();
-const chP = new Chart($('cvP'), grp, { series: [{ k: 'p', name: 'P', c: 0 }, { k: 'dem', name: 'TB 15 phút', c: 1, w: 2 }], unit: 'kW', dec: 2, zero: true, thr: true, labels: true, left: 54 });
+const chP = new Chart($('cvP'), grp, { series: [{ k: 'p', name: 'P', c: 0 }, { k: 'dem', name: 'TB 15 phút', c: 1, w: 1.5 }], unit: 'kW', dec: 2, zero: true, thr: true, labels: true, left: 54 });
 const chI = new Chart($('cvI'), grp, { series: [{ k: 'ia', name: 'Ia', c: 3 }, { k: 'ib', name: 'Ib', c: 4 }, { k: 'ic', name: 'Ic', c: 5 }], unit: 'A', dec: 1, left: 54, minSpan: 10 });
 const chU = new Chart($('cvU'), grp, { series: [{ k: 'ua', name: 'Ua', c: 3 }, { k: 'ub', name: 'Ub', c: 4 }, { k: 'uc', name: 'Uc', c: 5 }], unit: 'V', dec: 1, left: 54, minSpan: 20 });
 function redrawAll() { grp.draw(); liveGrp.draw(); }
@@ -1365,7 +1482,8 @@ $('dlReport').addEventListener('click', function () {
 
 /* ---------- tab ---------- */
 function setTab(name) {
-  for (const t of ['file', 'live']) {
+  setSheet(false);
+  for (const t of ['file', 'live', 'chart']) {
     $('tab-' + t).hidden = t !== name;
     $('tabbtn-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false');
   }
@@ -1373,31 +1491,82 @@ function setTab(name) {
 }
 document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); }); });
 
-/* ---------- tải chính trang này về ---------- */
-async function saveSelf(msgEl) {
-  const set = function (t) { msgEl.textContent = t; };
-  try {
-    const url = location.href.split('#')[0];
-    if (/^https?:/.test(location.protocol)) {
-      const r = await fetch(url, { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      download('bo_do_cong_suat.html', await r.text(), 'text/html;charset=utf-8');
-      set('Đã tải. Mở file vừa tải bằng trình duyệt để xem CSV khi không có mạng.');
-    } else {
-      set('Bạn đang mở trang từ file sẵn rồi, không cần tải lại. Dùng thẳng file này.');
-    }
-  } catch (e) {
-    set('Không tải được tự động. Hãy dùng Ctrl+S (Lưu trang) hoặc menu của trình duyệt để lưu trang này thành file HTML.');
+/*SEC-BEGIN*/
+/* Giải số liệu bộ đo gửi qua máy chủ công cộng. Định dạng: xem firmware/esp32_power_logger/secure.h */
+const Sec = (function () {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const W = new Uint32Array(64);
+  const enc = function (s) { return new TextEncoder().encode(s); };
+  function join() {
+    let n = 0; for (const a of arguments) n += a.length;
+    const out = new Uint8Array(n); let o = 0;
+    for (const a of arguments) { out.set(a, o); o += a.length; }
+    return out;
   }
-}
-$('saveSelf').addEventListener('click', function () { saveSelf($('saveMsg')); });
+  function sha256(data) {
+    const n = data.length, len = ((n + 72) >> 6) << 6, m = new Uint8Array(len), v = new DataView(m.buffer);
+    m.set(data); m[n] = 0x80;
+    v.setUint32(len - 8, Math.floor(n / 0x20000000)); v.setUint32(len - 4, (n << 3) >>> 0);
+    const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const r = function (x, k) { return (x >>> k) | (x << (32 - k)); };
+    for (let off = 0; off < len; off += 64) {
+      for (let i = 0; i < 16; i++) W[i] = v.getUint32(off + 4 * i);
+      for (let i = 16; i < 64; i++) W[i] = W[i - 16] + (r(W[i - 15], 7) ^ r(W[i - 15], 18) ^ (W[i - 15] >>> 3)) + W[i - 7] + (r(W[i - 2], 17) ^ r(W[i - 2], 19) ^ (W[i - 2] >>> 10));
+      let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], x = H[7];
+      for (let i = 0; i < 64; i++) {
+        const t1 = (x + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+        const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        x = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      [a, b, c, d, e, f, g, x].forEach(function (y, i) { H[i] = (H[i] + y) | 0; });
+    }
+    const out = new Uint8Array(32), ov = new DataView(out.buffer);
+    H.forEach(function (y, i) { ov.setUint32(4 * i, y >>> 0); });
+    return out;
+  }
+  function hmac(key, msg) {
+    const ip = new Uint8Array(64), op = new Uint8Array(64);
+    for (let i = 0; i < 64; i++) { ip[i] = (key[i] || 0) ^ 0x36; op[i] = (key[i] || 0) ^ 0x5c; }
+    return sha256(join(op, sha256(join(ip, msg))));
+  }
+  function derive(id, pass) {
+    const p = enc(pass);
+    let h = sha256(enc('vtb669:' + id + ':' + pass));
+    for (let i = 0; i < 20000; i++) h = sha256(join(h, p));
+    return { enc: hmac(h, enc('enc')), mac: hmac(h, enc('mac')) };
+  }
+  function isSealed(u) { return u.length >= 30 && u[0] === 69 && u[1] === 49; }   // 'E' '1'
+  function open(k, u) {
+    if (!isSealed(u)) return null;
+    const nonce = u.subarray(2, 14), c = u.subarray(14, u.length - 16), tag = u.subarray(u.length - 16);
+    const want = hmac(k.mac, join(nonce, c));
+    let diff = 0; for (let i = 0; i < 16; i++) diff |= want[i] ^ tag[i];
+    if (diff) return null;
+    const out = new Uint8Array(c.length), be = new Uint8Array(4);
+    let ks;
+    for (let i = 0; i < c.length; i++) {
+      if (i % 32 === 0) { new DataView(be.buffer).setUint32(0, i / 32); ks = hmac(k.enc, join(nonce, be)); }
+      out[i] = c[i] ^ ks[i % 32];
+    }
+    return new TextDecoder().decode(out);
+  }
+  function norm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  return { derive: derive, open: open, isSealed: isSealed, norm: norm };
+})();
+/*SEC-END*/
 
 /* ---------- chế độ xem trực tiếp ---------- */
 const liveGrp = new Group();
 liveGrp.minSpan = 20;
-const liveData = { t: [], p: [], dem: [], gapMax: 30, thr: 0, labels: [], labelT: [] };
-const chL = new Chart($('cvL'), liveGrp, { series: [{ k: 'p', name: 'P', c: 0 }, { k: 'dem', name: 'TB 15 phút', c: 1, w: 2 }], unit: 'kW', dec: 2, zero: true, thr: true, left: 54 });
-chL.setData(liveData);
+const liveData = { t: [], p: [], dem: [], ia: [], ib: [], ic: [], ua: [], ub: [], uc: [], gapMax: 30, thr: 0, labels: [], labelT: [] };
+const chL = new Chart($('cvL'), liveGrp, { series: [{ k: 'p', name: 'P', c: 0 }, { k: 'dem', name: 'TB 15 phút', c: 1, w: 1.5 }], unit: 'kW', dec: 2, zero: true, thr: true, left: 54 });
+const LIVE_EXTRA = ['ia', 'ib', 'ic', 'ua', 'ub', 'uc'];
+const LIVE_KEYS = ['t', 'p', 'dem'].concat(LIVE_EXTRA);
+function clearLive() { for (const k of LIVE_KEYS) liveData[k].length = 0; }
+const phaseSeries = function (k) { return [0, 1, 2].map(function (n) { return { k: k + 'abc'[n], name: k.toUpperCase() + 'abc'[n], c: 3 + n }; }); };
+const chLI = new Chart($('cvLI'), liveGrp, { series: phaseSeries('i'), unit: 'A', dec: 1, left: 54, minSpan: 10 });
+const chLU = new Chart($('cvLU'), liveGrp, { series: phaseSeries('u'), unit: 'V', dec: 1, left: 54, minSpan: 20 });
+chL.setData(liveData); chLI.setData(liveData); chLU.setData(liveData);
 
 /* ---------- kết nối: MQTT qua WebSocket tới máy chủ trung gian, ESP32 đẩy số liệu lên đó ---------- */
 const BROKERS = { hivemq: 'wss://broker.hivemq.com:8884/mqtt', emqx: 'wss://broker.emqx.io:8084/mqtt' };
@@ -1440,8 +1609,35 @@ const MQ = {
   }
 };
 
+function setSheet(open) { $('tab-live').classList.toggle('sheet', open); $('addBtn').setAttribute('aria-expanded', String(open)); }
+$('addBtn').addEventListener('click', () => {
+  const hidden = $('tab-live').offsetParent === null;
+  if (hidden) $('tabbtn-live').click();
+  setSheet(hidden || !$('tab-live').classList.contains('sheet'));
+  window.scrollTo(0, 0);
+});
+['scanBtn', 'usbBtn', 'wifiBtn', 'qrBtn', 'discBtn'].forEach(id => $(id).addEventListener('click', () => setSheet(false)));
+// bấm ra ngoài bảng kết nối: đóng bảng, không kích hoạt thứ nằm dưới
+document.addEventListener('click', function (e) {
+  if (!$('tab-live').classList.contains('sheet') || !$('addBtn').offsetParent) return;
+  if (e.target.closest('#pairBox, #connBar, #addBtn, #themeBtn, #modal')) return;
+  e.preventDefault(); e.stopPropagation(); setSheet(false);
+}, true);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setSheet(false); });
+// chưa thấy bộ đo (hoặc nó đang ngoại tuyến) sau một lúc thì chỉ cách nối WiFi, mỗi lần kết nối một lần
+function scheduleHelp(ms) {
+  const token = live.token;
+  clearTimeout(live.helpTimer);
+  live.helpTimer = setTimeout(function () {
+    if (token !== live.token || live.helped || (live.seen && live.online !== false) || !$('modal').hidden) return;
+    live.helped = true; wifiHelp();
+  }, ms);
+}
 function topicOf(k) { return 'vtb669/' + live.id + '/' + k; }
 function showBars(connected, label) {
+  setSheet(false);
+  setTxt('addTxt', connected ? 'Thiết bị' : 'Kết nối');
+  if (!connected) $('addBtn').className = 'btn small';
   $('connBar').hidden = !connected;
   $('pairBox').hidden = connected;
   $('devShow').textContent = connected ? (label || prettyId(live.id)) : '';
@@ -1454,6 +1650,7 @@ function setOnline(v, txt) {
   live.online = v;
   const b = $('onlineBadge');
   b.className = 'badge ' + (v === true ? 'ok' : v === false ? 'bad' : '');
+  $('addBtn').className = 'btn small ' + b.className.replace('badge', '').trim();
   b.textContent = txt || (v === true ? 'thiết bị trực tuyến' : v === false ? 'thiết bị ngoại tuyến' : 'đang chờ thiết bị');
 }
 
@@ -1464,13 +1661,19 @@ function startLive(id, brokerName) {
   live.id = id; live.token++; live.tries = 0; live.brokerUrl = brokerUrl(brokerName || lsGet('vtb669.broker') || 'hivemq');
   lsSet('vtb669.id', id);
   if (brokerName) lsSet('vtb669.broker', brokerName);
-  liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0; live.lastTime = ''; live.lastRx = 0;
+  clearLive(); live.lastTime = ''; live.lastRx = 0;
   showBars(true); setOnline(null); $('gMode').textContent = '';
+  live.seen = false; live.sealed = null; live.helped = false;
+  const pw = lsGet('vtb669.pw.' + id);
+  live.keys = pw ? Sec.derive(id, pw) : null;
+  $('liveBody').hidden = true; $('waitBox').hidden = false;   // chưa có số liệu thật thì không để số của dữ liệu mẫu trên màn hình
   connectWs(live.token);
 }
 function stopLive(silent) {
   live.token++;
   clearTimeout(live.timer); clearInterval(live.ping); clearInterval(live.stale);
+  clearTimeout(live.askTimer); clearTimeout(live.helpTimer); $('waitBox').hidden = true;
+  if ($('pwIn') || $('wifiHelp')) closeModal();
   if (live.ws) { try { live.ws.onclose = null; live.ws.close(); } catch (e) { /* bỏ qua */ } live.ws = null; }
   if (!silent) { showBars(false); startDemo(); }
 }
@@ -1508,6 +1711,10 @@ function onPacket(p, ws, token) {
       live.ping = setInterval(function () { try { ws.send(MQ.ping()); } catch (e) { /* bỏ qua */ } }, 20000);
       live.stale = setInterval(checkStale, 3000);
       setLiveMsg('Đã nối máy chủ trung gian, đang chờ số liệu từ thiết bị…', 'ok');
+      // chưa nhớ mật khẩu thì hỏi; đợi một chút vì bộ đo đời cũ gửi số liệu không mã hoá, không cần mật khẩu
+      live.askTimer = setTimeout(function () { if (token === live.token && !live.keys && !live.seen) askPassword(); }, 1500);
+      // lâu mà bộ đo không lên tiếng (hoặc đang ngoại tuyến): chỉ cách nối WiFi
+      scheduleHelp(9000);
     } else {
       setLiveMsg('Máy chủ trung gian từ chối kết nối (mã ' + (p.body[1]) + ').', 'err');
     }
@@ -1515,10 +1722,27 @@ function onPacket(p, ws, token) {
     const b = p.body, tl = (b[0] << 8) | b[1];
     const topic = new TextDecoder().decode(new Uint8Array(b.slice(2, 2 + tl)));
     const off = 2 + tl + (((p.flags >> 1) & 3) ? 2 : 0);
-    const text = new TextDecoder().decode(new Uint8Array(b.slice(off)));
+    const raw = new Uint8Array(b.slice(off));
+    let text = new TextDecoder().decode(raw);
     const key = topic.split('/').pop();
     if (key === 'online') { setOnline(text === 'online'); checkStale(); }
     else if (key === 'live') {
+      if (Sec.isSealed(raw)) {
+        live.seen = true; live.sealed = raw;
+        const plain = live.keys ? Sec.open(live.keys, raw) : null;
+        if (plain === null) {
+          if (live.keys) { live.keys = null; lsSet('vtb669.pw.' + live.id, ''); askPassword('Mật khẩu không đúng, hãy nhập lại.'); }
+          else if (!$('pwIn')) askPassword();
+          setLiveMsg('Bộ đo đang gửi số liệu. Nhập đúng mật khẩu để xem.', 'err');
+          return;
+        }
+        lsSet('vtb669.sec.' + live.id, '1');
+        text = plain;
+      } else {
+        if (lsGet('vtb669.sec.' + live.id)) return;   // bộ đo này luôn mã hoá: tin không mã hoá là của người khác
+        live.seen = true;
+        if ($('pwIn')) closeModal();                  // bộ đo đời cũ, không cần mật khẩu
+      }
       let j; try { j = JSON.parse(text); } catch (e) { return; }
       live.lastRx = Date.now();
       if (live.online === null) setOnline(true);  // có số liệu mới đến thì chắc chắn đang chạy
@@ -1537,55 +1761,44 @@ function checkStale() {
 }
 
 $('devId').value = lsGet('vtb669.id') ? prettyId(lsGet('vtb669.id')) : '';
-$('brokerSel').value = (lsGet('vtb669.broker') && BROKERS[lsGet('vtb669.broker')]) ? lsGet('vtb669.broker') : 'hivemq';
-$('brokerSel').addEventListener('change', function () {
-  lsSet('vtb669.broker', $('brokerSel').value);
-  if (live.id) startLive(live.id, $('brokerSel').value);
-});
+const savedBroker = function () { const v = lsGet('vtb669.broker'); return v && BROKERS[v] ? v : 'hivemq'; };
 function doConnect() {
   const id = normId($('devId').value);
   if (!validId(id)) { setLiveMsg('Mã thiết bị không hợp lệ. Mã gồm 8 chữ và số, ví dụ K7QM-4XWA.', 'err'); return; }
-  startLive(id, $('brokerSel').value);
+  startLive(id, savedBroker());
 }
 $('devId').addEventListener('keydown', function (e) { if (e.key === 'Enter') doConnect(); });
 $('connBtn').addEventListener('click', doConnect);
 $('discBtn').addEventListener('click', function () { lsSet('vtb669.id', ''); live.id = ''; usbStop(); stopLive(false); $('devId').value = ''; });
-function sendMark() {
-  const t = $('markText').value.replace(/[\r\n]+/g, ' ').trim();
-  if (!t) { $('markMsg').textContent = 'Nhập tên mốc trước.'; return; }
-  if (usb.mode === 'esp') {
-    usbWrite(new TextEncoder().encode('@MARK ' + t.slice(0, 30) + '\n')).then(function () {
-      $('markMsg').textContent = 'Đã gửi mốc "' + t.slice(0, 30) + '" qua cáp USB. ESP32 sẽ gắn vào dòng dữ liệu kế tiếp.'; $('markText').value = '';
-    }, function () { $('markMsg').textContent = 'Gửi qua cáp USB không được.'; });
-    return;
-  }
-  if (usb.mode === 'meter') { usb.label = t.slice(0, 30); usb.force = true; $('markMsg').textContent = 'Đã đặt mốc "' + usb.label + '", ghi vào dòng kế tiếp của phiên này.'; $('markText').value = ''; return; }
-  if (!live.ws || live.ws.readyState !== 1) { $('markMsg').textContent = 'Chưa kết nối, không gửi được.'; return; }
-  live.ws.send(MQ.publish(topicOf('cmd'), 'mark:' + t.slice(0, 30)));
-  $('markMsg').textContent = 'Đã gửi mốc "' + t.slice(0, 30) + '". Thiết bị sẽ gắn vào dòng dữ liệu kế tiếp (vài giây).';
-  $('markText').value = '';
-}
-$('markBtn').addEventListener('click', sendMark);
-$('markText').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendMark(); });
 
 function nv(x) { const v = typeof x === 'string' ? parseFloat(x.replace(',', '.')) : Number(x); return x === null || x === undefined || x === '' || !isFinite(v) ? NaN : v; }
 function truth(x) { if (x === undefined || x === null) return null; return x === true || x === 1 || x === '1' || x === 'true' || x === 'ok' || x === 'OK'; }
 function setTxt(id, t) { $(id).textContent = t; }
 function polar(cx, cy, r, deg) { const a = deg * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
-function drawTicks(max, step) {
-  const el = $('gTicks');
-  if (el.dataset.max === String(max)) return;
-  el.dataset.max = String(max);
-  let s = step; while (max / s > 8) s *= 2;
-  let h = '';
-  for (let v = 0; v < max - s * 0.6; v += s) h += '<span style="left:' + (v / max * 100) + '%">' + v + '</span>';
-  el.innerHTML = h + '<span style="left:100%">' + max + '</span>';
+const GC = { cx: 150, cy: 144, r: 118, a0: 135, sweep: 270 };
+function polar(r, frac) { const a = (GC.a0 + GC.sweep * Math.max(0, Math.min(1, frac))) * Math.PI / 180; return [GC.cx + r * Math.cos(a), GC.cy + r * Math.sin(a)]; }
+const NTICK = 60, ticks = [];
+(function () {
+  for (let k = 0; k <= NTICK; k++) {
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    const a = polar(k % 10 === 0 ? 101 : 106, k / NTICK), b = polar(124, k / NTICK);
+    l.setAttribute('x1', a[0].toFixed(2)); l.setAttribute('y1', a[1].toFixed(2));
+    l.setAttribute('x2', b[0].toFixed(2)); l.setAttribute('y2', b[1].toFixed(2));
+    $('gTicks').appendChild(l); ticks.push(l);
+  }
+})();
+// sáng các vạch tới mức công suất; vạch nằm trên ngưỡng tô đỏ nhạt (đỏ đậm khi đã chạm tới)
+function paintTicks(value, thrFrac) {
+  for (let k = 0; k <= NTICK; k++) {
+    const f = k / NTICK, on = isFinite(value) && value > 0 && f <= value + 1e-9, hot = f >= thrFrac - 1e-9;
+    ticks[k].setAttribute('class', 'tk' + (on ? ' on' : '') + (hot ? ' hot' : ''));
+  }
 }
 function ownThr() { const v = parseFloat(String(lsGet('vtb669.thr') || '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; }
 let lastJ = null;
 function onLive(j) {
   if (!j || typeof j !== 'object') throw new SyntaxError('bad');
-  $('liveBody').hidden = false;
+  $('liveBody').hidden = false; $('waitBox').hidden = true;
   lastJ = j;
   const own = ownThr();
   const p = nv(j.p), kwh = nv(j.kwh), avg = nv(j.avg), peak = nv(j.peak), th = own || nv(j.thr);
@@ -1617,15 +1830,17 @@ function onLive(j) {
   else { state = 'Chưa đặt ngưỡng cảnh báo'; }
   setTxt('gNum', F(p, 1)); setTxt('gState', state); $('gState').className = 'gstate ' + scls;
   $('gWrap').className = 'gwrap ' + (over ? 'bad' : scls === 'warn' ? 'warn' : '');
-  $('gVal').style.width = (isFinite(p) ? frac(p) * 100 : 0).toFixed(2) + '%';
-  drawTicks(max, step);
-  $('gThr').hidden = !hasThr;
-  if (hasThr) { $('gThr').style.left = frac(th) * 100 + '%'; $('gThrT').textContent = F(th, 0) + ' kW'; }
-  $('gAvg').hidden = !avgOk;
-  if (avgOk) $('gAvg').style.left = frac(avg) * 100 + '%';
+  paintTicks(isFinite(p) ? frac(p) : NaN, hasThr ? frac(th) : 2);
+  setTxt('gMax', String(max));
+  const line = $('gThr'), dot = $('gAvg');
+  line.setAttribute('visibility', hasThr ? 'visible' : 'hidden');
+  setTxt('gThrT', hasThr ? 'ngưỡng ' + F(th, 0) + ' kW' : '');
+  if (hasThr) { const a = polar(97, frac(th)), b = polar(132, frac(th)); line.setAttribute('x1', a[0]); line.setAttribute('y1', a[1]); line.setAttribute('x2', b[0]); line.setAttribute('y2', b[1]); }
+  dot.setAttribute('visibility', avgOk ? 'visible' : 'hidden');
+  if (avgOk) { const q = polar(96, frac(avg)); dot.setAttribute('transform', 'translate(' + q[0].toFixed(2) + ' ' + q[1].toFixed(2) + ') rotate(' + (GC.a0 + GC.sweep * frac(avg) - 90 + 180).toFixed(1) + ')'); }
   $('kAvg').innerHTML = avgOk ? F(avg, 1) + ' <small>kW</small>' : '<small>đang tích lũy</small>';
   $('kAvg').className = 'v' + (over ? ' bad' : '');
-  setTxt('kAvgS', 'trung bình trượt, so với ngưỡng');
+  setTxt('kAvgS', 'so với ngưỡng điện lực');
   if (document.activeElement !== $('kThr')) $('kThr').value = hasThr ? String(+th.toFixed(1)) : '';
   const left = hasThr && avgOk ? (over ? 'đang vượt ' + F(avg - th, 1) + ' kW' : 'còn dư ' + F(th - avg, 1) + ' kW') : '';
   const device = !demo.timer && usb.mode !== 'meter';   // số liệu đến từ bộ đo ESP32
@@ -1646,16 +1861,17 @@ function onLive(j) {
   if (j.errs !== undefined) foot.push('Lỗi đọc: ' + esc(j.errs));
   if (j.msg) foot.push('Thông báo: ' + esc(j.msg));
   $('liveFoot').innerHTML = foot.join('. ');
-  pushHist(p, ready !== false && isFinite(avg) ? avg : NaN, th, j.time || String(Date.now()));
+  pushHist(p, ready !== false && isFinite(avg) ? avg : NaN, th, j.time || String(Date.now()), 0, j);
 }
-function pushHist(p, avg, th, key, tSec) {
+function pushHist(p, avg, th, key, tSec, j) {
   if (!isFinite(p) || key === live.lastTime) return;
   live.lastTime = key;
   liveData.t.push(tSec || Date.now() / 1000); liveData.p.push(p); liveData.dem.push(avg);
-  if (liveData.t.length > 1800) { liveData.t.shift(); liveData.p.shift(); liveData.dem.shift(); }
+  for (const k of LIVE_EXTRA) liveData[k].push(j ? nv(j[k]) : NaN);
+  if (liveData.t.length > 1800) for (const k of LIVE_KEYS) liveData[k].shift();
   liveData.thr = th > 0 ? th : 0;
   liveGrp.setFull(liveData.t[0], liveData.t[liveData.t.length - 1], true);
-  chL.resize();
+  for (const c of liveGrp.charts) c.resize();
 }
 
 /* ---------- dữ liệu mẫu: chạy ngay khi mở trang, chưa cần thiết bị ---------- */
@@ -1669,14 +1885,15 @@ function demoJson(t, p, avg) {
 }
 function startDemo() {
   stopDemo();
+  $('tab-live').classList.add('demo');
   live.id = ''; live.lastTime = '';
-  liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0; liveData.thr = 100;
+  clearLive(); liveData.thr = 100;
   demo.t0 = 0; demo.hist.length = 0;
   const now = Date.now() / 1000;
   for (let k = -300; k <= 0; k++) {
     const p = demoPower(demo.t0 + 300 + k); demo.hist.push(p);
     const w = demo.hist.slice(-900), avg = w.reduce(function (a, b) { return a + b; }, 0) / w.length;
-    pushHist(p, avg, 100, 'h' + k, now + k);
+    pushHist(p, avg, 100, 'h' + k, now + k, demoJson(300 + k, p, avg));
   }
   demo.t0 = 300; liveGrp.reset && liveGrp.reset();
   $('pairTitle').textContent = 'Đang xem dữ liệu mẫu';
@@ -1692,7 +1909,57 @@ function startDemo() {
   tick();
   demo.timer = setInterval(tick, 1000);
 }
-function stopDemo() { if (demo.timer) { clearInterval(demo.timer); demo.timer = 0; } $('gMode').textContent = ''; }
+function stopDemo() { $('tab-live').classList.remove('demo'); if (demo.timer) { clearInterval(demo.timer); demo.timer = 0; } $('gMode').textContent = ''; }
+
+/* ---------- mật khẩu thiết bị và hướng dẫn ---------- */
+function askPassword(err) {
+  $('tab-live').classList.remove('sheet');
+  openModal('<h2 id="mTitle">Mật khẩu thiết bị ' + esc(prettyId(live.id)) + '</h2><p>Nhập mật khẩu 10 ký tự in dưới mã QR trên bộ đo. Máy này sẽ nhớ cho lần sau.</p>' +
+    '<input type="text" id="pwIn" class="pwin" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Mật khẩu thiết bị">' +
+    '<p class="msg err" id="pwErr" role="alert">' + esc(err || '') + '</p>' +
+    '<div class="row"><button class="btn primary" id="pwOk" type="button">Xem số liệu</button><button class="btn" id="pwGuide" type="button">Không thấy mật khẩu?</button><button class="btn" data-close type="button">Để sau</button></div>');
+  const ok = function () {
+    const pw = Sec.norm($('pwIn').value);
+    if (pw.length !== 10) { $('pwErr').textContent = 'Mật khẩu có đúng 10 chữ và số.'; return; }
+    const keys = Sec.derive(live.id, pw);
+    if (live.sealed && Sec.open(keys, live.sealed) === null) { $('pwErr').textContent = 'Mật khẩu không đúng.'; return; }
+    live.keys = keys; lsSet('vtb669.pw.' + live.id, pw); closeModal();
+    if (!live.seen) scheduleHelp(6000);
+    if (live.sealed) {                      // đã có gói chờ sẵn: hiện ngay
+      try { lsSet('vtb669.sec.' + live.id, '1'); live.lastRx = Date.now(); onLive(JSON.parse(Sec.open(keys, live.sealed))); checkStale(); } catch (e) { /* gói hỏng */ }
+    }
+  };
+  $('pwOk').addEventListener('click', ok);
+  $('pwIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') ok(); });
+  $('pwGuide').addEventListener('click', function () { openGuide('g-pass'); });
+  $('pwIn').focus();
+}
+function wifiHelp() {
+  openModal('<div id="wifiHelp"><h2 id="mTitle">Chưa thấy bộ đo trên mạng</h2><p>Bộ đo cần nối WiFi có Internet thì mới xem được từ xa. Cấp điện cho bộ đo rồi làm:</p>' +
+    '<ol><li>Trên điện thoại, nối WiFi <b>BoDoCongSuat</b>, mật khẩu là mật khẩu thiết bị.</li>' +
+    '<li>Mở <a href="http://192.168.4.1/config" target="_blank" rel="noopener">192.168.4.1/config</a>.</li>' +
+    '<li>Nhập tên và mật khẩu WiFi nhà xưởng (loại 2,4 GHz), bấm <b>Lưu và khởi động lại</b>.</li>' +
+    '<li>Nối điện thoại lại mạng thường rồi quay về trang này.</li></ol>' +
+    '<div class="row"><button class="btn primary" data-close type="button">Đã hiểu</button><button class="btn" id="helpMore" type="button">Xem hướng dẫn đầy đủ</button></div></div>');
+  $('helpMore').addEventListener('click', function () { openGuide('g-wifi'); });
+}
+const GUIDE = [
+  ['g-start', 'Bắt đầu: xem bộ đo trên điện thoại', '<ol><li>Cấp điện cho bộ đo.</li><li>Mở camera điện thoại, quét mã QR dán trên bộ đo. Trang này tự mở đúng thiết bị.</li><li>Nhập mật khẩu in dưới mã QR.</li></ol><p>Máy nhớ thiết bị và mật khẩu, lần sau chỉ cần mở trang.</p>'],
+  ['g-wifi', 'Nối WiFi lần đầu', '<p>Khi chưa nối được mạng nào, bộ đo tự phát WiFi riêng.</p><ol><li>Nối điện thoại vào WiFi <b>BoDoCongSuat</b>, mật khẩu là mật khẩu thiết bị (gõ chữ HOA, không dấu cách). Điện thoại báo “không có Internet” thì cứ giữ kết nối.</li><li>Mở <a href="http://192.168.4.1/config" target="_blank" rel="noopener">192.168.4.1/config</a>.</li><li>Điền “Tên WiFi” và “Mật khẩu” của nhà xưởng, bấm <b>Lưu và khởi động lại</b>.</li><li>Đợi khoảng 20 giây, nối điện thoại lại mạng thường.</li></ol><p>Bộ đo chỉ dùng được WiFi 2,4 GHz. Nối xong thì WiFi BoDoCongSuat tự tắt.</p>'],
+  ['g-change', 'Đổi sang WiFi khác', '<p><b>Mạng cũ không còn</b> (đổi chỗ, đổi mật khẩu): rút điện bộ đo rồi cắm lại, đợi khoảng 20 giây, WiFi BoDoCongSuat sẽ hiện ra. Làm lại như nối lần đầu.</p><p><b>Mạng cũ vẫn chạy</b>: nối điện thoại cùng mạng đó rồi mở <code>http://&lt;địa chỉ IP của bộ đo&gt;/config</code>. Xem địa chỉ IP trong danh sách thiết bị của router.</p><p><b>Dùng cáp USB</b>: bấm Kết nối, chọn Cáp USB, đọc từ ESP32, rồi bấm “WiFi của bộ đo”.</p>'],
+  ['g-screen', 'Đọc màn hình', '<ul><li><b>Vòng tròn</b>: công suất đang tiêu thụ. Vạch đỏ là ngưỡng điện lực cho phép, chấm trắng là trung bình 15 phút.</li><li><b>Trạng thái</b> dưới vòng tròn: xanh là còn dư, cam là còn dưới 10%, đỏ là đã vượt ngưỡng. Vượt ngưỡng tính theo trung bình 15 phút.</li><li><b>Ngưỡng điện lực</b>: chạm vào số để sửa. Sửa ở đây chỉ đổi cách trang này hiển thị; muốn bộ đo cũng cảnh báo theo thì đặt trong trang Cài đặt của bộ đo.</li><li><b>Điện năng đồng hồ</b>: tổng kWh trên đồng hồ, dùng để đối chiếu hoá đơn.</li><li>Tab <b>Biểu đồ</b>: công suất, dòng và áp theo thời gian, tính từ lúc mở trang.</li><li>Tab <b>File CSV</b>: mở file lấy từ bộ đo để xem lại và xuất Excel.</li></ul>'],
+  ['g-usb', 'Xem qua cáp USB (không cần mạng)', '<p>Cắm bộ đo vào máy tính (Chrome hoặc Edge) hoặc điện thoại Android (cần đầu OTG). Bấm Kết nối, chọn Cáp USB, rồi làm theo hướng dẫn trên màn hình. Đọc qua cáp không cần mật khẩu. iPhone không đọc được cáp.</p>'],
+  ['g-pass', 'Mật khẩu thiết bị và sự cố', '<p><b>Mật khẩu</b> gồm 10 chữ và số, mỗi bộ đo một mật khẩu, in dưới mã QR. Số liệu gửi qua Internet được mã hoá bằng mật khẩu này. Mất nhãn: cắm cáp USB, đọc từ ESP32 rồi bấm “Mã QR” để tải nhãn mới.</p><p><b>Trang báo ngoại tuyến hoặc không có số liệu</b>: kiểm tra bộ đo còn điện, WiFi nhà xưởng còn Internet, sóng tại chỗ lắp đủ mạnh.</p><p><b>Đồng hồ: lỗi đọc</b>: kiểm tra hai dây A, B và địa chỉ, tốc độ của đồng hồ.</p>']
+];
+function openGuide(open) {
+  openModal('<h2 id="mTitle">Hướng dẫn sử dụng</h2><div class="guidebox">' + GUIDE.map(function (g) {
+    return '<details id="' + g[0] + '"' + (g[0] === (open || 'g-start') ? ' open' : '') + '><summary>' + g[1] + '</summary>' + g[2] + '</details>';
+  }).join('') + '</div><div class="row"><button class="btn primary" data-close type="button">Đóng</button></div>');
+  $('mBox').classList.add('wide');
+}
+$('guideBtn').addEventListener('click', function () { openGuide(); });
+$('waitPw').addEventListener('click', function () { askPassword(); });
+$('waitGuide').addEventListener('click', function () { openGuide('g-wifi'); });
 
 /* ---------- cửa sổ nổi, quét và tạo mã QR ---------- */
 const SITE = 'https://kqviet1810.github.io/Power_measurement_module/';
@@ -1706,10 +1973,10 @@ function linkFor(id) {
   const b = lsGet('vtb669.broker');
   return base + '#id=' + id + (b && b !== 'hivemq' ? '&b=' + b : '');
 }
-function qrLabel(id, link) {
+function qrLabel(id, link, pw) {
   const qr = document.createElement('canvas'); QR.draw(qr, link, 16, '#000', '#fff');
   const cv = document.createElement('canvas'), W = qr.width + 80;
-  cv.width = W; cv.height = qr.width + 250;
+  cv.width = W; cv.height = qr.width + (pw ? 330 : 250);
   const c = cv.getContext('2d');
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, cv.height);
   c.fillStyle = '#000'; c.textAlign = 'center';
@@ -1717,18 +1984,20 @@ function qrLabel(id, link) {
   c.drawImage(qr, 40, 90);
   c.font = '600 52px Bahnschrift,"Segoe UI",Arial,sans-serif'; c.fillText(prettyId(id), W / 2, qr.width + 160);
   c.font = '28px system-ui,"Segoe UI",Arial,sans-serif'; c.fillText('Quét bằng camera điện thoại để xem số liệu', W / 2, qr.width + 212, W - 30);
+  if (pw) { c.font = '600 34px Bahnschrift,"Segoe UI",Arial,sans-serif'; c.fillText('Mật khẩu: ' + pw, W / 2, qr.width + 276, W - 30); }
   return cv;
 }
 function showQr() {
   const id = usb.mode === 'esp' && usb.net ? usb.net.id : live.id;
   if (!validId(String(id))) return;
   const link = linkFor(id);
+  const pw = (usb.mode === 'esp' && usb.net && usb.net.pass) || lsGet('vtb669.pw.' + id) || '';
   openModal('<h2 id="mTitle">Mã QR của thiết bị ' + esc(prettyId(id)) + '</h2><canvas id="qrCv" aria-label="Mã QR"></canvas>' +
-    '<p>Quét bằng camera điện thoại để mở thẳng số liệu của bộ đo. Ai quét được mã này đều xem được, nên chỉ chia sẻ cho người cần.</p>' +
+    '<p>Quét bằng camera điện thoại để mở thẳng số liệu của bộ đo. ' + (pw ? 'Ảnh tải về có kèm mật khẩu <b>' + esc(pw) + '</b>: ai có nhãn này đều xem được, nên chỉ đưa cho người cần.' : 'Muốn nhãn có in kèm mật khẩu thì đọc bộ đo qua cáp USB rồi mở lại mục này.') + '</p>' +
     '<p class="link">' + esc(link) + '</p><div class="row"><button class="btn primary" id="qrSave" type="button">Tải ảnh QR</button><button class="btn" id="qrPrint" type="button">In nhãn dán tủ</button><button class="btn" data-close type="button">Đóng</button></div>');
   QR.draw($('qrCv'), link, 8, '#000', '#fff');
   $('qrSave').addEventListener('click', function () {
-    qrLabel(id, link).toBlob(function (blob) { download('qr_' + prettyId(id) + '.png', blob, 'image/png'); }, 'image/png');
+    qrLabel(id, link, pw).toBlob(function (blob) { download('qr_' + prettyId(id) + '.png', blob, 'image/png'); }, 'image/png');
   });
   $('qrPrint').addEventListener('click', function () { document.body.classList.add('pqr'); window.print(); setTimeout(function () { document.body.classList.remove('pqr'); }, 500); });
 }
@@ -2022,7 +2291,7 @@ async function startUsb(mode, cfg) {
   usb.mode = mode; usb.net = null; usb.cfg = cfg; usb.rx = []; usb.line = ''; usb.lastRx = 0; usb.rows = []; usb.label = ''; usb.force = false; usb.since = Date.now();
   usb.dec = new TextDecoder();
   live.id = ''; live.lastTime = ''; live.lastRx = 0;
-  liveData.t.length = 0; liveData.p.length = 0; liveData.dem.length = 0;
+  clearLive();
   showBars(true, mode === 'esp' ? 'USB · ESP32' : 'USB · đồng hồ địa chỉ ' + cfg.addr); setOnline(null, 'đang mở cổng'); $('gMode').textContent = 'Qua cáp USB';
   try { await port.open({ baudRate: mode === 'esp' ? 115200 : cfg.baud, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 4096 }); }
   catch (e) {
