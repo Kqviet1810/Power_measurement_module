@@ -49,11 +49,11 @@ Trên máy Windows của người dùng: C++ chạy trong WSL (chạy trên bả
 ## 6. Cách làm việc người dùng muốn
 - Đổi giao diện web: cho xem thử trên máy trước (`tools/sim/preview.py`), **chỉ commit/push khi người dùng bảo**. Push là GitHub Pages đổi ngay.
 - Nhánh `claude/festive-pascal-33e0mq` (mặc định, không có `main`), Pages lấy từ `/docs`. Thêm `?v=N` để tránh cache.
-- Đèn flash chói: khi thử trên bàn, người dùng muốn tắt. Làm trên bản sao sketch (cho `BoardLeds::white` và đoạn tự kiểm tra trong `setup()` luôn ghi LOW), không commit. **Mạch hiện đang nạp bản tắt đèn này.**
-- Trước khi nạp code: đóng tab web đang nối cáp và Serial Monitor (cổng bị giữ). Hỏi cổng nào nếu không chắc: `esptool chip_id` phân biệt được ESP32 với USB-RS485 (lần gần nhất ESP32 = COM5, USB-RS485 = COM4).
+- Đèn flash chói: nếu người dùng muốn tắt khi thử trên bàn, làm trên bản sao sketch (cho `BoardLeds::white` và đoạn tự kiểm tra trong `setup()` luôn ghi LOW), không commit. Mạch hiện nạp bản **bật đèn** (người dùng yêu cầu ngày 2026-12-29).
+- Trước khi nạp code: đóng tab web đang nối cáp và Serial Monitor (cổng bị giữ). Số cổng thay đổi giữa các lần cắm: dùng `esptool chip-id` để biết cổng nào là ESP32.
 
 ## 7. Đã thử thật / chưa thử
-Chưa thử trên mạch: firmware có mật khẩu và mã hoá (mới chạy test trên PC và kiểm cú pháp bằng stub; biên dịch được bằng core 3.3.11, **chưa nạp**). Mạch đang chạy bản cũ.
+2026-12-29: firmware có mật khẩu và mã hoá đã biên dịch (core 3.3.11) và nạp lên mạch, khởi động được, `@INFO` trả mật khẩu. **Chưa thử trên mạch:** gửi số liệu mã hoá qua broker (mạch không nối được WiFi ở lần khởi động này, rơi về chế độ AP).
 
 Giao diện điện thoại người dùng đã chốt hướng: một màn hình, mỗi số một ô màu nhạt, đồng hồ kim gọn, không gradient, nền sáng; đã bảo bỏ đánh dấu mốc, khung trợ giúp và chân trang.
 
