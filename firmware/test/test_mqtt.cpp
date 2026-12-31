@@ -160,9 +160,9 @@ static void testClientFlow(uint32_t t0) {
   }
   CHECK(rec.got.size() == 1 && rec.got[0].first == "vtb669/ABCD/cmd" && rec.got[0].second == "mark:Giữ nhiệt 1200", "nhận lệnh");
   // gói quá lớn bị bỏ, gói sau vẫn đọc đúng
-  net.deliver(pubIn("vtb669/ABCD/cmd", std::string(900, 'z')));
+  net.deliver(pubIn("vtb669/ABCD/cmd", std::string(6000, 'z')));
   net.deliver(pubIn("vtb669/ABCD/cmd", "mark:B"));
-  for (int i = 0; i < 4; i++) {  // mỗi vòng loop chỉ đọc tối đa 512 byte
+  for (int i = 0; i < 4; i++) {  // mỗi vòng loop chỉ đọc tối đa 2048 byte
     t += 5;
     c.loop(t);
   }

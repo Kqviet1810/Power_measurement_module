@@ -141,4 +141,28 @@ inline size_t seal(const Keys& k, const uint8_t nonce[NONCE_LEN], const void* pl
   return n + OVERHEAD;
 }
 
+// Mở gói do web/DevLink gửi tới. Trả số byte bản rõ ghi vào out, -1 nếu sai định dạng, sai khoá hoặc thiếu chỗ.
+// out được phép trùng vùng nhớ của gói (giải tại chỗ).
+inline int open(const Keys& k, const uint8_t* pkt, size_t n, uint8_t* out, size_t cap) {
+  if (n < OVERHEAD || pkt[0] != 'E' || pkt[1] != '1') return -1;
+  size_t len = n - OVERHEAD;
+  if (len > cap) return -1;
+  uint8_t nonce[NONCE_LEN], ks[32];
+  memcpy(nonce, pkt + 2, NONCE_LEN);
+  const uint8_t* c = pkt + 2 + NONCE_LEN;
+  hmac(k.mac, 32, nonce, NONCE_LEN, c, len, ks);
+  uint8_t diff = 0;
+  for (size_t i = 0; i < TAG_LEN; i++) diff |= (uint8_t)(ks[i] ^ c[len + i]);
+  if (diff) return -1;
+  for (size_t i = 0; i < len; i++) {
+    if (i % 32 == 0) {
+      uint32_t j = (uint32_t)(i / 32);
+      uint8_t be[4] = {(uint8_t)(j >> 24), (uint8_t)(j >> 16), (uint8_t)(j >> 8), (uint8_t)j};
+      hmac(k.enc, 32, nonce, NONCE_LEN, be, 4, ks);
+    }
+    out[i] = (uint8_t)(c[i] ^ ks[i % 32]);
+  }
+  return (int)len;
+}
+
 }  // namespace secure

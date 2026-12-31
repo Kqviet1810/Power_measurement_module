@@ -1,16 +1,20 @@
 // Bộ đo công suất tiêu thụ: ESP32-CAM (đã tháo camera) đọc CHINT DTSU666 qua RS485.
 //
 //  - Ghi CSV mỗi ngày một file vào thẻ SD (cùng định dạng với app PC, mở được bằng app và Excel)
-//  - Trang web trên ESP32 để xem trực tiếp, đánh dấu mốc giai đoạn, tải file, đổi cài đặt
+//  - Xem, cài đặt, đổi WiFi, tải file từ trang web chính qua MQTT (remote_core.h); DevLink nạp firmware từ xa
+//  - Trang web trong bộ đo chỉ để nối/đổi WiFi
 //  - Đèn báo dùng luôn đèn trên ESP32-CAM: đèn đỏ nhỏ (GPIO33) và đèn flash trắng (GPIO4)
 //
-// Board trong Arduino IDE: "ESP32 Dev Module" (PSRAM: Disabled), core esp32 của Espressif 2.0.17 hoặc 3.x.
+// Board trong Arduino IDE: "ESP32 Dev Module" (PSRAM: Disabled, Partition Scheme: Minimal SPIFFS), core esp32 của Espressif 2.0.17 hoặc 3.x.
 // Không cần thư viện ngoài. Chi tiết đấu dây và cách dùng: xem ../README.md
 #include <Arduino.h>
 #include <Preferences.h>
+#include <DNSServer.h>
 #include <SD_MMC.h>
+#include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <esp_ota_ops.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
 #include <sys/time.h>
@@ -20,8 +24,19 @@
 #include "logger_app.h"
 #include "mqtt_lite.h"
 #include "secure.h"
+#include "pages.h"
 #include "usb_cmd.h"
-#include "qr_js.h"
+#include "remote_core.h"
+
+// Khoá phát triển (nạp firmware từ xa) nằm trong devkey.h, không đưa lên git: tools/dev/devlink.mjs setup
+#if defined(__has_include)
+#if __has_include("devkey.h")
+#include "devkey.h"
+#endif
+#endif
+#ifndef DEV_KEY
+#define DEV_KEY ""
+#endif
 
 // ------------------------------------------------------------------ cấu hình phần cứng
 static const int PIN_RS485_RX = 13;   // chân nhận; nhãn TXD/RXD trên một số module ghi ngược, không đọc được thì đổi chéo hai dây
@@ -50,6 +65,32 @@ static const char* brokerHost(uint8_t b) { return b == 2 ? "broker.emqx.io" : "b
 
 static Config cfg;
 static Preferences prefs;
+static DNSServer dns;
+static bool portal = false;  // đang phát WiFi riêng và dẫn mọi địa chỉ về trang Cài đặt
+static const char* const FW_VERSION = __DATE__ " " __TIME__;
+
+// Nhật ký gần nhất giữ trong RAM để DevLink đọc từ xa; total là số byte đã ghi từ lúc bật.
+static struct {
+  char buf[3072];
+  uint32_t total = 0;
+  void add(const char* s, size_t n) {
+    for (size_t i = 0; i < n; i++) buf[total++ % sizeof buf] = s[i];
+  }
+} logRing;
+
+static void logLine(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+static void logLine(const char* fmt, ...) {
+  char line[220];
+  va_list a;
+  va_start(a, fmt);
+  int n = vsnprintf(line, sizeof line - 1, fmt, a);
+  va_end(a);
+  if (n <= 0) return;
+  if (n > (int)sizeof line - 2) n = (int)sizeof line - 2;
+  Serial.println(line);
+  line[n++] = '\n';
+  logRing.add(line, (size_t)n);
+}
 
 static void loadConfig() {
   prefs.begin("pwr", true);
@@ -100,7 +141,28 @@ static void saveConfig() {
   prefs.end();
 }
 
+// Đổi WiFi an toàn: nhớ mạng cũ; nếu mạng mới không vào được thì startWifi() tự quay về mạng cũ.
+static void stageWifi(const char* ssid, const char* pass) {
+  String oldSsid = cfg.wifiSsid, oldPass = cfg.wifiPass;
+  bool changed = strcmp(cfg.wifiSsid.c_str(), ssid) != 0;
+  // để trống mật khẩu khi giữ nguyên tên mạng = giữ mật khẩu cũ
+  if (pass[0] || changed) cfg.wifiPass = pass;
+  cfg.wifiSsid = ssid;
+  prefs.begin("pwr", false);
+  if (oldSsid.length() > 0) {
+    prefs.putString("ossid", oldSsid);
+    prefs.putString("opass", oldPass);
+    prefs.putBool("wtry", true);
+  }
+  prefs.end();
+  saveConfig();
+}
+
+static void scheduleRestart(uint32_t inMs);
+
 // ------------------------------------------------------------------ giao diện phần cứng cho logic chính
+static void rs485Begin();  // định nghĩa sau khi đã có cấu hình (baud)
+
 class SerialLink : public dtsu::ByteLink {
  public:
   void flushRx() override {
@@ -119,9 +181,8 @@ class SerialLink : public dtsu::ByteLink {
     return Serial2.read();
   }
   void delayMs(uint32_t ms) override { delay(ms); }
+  void reset() override { rs485Begin(); }
 };
-
-static void rs485Begin();  // định nghĩa sau khi đã có cấu hình (baud)
 
 class SdStorage : public logger::Storage {
  public:
@@ -147,6 +208,7 @@ class SdStorage : public logger::Storage {
     return n;
   }
   bool append(const char* path, const char* data, size_t n) override {
+    if (strcmp(path, "/loi.log") == 0) logRing.add(data, n);
     if (!mounted_) return false;
     File f = SD_MMC.open(path, FILE_APPEND);  // mở-ghi-đóng mỗi lần để mất điện không mất dữ liệu cũ
     if (!f) {
@@ -206,7 +268,7 @@ static logger::PowerLogger* app = NULL;
 static WebServer server(80);
 
 static bool ntpStarted = false;
-static uint32_t lastWifiTry = 0, lastFreeCheck = 0, lastPrint = 0, restartAt = 0;
+static uint32_t lastWifiTry = 0, lastFreeCheck = 0, lastPrint = 0;
 static bool staConfigured = false;
 
 // ------------------------------------------------------------------ trang web
@@ -229,26 +291,217 @@ class WifiNet : public mqtt::Net {
   WiFiClient c_;
 };
 
+static uint32_t restartAt = 0;
+static void scheduleRestart(uint32_t inMs) {
+  restartAt = millis() + inMs;
+  if (restartAt == 0) restartAt = 1;
+}
+
+static bool otaActive = false, pendingVerify = false;
+
+// Danh sách mạng 2,4 GHz quanh bộ đo: [{"s":"tên","r":-60},...]
+static String scanJson() {
+  if (WiFi.status() != WL_CONNECTED) WiFi.disconnect();  // đang cố nối mạng cũ thì không quét được
+  int n = WiFi.scanNetworks();
+  String out = "[";
+  int count = 0;
+  for (int i = 0; i < n && count < 15; i++) {
+    String name = WiFi.SSID(i);
+    if (name.length() == 0) continue;
+    char esc[100];
+    usbcmd::jsonEscape(name.c_str(), esc, sizeof esc);
+    String key = String("{\"s\":\"") + esc + "\",";
+    if (out.indexOf(key) >= 0) continue;  // nhiều trạm phát cùng tên: giữ trạm đầu
+    out += (count++ ? "," : "") + key + "\"r\":" + String(WiFi.RSSI(i)) + "}";
+    esp_task_wdt_reset();
+  }
+  WiFi.scanDelete();
+  return out + "]";
+}
+
+static const char* resetReasonText();
+
+class BoardHost : public remote::Host {
+ public:
+  const char* info(remote::Reply& r) override {
+    bool up = WiFi.status() == WL_CONNECTED;
+    r.str("fw", FW_VERSION);
+    r.str("ssid", cfg.wifiSsid.c_str());
+    r.str("ip", up ? WiFi.localIP().toString().c_str() : "");
+    r.num("rssi", up ? WiFi.RSSI() : 0);
+    r.num("up", millis() / 1000);
+    r.num("heap", ESP.getFreeHeap());
+    r.str("reset", resetReasonText());
+    r.num("meter_ok", app->meterError() ? 0 : 1);
+    r.str("meter_err", app->meterError() ? app->lastErrorText() : "");
+    r.num("errs", app->readErrors());
+    r.num("rows", app->rowsLogged());
+    r.num("sd_ok", sd.ready() ? 1 : 0);
+    r.num("free_mb", sd.freeMB());
+    r.num("pending", pendingVerify ? 1 : 0);
+    return NULL;
+  }
+  const char* getSettings(remote::Reply& r) override {
+    r.num("thr", cfg.s.thresholdKw);
+    r.num("dmin", cfg.s.demandMin);
+    r.num("intv", cfg.s.intervalS);
+    r.num("addr", cfg.s.addr);
+    r.num("baud", cfg.baud);
+    r.num("excel", cfg.s.excelVn);
+    r.num("ss", cfg.s.scaleSecondary);
+    r.num("se", cfg.s.scaleEnergy);
+    r.num("sw", cfg.s.swapWords);
+    r.num("mq", cfg.broker);
+    return NULL;
+  }
+  const char* setSettings(const remote::Request& q, remote::Reply&) override {
+    double thr = q.num("thr", cfg.s.thresholdKw), dmin = q.num("dmin", cfg.s.demandMin), intv = q.num("intv", cfg.s.intervalS);
+    double addr = q.num("addr", cfg.s.addr), baud = q.num("baud", cfg.baud), mqv = q.num("mq", cfg.broker);
+    if (!(thr >= 0 && thr <= 1e6 && dmin >= 1 && dmin <= 60 && intv >= 2 && intv <= 3600 && addr >= 1 && addr <= 247))
+      return "Giá trị không hợp lệ";
+    if (baud != 2400 && baud != 4800 && baud != 9600 && baud != 19200) return "Baud không hợp lệ";
+    if (mqv != 1 && mqv != 2) return "Không được tắt xem từ xa khi đang chỉnh từ xa";
+    cfg.s.thresholdKw = (float)thr;
+    cfg.s.demandMin = (float)dmin;
+    cfg.s.intervalS = (uint32_t)intv;
+    cfg.s.addr = (uint8_t)addr;
+    cfg.baud = (uint32_t)baud;
+    cfg.broker = (uint8_t)mqv;
+    cfg.s.excelVn = q.num("excel", cfg.s.excelVn) != 0;
+    cfg.s.scaleSecondary = q.num("ss", cfg.s.scaleSecondary) != 0;
+    cfg.s.scaleEnergy = q.num("se", cfg.s.scaleEnergy) != 0;
+    cfg.s.swapWords = q.num("sw", cfg.s.swapWords) != 0;
+    saveConfig();
+    scheduleRestart(1500);
+    return NULL;
+  }
+  const char* scan(remote::Reply& r) override {
+    String list = scanJson();
+    r.raw(",\"nets\":");
+    r.raw(list.c_str());
+    return NULL;
+  }
+  const char* setWifi(const remote::Request& q, remote::Reply&) override {
+    char ssid[33] = "", pass[64] = "";
+    if (!q.get("ssid", ssid, sizeof ssid) || !ssid[0]) return "Tên WiFi không hợp lệ";
+    if (q.has("pass") && !q.get("pass", pass, sizeof pass)) return "Mật khẩu WiFi quá dài";
+    if (pass[0] && strlen(pass) < 8) return "Mật khẩu WiFi phải từ 8 ký tự";
+    stageWifi(ssid, pass);
+    scheduleRestart(1500);
+    return NULL;
+  }
+  const char* restart(remote::Reply&) override {
+    scheduleRestart(1000);
+    return NULL;
+  }
+  const char* setTime(double epoch, remote::Reply&) override { return app->setTime(epoch) ? NULL : "Giờ không hợp lệ"; }
+  const char* listFiles(remote::Reply& r) override {
+    if (!sd.ready()) return "Thẻ SD chưa sẵn sàng";
+    File root = SD_MMC.open("/");
+    for (File f = root.openNextFile(); f; f = root.openNextFile()) {
+      String n = f.name();
+      int sl = n.lastIndexOf('/');
+      if (sl >= 0) n = n.substring(sl + 1);
+      if (!f.isDirectory() && dtsu::isSafeDownloadName(n.c_str())) {
+        char line[80];
+        int w = snprintf(line, sizeof line, "%s %u\n", n.c_str(), (unsigned)f.size());
+        if (w > 0 && r.binLen + (size_t)w <= r.binCap) {
+          memcpy(r.bin + r.binLen, line, (size_t)w);
+          r.binLen += (size_t)w;
+        }
+      }
+      f.close();
+      esp_task_wdt_reset();
+    }
+    root.close();
+    return NULL;
+  }
+  const char* readFile(const char* name, uint32_t off, size_t len, remote::Reply& r) override {
+    if (!dtsu::isSafeDownloadName(name)) return "Tên file không hợp lệ";
+    if (!sd.ready()) return "Thẻ SD chưa sẵn sàng";
+    String path = String("/") + name;
+    File f = SD_MMC.open(path.c_str(), FILE_READ);
+    if (!f) return "Không có file";
+    r.num("size", f.size());
+    if (off < f.size() && f.seek(off)) r.binLen = f.read(r.bin, len < r.binCap ? len : r.binCap);
+    f.close();
+    return NULL;
+  }
+  const char* readLog(uint32_t from, remote::Reply& r) override {
+    uint32_t oldest = logRing.total > sizeof logRing.buf ? logRing.total - (uint32_t)sizeof logRing.buf : 0;
+    if (from < oldest || from > logRing.total) from = oldest;
+    while (from < logRing.total && r.binLen < r.binCap) r.bin[r.binLen++] = (uint8_t)logRing.buf[from++ % sizeof logRing.buf];
+    r.num("next", from);
+    return NULL;
+  }
+  const char* rs485(const uint8_t* tx, size_t n, remote::Reply& r) override {
+    rsLink.flushRx();
+    if (n) rsLink.write(tx, n);
+    for (int c = rsLink.readByte(500); c >= 0 && r.binLen < 256; c = rsLink.readByte(50)) r.bin[r.binLen++] = (uint8_t)c;
+    return NULL;
+  }
+  const char* removeFile(const char* name, remote::Reply&) override {
+    if (!dtsu::isSafeDownloadName(name)) return "Tên file không hợp lệ";
+    String path = String("/") + name;
+    return sd.ready() && SD_MMC.remove(path.c_str()) ? NULL : "Không xoá được";
+  }
+  const char* otaBegin(uint32_t size, const char* md5, remote::Reply&) override {
+    if (otaActive) Update.abort();
+    otaActive = false;
+    if (!Update.begin(size)) return Update.errorString();
+    Update.setMD5(md5);
+    otaActive = true;
+    logLine("Bắt đầu nạp firmware %u byte", (unsigned)size);
+    return NULL;
+  }
+  const char* otaData(uint32_t off, const uint8_t* d, size_t n, remote::Reply& r) override {
+    if (!otaActive) return "Chưa bắt đầu nạp";
+    if (off == Update.progress()) {
+      if (Update.write(const_cast<uint8_t*>(d), n) != n) {
+        otaActive = false;
+        return Update.errorString();
+      }
+    }  // khối gửi lại do mất trả lời: chỉ báo vị trí đang chờ
+    r.num("next", Update.progress());
+    return NULL;
+  }
+  const char* otaEnd(remote::Reply&) override {
+    if (!otaActive) return "Chưa bắt đầu nạp";
+    otaActive = false;
+    if (!Update.end()) return Update.errorString();
+    logLine("Nạp xong, khởi động vào bản mới");
+    scheduleRestart(1500);
+    return NULL;
+  }
+  const char* otaConfirm(remote::Reply&) override {
+    if (pendingVerify && esp_ota_mark_app_valid_cancel_rollback() != ESP_OK) return "Không xác nhận được";
+    pendingVerify = false;
+    logLine("Đã xác nhận giữ bản đang chạy");
+    return NULL;
+  }
+  uint32_t random32() override { return esp_random(); }
+};
+
+static BoardHost boardHost;
+static remote::Server rpc(boardHost);
+static void sendRes(const uint8_t* d, size_t n);
+
 class CmdHandler : public mqtt::Handler {
  public:
   void onMessage(const char*, const uint8_t* p, size_t n) override {
-    if (n > 6 && memcmp(p, "mark:", 5) == 0) {
-      char t[48];
-      size_t m = n - 5 < sizeof t - 1 ? n - 5 : sizeof t - 1;
-      memcpy(t, p + 5, m);
-      t[m] = 0;
-      app->markLabel(t);
-    }
+    static uint8_t out[remote::MAX_PACKET];
+    size_t m = rpc.handle(p, n, out, sizeof out);
+    if (m) sendRes(out, m);
   }
 };
 
 static WifiNet wnet;
 static CmdHandler cmdHandler;
 static mqtt::Client mq(wnet, cmdHandler);
-static char topicLive[40], topicOnline[40], topicCmd[40];
+static char topicLive[40], topicOnline[40], topicReq[40], topicRes[40];
 static bool mqttOn = false;
-static secure::Keys mqttKeys;
 static uint32_t lastMqttPub = 0;
+static void sendRes(const uint8_t* d, size_t n) { mq.publishBytes(topicRes, d, n, false, millis()); }
 
 static String remoteLink() { return String(SITE_URL) + "#id=" + cfg.devId + (cfg.broker == 2 ? "&b=emqx" : ""); }
 static String prettyId() { return cfg.devId.substring(0, 4) + "-" + cfg.devId.substring(4); }
@@ -257,11 +510,12 @@ static void setupMqtt() {
   if (cfg.broker == 0 || !staConfigured) return;
   snprintf(topicLive, sizeof topicLive, "vtb669/%s/live", cfg.devId.c_str());
   snprintf(topicOnline, sizeof topicOnline, "vtb669/%s/online", cfg.devId.c_str());
-  snprintf(topicCmd, sizeof topicCmd, "vtb669/%s/cmd", cfg.devId.c_str());
+  snprintf(topicReq, sizeof topicReq, "vtb669/%s/req", cfg.devId.c_str());
+  snprintf(topicRes, sizeof topicRes, "vtb669/%s/res", cfg.devId.c_str());
   char cid[24];
   snprintf(cid, sizeof cid, "vtb669-%s", cfg.devId.c_str());
-  secure::derive(cfg.devId.c_str(), cfg.devPass.c_str(), mqttKeys);
-  mq.config(brokerHost(cfg.broker), 1883, cid, topicOnline, topicCmd);
+  rpc.begin(cfg.devId.c_str(), cfg.devPass.c_str(), DEV_KEY);
+  mq.config(brokerHost(cfg.broker), 1883, cid, topicOnline, topicReq);
   mqttOn = true;
 }
 
@@ -277,61 +531,11 @@ static void mqttPump() {
       static uint8_t sealed[sizeof buf + secure::OVERHEAD];
       uint8_t nonce[secure::NONCE_LEN];
       for (size_t i = 0; i < sizeof nonce; i++) nonce[i] = (uint8_t)esp_random();
-      size_t m = secure::seal(mqttKeys, nonce, buf, len, sealed, sizeof sealed);
+      size_t m = secure::seal(rpc.userKeys(), nonce, buf, len, sealed, sizeof sealed);
       if (m) mq.publishBytes(topicLive, sealed, m, true, now);
     }
   }
 }
-
-static const char PAGE_HOME[] = R"HTML(<!doctype html><html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Bộ đo công suất tiêu thụ</title>
-<style>
-body{font-family:system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1f24}
-@media(prefers-color-scheme:dark){body{background:#15171a;color:#e6e8eb}.c{background:#20242a!important}}
-header{padding:14px 16px;font-weight:600}#msg{padding:10px 16px;font-weight:600}
-.ok{background:#d9f2e3;color:#0b5b2b}.bad{background:#fbdcdc;color:#8a1111}
-.big{font-size:56px;font-weight:700;padding:8px 16px 0}.big small{font-size:20px;font-weight:400}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:12px 16px}
-.c{background:#fff;border-radius:10px;padding:10px 12px}.c b{display:block;font-size:20px}.c span{font-size:12px;opacity:.7}
-.row{padding:6px 16px;display:flex;gap:8px;flex-wrap:wrap}
-input,button{font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid #9994}button{background:#1f6feb;color:#fff;border:0}
-a{color:#1f6feb}
-</style></head><body>
-<header>Bộ đo công suất tiêu thụ <span id="time" style="font-weight:400;opacity:.7"></span></header>
-<div id="msg" class="bad">Đang kết nối...</div>
-<div class="row">Mã thiết bị: <b>@@ID@@</b> &nbsp;<a href="@@LINK@@">Xem từ xa</a></div>
-<div class="row" style="flex-direction:column;align-items:flex-start;gap:6px"><canvas id="qr" width="1" height="1" style="width:190px;height:190px;image-rendering:pixelated;border-radius:8px"></canvas>
-<small>Quét mã QR bằng camera điện thoại (máy khác) để xem từ xa. Cần có Internet. Muốn xem còn phải nhập mật khẩu thiết bị in trên nhãn.</small></div>
-<div class="big"><span id="p">--</span> <small>kW</small></div>
-<div class="g">
-<div class="c"><span>Trung bình 15 phút</span><b id="avg">--</b></div>
-<div class="c"><span>Điện năng đồng hồ (kWh)</span><b id="kwh">--</b></div>
-<div class="c"><span>Dòng Ia / Ib / Ic (A)</span><b id="i">--</b></div>
-<div class="c"><span>Điện áp Ua / Ub / Uc (V)</span><b id="u">--</b></div>
-<div class="c"><span>PF / Tần số (Hz)</span><b id="pf">--</b></div>
-<div class="c"><span>Đỉnh từ lúc bật (kW)</span><b id="peak">--</b></div>
-<div class="c"><span>Số dòng đã ghi / lỗi đọc</span><b id="rows">--</b></div>
-<div class="c"><span>Thẻ SD trống (MB)</span><b id="free">--</b></div>
-</div>
-<div class="row"><input id="lab" maxlength="30" placeholder="Tên mốc, ví dụ: Giữ nhiệt 1200"><button onclick="mark()">Đánh dấu mốc</button></div>
-<div class="row"><button onclick="setTime()">Đặt giờ theo điện thoại/máy tính</button></div>
-<div class="row"><a href="/files">Tải dữ liệu</a> &nbsp; <a href="/config">Cài đặt</a></div>
-<script>@@QRJS@@
-try{QR.draw(document.getElementById("qr"),"@@LINK@@",8)}catch(e){}
-const $=id=>document.getElementById(id),f=(v,d)=>Number(v).toFixed(d);
-async function tick(){try{const j=await (await fetch('/api/live',{cache:'no-store'})).json();
-$('p').textContent=j.have?f(j.p,1):'--';$('avg').textContent=j.avg_ready?f(j.avg,1)+' kW':'chưa đủ 15 phút';
-$('kwh').textContent=j.have?f(j.kwh,1):'--';$('i').textContent=f(j.ia,0)+' / '+f(j.ib,0)+' / '+f(j.ic,0);
-$('u').textContent=f(j.ua,0)+' / '+f(j.ub,0)+' / '+f(j.uc,0);$('pf').textContent=f(j.pf,2)+' / '+f(j.hz,2);
-$('peak').textContent=f(j.peak,1);$('rows').textContent=j.rows+' / '+j.errs;$('free').textContent=j.free_mb<0?'--':j.free_mb;
-$('time').textContent=j.time||'(chưa có giờ)';$('msg').textContent=j.msg+(j.queued?' - đang giữ '+j.queued+' mẫu chờ ghi':'');
-$('msg').className=(j.meter_ok&&j.sd_ok&&!j.over)?'ok':'bad';}
-catch(e){$('msg').textContent='Mất kết nối tới thiết bị';$('msg').className='bad'}}
-const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b}).then(r=>r.text());
-function setTime(){post('/settime','epoch='+Math.floor(Date.now()/1000)).then(t=>{alert(t);tick()})}
-function mark(){const t=$('lab').value.trim();if(!t)return;post('/mark','text='+encodeURIComponent(t)).then(t=>{alert(t);$('lab').value='';tick()})}
-setInterval(tick,2000);tick();
-</script></body></html>)HTML";
 
 static void sendText(int code, const char* text) { server.send(code, "text/plain; charset=utf-8", text); }
 
@@ -343,65 +547,10 @@ static void handleLive() {
   server.send(200, "application/json; charset=utf-8", n ? buf : "{}");
 }
 
-static void handleMark() {
-  String t = server.arg("text");
-  if (t.length() == 0) return sendText(400, "Thiếu tên mốc");
-  app->markLabel(t.c_str());
-  sendText(200, "Đã gắn mốc vào dòng dữ liệu kế tiếp");
-}
-
 static void handleSetTime() {
   double e = server.arg("epoch").toDouble();
   if (app->setTime(e)) sendText(200, "Đã đặt giờ");
   else sendText(400, "Giờ không hợp lệ");
-}
-
-static void handleFiles() {
-  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-  server.send(200, "text/html; charset=utf-8", "");
-  server.sendContent(
-      "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-      "<body style='font-family:system-ui;padding:16px'><h3>Dữ liệu trên thẻ SD</h3><ul>");
-  if (!sd.ready()) {
-    server.sendContent("<li>Thẻ SD chưa sẵn sàng</li>");
-  } else {
-    File root = SD_MMC.open("/");
-    for (File f = root.openNextFile(); f; f = root.openNextFile()) {
-      String n = f.name();
-      int sl = n.lastIndexOf('/');
-      if (sl >= 0) n = n.substring(sl + 1);
-      if (!f.isDirectory() && dtsu::isSafeDownloadName(n.c_str()))
-        server.sendContent("<li><a href=\"/download?f=" + n + "\">" + n + "</a> " + String((uint32_t)(f.size() / 1024)) +
-                           " KB</li>");
-      f.close();
-      esp_task_wdt_reset();
-    }
-    root.close();
-  }
-  server.sendContent("</ul><a href=/>Quay lại</a></body>");
-  server.sendContent("");
-}
-
-static void handleDownload() {
-  String n = server.arg("f");
-  if (!dtsu::isSafeDownloadName(n.c_str())) return sendText(400, "Tên file không hợp lệ");
-  if (!sd.ready()) return sendText(503, "Thẻ SD chưa sẵn sàng");
-  String path = "/" + n;
-  File f = SD_MMC.open(path.c_str(), FILE_READ);
-  if (!f) return sendText(404, "Không có file");
-  server.setContentLength(f.size());
-  server.sendHeader("Content-Disposition", "attachment; filename=" + n);
-  server.send(200, n.endsWith(".csv") ? "text/csv; charset=utf-8" : "text/plain; charset=utf-8", "");
-  WiFiClient c = server.client();
-  uint8_t buf[1024];
-  while (f.available() && c.connected()) {
-    size_t r = f.read(buf, sizeof buf);
-    if (r == 0) break;
-    c.write(buf, r);
-    app->tick();  // vẫn đo trong lúc truyền file lớn
-    esp_task_wdt_reset();
-  }
-  f.close();
 }
 
 static String htmlEscape(const String& s) {
@@ -418,82 +567,46 @@ static String htmlEscape(const String& s) {
 }
 
 static void handleConfigGet() {
-  String h =
-      "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-      "<body style='font-family:system-ui;padding:16px;max-width:520px'><h3>Cài đặt</h3>"
-      "<form method=post action=/config>";
-  h += "Địa chỉ Modbus của đồng hồ<br><input name=addr type=number min=1 max=247 value=" + String(cfg.s.addr) + "><br><br>";
-  h += "Tốc độ baud (phải khớp đồng hồ)<br><select name=baud>";
-  const uint32_t bauds[] = {2400, 4800, 9600, 19200};
-  for (size_t i = 0; i < 4; i++)
-    h += "<option" + String(cfg.baud == bauds[i] ? " selected" : "") + ">" + String(bauds[i]) + "</option>";
-  h += "</select><br><br>";
-  h += "Chu kỳ ghi (giây, 2-3600)<br><input name=intv type=number min=2 max=3600 value=" + String(cfg.s.intervalS) + "><br><br>";
-  h += "Công suất được phép của điện lực, kW (0 = tắt cảnh báo)<br><input name=thr type=number step=0.1 min=0 value=" +
-       String(cfg.s.thresholdKw, 1) + "><br><br>";
-  h += "Cửa sổ trung bình trượt (phút)<br><input name=dmin type=number step=1 min=1 max=60 value=" + String(cfg.s.demandMin, 0) + "><br><br>";
-  h += "<label><input type=checkbox name=excel value=1" + String(cfg.s.excelVn ? " checked" : "") +
-       "> File CSV kiểu Excel tiếng Việt (cột ; thập phân ,)</label><br><br>";
-  h += "<b>Nâng cao</b><br><label><input type=checkbox name=ss value=1" + String(cfg.s.scaleSecondary ? " checked" : "") +
-       "> Nhân dòng và công suất với tỉ số CT</label><br>";
-  h += "<label><input type=checkbox name=se value=1" + String(cfg.s.scaleEnergy ? " checked" : "") +
-       "> Nhân kWh với tỉ số CT</label><br>";
-  h += "<label><input type=checkbox name=sw value=1" + String(cfg.s.swapWords ? " checked" : "") +
-       "> Ép đảo thứ tự word (tắt tự dò)</label><br><br>";
-  h += "<b>Xem từ xa qua Internet</b> (mã thiết bị: " + prettyId() + ")<br><select name=mq>";
-  h += "<option value=1" + String(cfg.broker == 1 ? " selected" : "") + ">HiveMQ (mặc định)</option>";
-  h += "<option value=2" + String(cfg.broker == 2 ? " selected" : "") + ">EMQX</option>";
-  h += "<option value=0" + String(cfg.broker == 0 ? " selected" : "") + ">Tắt (chỉ xem trong mạng WiFi)</option></select><br><br>";
-  h += "<b>WiFi nhà máy (để lấy giờ từ internet)</b><br>Tên WiFi<br><input name=wssid value=\"" + htmlEscape(cfg.wifiSsid) +
-       "\"><br>Mật khẩu (để trống nếu giữ nguyên)<br><input name=wpass type=password><br><br>";
-  h += "<button style='font-size:16px;padding:10px 16px'>Lưu và khởi động lại</button></form>";
-  h += "<p><a href=/>Quay lại</a></p></body>";
+  String h(PAGE_CONFIG);
+  h.replace("@@ID@@", prettyId());
+  h.replace("@@LINK@@", remoteLink());
+  h.replace("@@SSID@@", htmlEscape(cfg.wifiSsid));  // thay sau cùng: tên mạng là dữ liệu của người dùng
   server.send(200, "text/html; charset=utf-8", h);
 }
 
+// danh sách mạng cho trang WiFi
+static void handleScan() {
+  String out = scanJson();
+  lastWifiTry = millis();
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json; charset=utf-8", out);
+}
+
 static void handleConfigPost() {
-  long addr = server.arg("addr").toInt(), baud = server.arg("baud").toInt(), intv = server.arg("intv").toInt();
-  float thr = server.arg("thr").toFloat(), dmin = server.arg("dmin").toFloat();
-  if (addr < 1 || addr > 247 || intv < 2 || intv > 3600 || thr < 0 || dmin < 1 || dmin > 60) return sendText(400, "Giá trị không hợp lệ");
-  if (baud != 2400 && baud != 4800 && baud != 9600 && baud != 19200) return sendText(400, "Baud không hợp lệ");
-  cfg.s.addr = (uint8_t)addr;
-  cfg.baud = (uint32_t)baud;
-  cfg.s.intervalS = (uint32_t)intv;
-  cfg.s.thresholdKw = thr;
-  cfg.s.demandMin = dmin;
-  cfg.s.excelVn = server.hasArg("excel");
-  cfg.s.scaleSecondary = server.hasArg("ss");
-  cfg.s.scaleEnergy = server.hasArg("se");
-  cfg.s.swapWords = server.hasArg("sw");
-  cfg.broker = (uint8_t)server.arg("mq").toInt();
-  if (cfg.broker > 2) cfg.broker = 1;
-  cfg.wifiSsid = server.arg("wssid");
-  if (server.arg("wpass").length() > 0) cfg.wifiPass = server.arg("wpass");
-  saveConfig();
-  server.send(200, "text/html; charset=utf-8",
-              "<meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-              "<body style='font-family:system-ui;padding:16px'>Đã lưu. Thiết bị đang khởi động lại, đợi khoảng 20 giây rồi "
-              "<a href=/>mở lại trang</a>.</body>");
-  restartAt = millis() + 1500;
-  if (restartAt == 0) restartAt = 1;
+  String ssid = server.arg("wssid"), pass = server.arg("wpass");
+  if (ssid.length() == 0 || ssid.length() > 32 || pass.length() > 63) return sendText(400, "Tên hoặc mật khẩu WiFi không hợp lệ");
+  stageWifi(ssid.c_str(), pass.c_str());
+  String page(PAGE_SAVED);
+  page.replace("@@LINK@@", remoteLink());
+  page.replace("@@SSID@@", htmlEscape(cfg.wifiSsid));
+  server.send(200, "text/html; charset=utf-8", page);
+  scheduleRestart(1500);
 }
 
 static void setupWeb() {
-  server.on("/", HTTP_GET, []() {
-    String h(PAGE_HOME);
-    h.replace("@@ID@@", prettyId());
-    h.replace("@@QRJS@@", QR_JS);
-    h.replace("@@LINK@@", remoteLink());
-    server.send(200, "text/html; charset=utf-8", h);
-  });
+  server.on("/", HTTP_GET, handleConfigGet);
   server.on("/api/live", HTTP_GET, handleLive);
-  server.on("/files", HTTP_GET, handleFiles);
-  server.on("/download", HTTP_GET, handleDownload);
-  server.on("/mark", HTTP_POST, handleMark);
+  server.on("/api/scan", HTTP_GET, handleScan);
   server.on("/settime", HTTP_POST, handleSetTime);
   server.on("/config", HTTP_GET, handleConfigGet);
   server.on("/config", HTTP_POST, handleConfigPost);
-  server.onNotFound([]() { sendText(404, "Không tìm thấy"); });
+  // đang phát WiFi riêng: mọi địa chỉ lạ (kể cả phép thử Internet của điện thoại) đều dẫn về trang Cài đặt,
+  // nhờ vậy điện thoại tự bật trang này lên sau khi nối WiFi
+  server.onNotFound([]() {
+    if (!portal) return sendText(404, "Không tìm thấy");
+    server.sendHeader("Location", "http://192.168.4.1/config", true);
+    server.send(302, "text/plain", "");
+  });
   server.begin();
 }
 
@@ -503,28 +616,53 @@ static void startNtp() {
   ntpStarted = true;
 }
 
+// Chờ tối đa 20 giây; vẫn đo trong lúc chờ.
+static bool joinWifi() {
+  WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
+  uint32_t t0 = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) {
+    delay(100);
+    app->tick();
+    esp_task_wdt_reset();
+  }
+  return WiFi.status() == WL_CONNECTED;
+}
+
 static void startWifi() {
   WiFi.persistent(false);
   WiFi.setHostname("vtb669-power");
   staConfigured = cfg.wifiSsid.length() > 0;
   if (staConfigured) {
     WiFi.mode(WIFI_STA);
-    WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
-    uint32_t t0 = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
-      delay(100);
-      app->tick();  // vẫn đo trong lúc chờ WiFi
-      esp_task_wdt_reset();
+    bool ok = joinWifi();
+    prefs.begin("pwr", true);
+    bool trying = prefs.getBool("wtry", false);
+    String oldSsid = prefs.getString("ossid", ""), oldPass = prefs.getString("opass", "");
+    prefs.end();
+    if (trying) {
+      if (!ok && oldSsid.length() > 0) {
+        logLine("Không vào được WiFi mới, quay về mạng cũ");
+        cfg.wifiSsid = oldSsid;
+        cfg.wifiPass = oldPass;
+        saveConfig();
+        WiFi.disconnect();
+        joinWifi();
+      }
+      prefs.begin("pwr", false);
+      prefs.putBool("wtry", false);
+      prefs.end();
     }
   }
   if (staConfigured && WiFi.status() == WL_CONNECTED) {
     startNtp();
-    Serial.printf("WiFi nhà máy: %s\n", WiFi.localIP().toString().c_str());
+    logLine("WiFi: %s", WiFi.localIP().toString().c_str());
   } else {
+    if (staConfigured) WiFi.disconnect();  // đang nối dở thì không đổi được cấu hình; 30 giây sau thử lại
     WiFi.mode(staConfigured ? WIFI_AP_STA : WIFI_AP);
     WiFi.softAP(AP_SSID, cfg.devPass.c_str());
-    if (staConfigured) WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
-    Serial.printf("WiFi riêng '%s', mở http://%s/\n", AP_SSID, WiFi.softAPIP().toString().c_str());
+    portal = dns.start(53, "*", WiFi.softAPIP());
+    lastWifiTry = millis();
+    logLine("WiFi riêng '%s', mở http://%s/", AP_SSID, WiFi.softAPIP().toString().c_str());
   }
 }
 
@@ -533,7 +671,7 @@ static void wifiMaintain() {
   uint32_t now = millis();
   if (WiFi.status() == WL_CONNECTED) {
     if (!ntpStarted) startNtp();
-  } else if (now - lastWifiTry > 30000) {
+  } else if (now - lastWifiTry > 30000 && !(portal && WiFi.softAPgetStationNum())) {  // đừng làm chập chờn khi có người đang cài
     lastWifiTry = now;
     WiFi.reconnect();
   }
@@ -566,6 +704,10 @@ static const char* resetReasonText() {
   }
 }
 
+// Sau khi nạp từ xa, bản mới phải được DevLink xác nhận; không thì quay về bản cũ (cũng tự quay về nếu nó treo).
+extern "C" bool verifyRollbackLater() { return true; }
+static const uint32_t CONFIRM_WITHIN_MS = 600000;
+
 // ------------------------------------------------------------------ setup / loop
 // ------------------------------------------------------------------ cổng USB (Serial): trang web đọc qua Web Serial
 // Mỗi 2 giây gửi một dòng "@LIVE {json}"; nhận lệnh "@MARK tên mốc" từ trang web.
@@ -588,13 +730,9 @@ static void usbCommand(const char* line) {
       Serial.println("@WIFIERR Tên hoặc mật khẩu WiFi không hợp lệ");
       return;
     }
-    // để trống mật khẩu khi giữ nguyên tên mạng = giữ mật khẩu cũ (giống trang Cài đặt)
-    if (pass[0] || strcmp(cfg.wifiSsid.c_str(), ssid) != 0) cfg.wifiPass = pass;
-    cfg.wifiSsid = ssid;
-    saveConfig();
+    stageWifi(ssid, pass);
     Serial.println("@WIFIOK");
-    restartAt = millis() + 800;
-    if (restartAt == 0) restartAt = 1;
+    scheduleRestart(800);
   }
 }
 
@@ -648,15 +786,18 @@ void setup() {
 
   loadConfig();
   sd.mount();
-  Serial.printf("Thẻ SD: %s\n", sd.ready() ? "sẵn sàng" : "KHÔNG DÙNG ĐƯỢC (cần thẻ FAT32)");
+  logLine("Thẻ SD: %s", sd.ready() ? "sẵn sàng" : "KHÔNG DÙNG ĐƯỢC (cần thẻ FAT32)");
 
   app = new logger::PowerLogger(rsLink, sd, bclock, leds, cfg.s);
   startWatchdog();
   app->begin(resetReasonText());
+  esp_ota_img_states_t st;
+  pendingVerify = esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY;
+  logLine("Bản %s, khởi động: %s%s", FW_VERSION, resetReasonText(), pendingVerify ? " (chờ xác nhận)" : "");
   startWifi();
   setupWeb();
   setupMqtt();
-  Serial.printf("Mã thiết bị: %s  (xem từ xa: %s)\n", prettyId().c_str(), remoteLink().c_str());
+  logLine("Mã thiết bị: %s  (xem từ xa: %s)", prettyId().c_str(), remoteLink().c_str());
   Serial.printf("Mật khẩu thiết bị (in dưới mã QR, cũng là mật khẩu WiFi %s): %s\n", AP_SSID, cfg.devPass.c_str());
   Serial.println("Sẵn sàng.");
 }
@@ -664,6 +805,7 @@ void setup() {
 void loop() {
   esp_task_wdt_reset();
   app->tick();
+  if (portal) dns.processNextRequest();
   server.handleClient();
   wifiMaintain();
   mqttPump();
@@ -676,10 +818,15 @@ void loop() {
   if (now - lastPrint > 10000) {
     lastPrint = now;
     const dtsu::Snapshot& s = app->last();
-    Serial.printf("%s | P=%.2f kW  I=%.1f/%.1f/%.1f A  U=%.0f/%.0f/%.0f V  kWh=%.1f | dòng=%u lỗi=%u\n", app->statusText(),
+    logLine("%s | P=%.2f kW  I=%.1f/%.1f/%.1f A  U=%.0f/%.0f/%.0f V  kWh=%.1f | dòng=%u lỗi=%u", app->statusText(),
                   s.p_kw, s.ia, s.ib, s.ic, s.ua, s.ub, s.uc, s.kwh, (unsigned)app->rowsLogged(), (unsigned)app->readErrors());
   }
   usbPump(now);
+  if (app->needsRestart() && !restartAt && !otaActive) {
+    logLine("Đồng hồ lỗi quá 10 phút, khởi động lại bộ đo");
+    scheduleRestart(500);
+  }
+  if (pendingVerify && now > CONFIRM_WITHIN_MS) esp_ota_mark_app_invalid_rollback_and_reboot();
   if (restartAt && (int32_t)(now - restartAt) >= 0) ESP.restart();
   delay(2);
 }

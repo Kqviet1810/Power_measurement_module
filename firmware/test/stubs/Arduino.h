@@ -1,6 +1,7 @@
 // Bản giả tối thiểu của Arduino.h để kiểm tra cú pháp file .ino trên PC (KHÔNG phải lõi ESP32 thật).
 #pragma once
 #include <math.h>
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,6 +39,7 @@ class String {
   long toInt() const { return atol(s_.c_str()); }
   float toFloat() const { return (float)atof(s_.c_str()); }
   double toDouble() const { return atof(s_.c_str()); }
+  int indexOf(const String& o) const { size_t p = s_.find(o.s_); return p == std::string::npos ? -1 : (int)p; }
   int lastIndexOf(char c) const { size_t p = s_.rfind(c); return p == std::string::npos ? -1 : (int)p; }
   String substring(unsigned from) const { return String(s_.substr(from)); }
   String substring(unsigned from, unsigned to) const { return String(s_.substr(from, to - from)); }
@@ -63,6 +65,7 @@ class HardwareSerial {
   size_t write(const uint8_t*, size_t n) { return n; }
   void flush() {}
   void println(const char*) {}
+  void println() {}
   void print(const char*) {}
   int printf(const char* f, ...) __attribute__((format(printf, 2, 3)));
 };

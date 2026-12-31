@@ -180,8 +180,8 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
 .mbox.wide{max-width:600px;text-align:left}
 .mbox.wide h2{margin-bottom:4px}
 .usbopt{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px;background:var(--card2)}
-.usbopt b{display:block;margin-bottom:2px}
-.usbopt p{margin:2px 0 10px}
+.usbopt summary{cursor:pointer;font-weight:600;min-height:30px}
+.usbopt p{margin:6px 0 10px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 10px;margin:0 0 12px}
 .fgrid label{font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 .fgrid input,.fgrid select{width:100%;min-height:40px}
@@ -252,7 +252,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
   #addBtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:30px;padding:2px 11px;border-radius:999px;font-size:.84rem}
   #addBtn i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
   #addBtn.ok i{background:var(--good)}#addBtn.bad i{background:var(--bad)}
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:0}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:0}
   .tab,.tab[aria-selected="true"]{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;font-size:.72rem;font-weight:500;background:none;box-shadow:none;min-height:48px}
   .tab[aria-selected="true"]{color:var(--accent);font-weight:600}
   .tab .ic{display:block;width:21px;height:21px}
@@ -320,8 +320,88 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 0 30px
   #tab-chart canvas.ch{margin-left:-10px;width:calc(100% + 10px);height:max(190px,31vh)}
   #tab-chart canvas.ch.short{height:max(160px,24vh)}
 }
+.dseg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:8px}
+.dseg button{font:500 .82rem var(--font);border:0;background:none;color:var(--muted);border-radius:8px;min-height:36px;cursor:pointer}
+.dseg button[aria-selected="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#tab-dev{max-width:640px;margin:0 auto}
+#devMsg{margin:0 0 6px;min-height:1.3em}
+.dpane label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:8px}
+.dpane label>input,.dpane label>select{display:block;width:100%;margin-top:3px}
+.dpane label.chk{display:flex;gap:10px;align-items:center;color:var(--fg);margin:6px 0}
+.dpane .row,.dpane>.btn{margin-top:8px}.dpane>.btn{width:100%}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.fgrid label{display:flex;flex-direction:column;justify-content:flex-end}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:.92rem}.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right;overflow-wrap:anywhere}.kv dd.bad{color:var(--bad)}
+.nets button,.files div{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left}
+.nets small,.files small{color:var(--muted);white-space:nowrap}.files span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#liveBody.stale .meter,#liveBody.stale .kpis,#liveBody.stale .phs{opacity:.45}
+.ctbtn{font:inherit;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer}
+#ctIn{width:100%}
 main:not([hidden]){animation:tabin .2s ease-out}
 @keyframes tabin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.seg{display:none}
+#connBar{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+@media screen and (max-width:620px){
+  /* không cuộn cả trang: khung cao đúng một màn hình, nội dung co theo */
+  body{height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+  body>.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+  main:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;padding-bottom:6px}
+  #liveBody:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+  #liveBody>*{flex:none}
+  #liveBody>.meter{flex:1;min-height:0}
+  #liveBody>.phs{margin-bottom:0}
+  #tab-live.demo>#liveBody{display:flex}
+  #liveBody>.foot{margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #waitBox:not([hidden]){margin:auto 0;border:0;background:none}
+  #tab-live>#connBar{padding:12px}
+  #connBar .row{justify-content:flex-start;margin-top:8px}
+
+  #devOn:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+  #devOn>.dpane:not([hidden]){flex:1;min-height:0;overflow:auto;margin:0;padding:12px}
+  #d-wifi:not([hidden]){display:flex;flex-direction:column}#d-wifi>*{flex:none}#d-wifi>.nets{flex:1 1 0;min-height:44px;overflow:auto}
+  .dpane input,.dpane select{min-height:38px}
+  #tab-chart .chartbox{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  #tab-chart canvas.ch,#tab-chart canvas.ch.short{flex:1 1 0;height:0;min-height:0}
+
+  .drop{padding:14px}
+  #tab-file:not(:has(#result:not([hidden])))>.drop{margin:auto 0}
+  #tab-file:has(#result:not([hidden]))>.drop{padding:8px;margin-bottom:8px}
+  #tab-file:has(#result:not([hidden]))>.drop :is(p,.chips,.msg){display:none}
+  #tab-file:has(#result:not([hidden]))>.drop .row{flex-wrap:nowrap;gap:6px}
+  #tab-file:has(#result:not([hidden]))>.drop .btn{min-height:32px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
+  .p-chart .chartbar{display:none}
+  .p-chart .chartbox h2{font-size:.8rem;margin:0 0 2px;flex:none}
+  .p-chart .legend{font-size:.68rem;gap:2px 8px}
+  #result:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+  .seg{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:4px;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:8px}
+  .seg button{font:500 .82rem var(--font);border:0;background:none;color:var(--muted);border-radius:8px;min-height:36px;cursor:pointer}
+  .seg button[aria-selected="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  #result>.fpane{display:none}
+  #result[data-f="sum"]>.p-sum,#result[data-f="chart"]>.p-chart,#result[data-f="seg"]>.p-seg{display:block;flex:1;min-height:0;overflow:auto}
+  #result[data-f="chart"]>.p-chart{display:flex;flex-direction:column;border:0;padding:0;margin:0!important;overflow:hidden}
+  .p-chart .chartbar .hint{display:none}
+  .p-chart .chartbox{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin:0}
+  .p-chart canvas.ch,.p-chart canvas.ch.short{flex:1 1 0;height:0;min-height:0}
+  .p-seg table{font-size:.74rem}.p-seg :is(th,td){padding:5px 4px}.p-seg .panel{padding:10px 8px}
+  .p-sum .settings{padding:8px 12px;margin-bottom:8px}
+  .p-sum .settings .hint{display:none}
+  .p-sum .warns{font-size:.8rem}
+  .p-sum .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .p-sum .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .p-sum .cards>*{padding:5px 9px}
+  .p-sum .cards .v{font-size:1.15rem}
+  .p-sum .cards :is(.s,.sub,.hint){display:none}
+  .p-sum .warns>*{padding:6px 10px;margin-bottom:6px}
+
+  .modal{padding:10px}
+  .mbox{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);padding:14px}
+  .mbox canvas{width:min(68vw,32vh)}
+  .usbopt{margin-top:8px;padding:10px 12px}
+  .fgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+  .fgrid label{font-size:.7rem;justify-content:flex-end}
+  .fgrid input,.fgrid select{width:100%!important;min-height:38px;padding:4px 8px}
+  .guidebox{max-height:calc(100dvh - 160px)}
+  .guidebox summary{padding:10px 0}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{
   @page{size:A4 landscape;margin:10mm}
@@ -357,6 +437,7 @@ main:not([hidden]){animation:tabin .2s ease-out}
         <button class="tab" role="tab" id="tabbtn-live" data-tab="live" aria-selected="true" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-4"/></svg>Trực tiếp</button>
         <button class="tab" role="tab" id="tabbtn-chart" data-tab="chart" aria-selected="false" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 3 3 5-7"/></svg>Biểu đồ</button>
         <button class="tab" role="tab" id="tabbtn-file" data-tab="file" aria-selected="false" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 17v-4M12 17v-7M15 17v-2"/></svg>File CSV</button>
+        <button class="tab" role="tab" id="tabbtn-dev" data-tab="dev" aria-selected="false" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h8M16 17h4M14 5v4M6 10v4M12 15v4"/></svg>Cài đặt</button>
       </div>
       <button class="btn small" id="addBtn" type="button" aria-expanded="false"><i></i><span id="addTxt">Kết nối</span></button>
       <button class="iconbtn" id="guideBtn" type="button" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg></button>
@@ -369,7 +450,7 @@ main:not([hidden]){animation:tabin .2s ease-out}
   <!-- ===================== TAB FILE ===================== -->
   <main id="tab-file" hidden>
     <div class="drop" id="drop">
-      <p>Kéo thả một hoặc nhiều file CSV (mỗi ngày một file) vào đây. Các file sẽ được ghép lại theo thời gian.</p>
+      <p>Mở file CSV lấy từ bộ đo (chọn được nhiều ngày một lúc, các file tự ghép theo thời gian).</p>
       <div class="row">
         <button class="btn primary" id="pickBtn" type="button">Chọn file CSV</button>
         <button class="btn" id="demoBtn" type="button">Dữ liệu mẫu</button>
@@ -382,6 +463,12 @@ main:not([hidden]){animation:tabin .2s ease-out}
 
     <div id="result" hidden>
       <div class="print-head"><h1>Báo cáo công suất tiêu thụ</h1><div id="printPeriod" class="sub"></div></div>
+      <div class="seg" id="fseg" role="tablist">
+        <button type="button" data-f="sum" id="fsegSum" aria-selected="true">Tổng quan</button>
+        <button type="button" data-f="chart" id="fsegChart" aria-selected="false">Biểu đồ</button>
+        <button type="button" data-f="seg" id="fsegSeg" aria-selected="false">Giai đoạn, xuất</button>
+      </div>
+      <div class="fpane p-sum"><div class="fit">
       <div class="panel settings">
         <label>Ngưỡng công suất (kW)
           <input type="number" id="thr" min="0" step="1" inputmode="decimal" placeholder="Ví dụ 100">
@@ -390,8 +477,9 @@ main:not([hidden]){animation:tabin .2s ease-out}
       </div>
       <div class="warns" id="warns"></div>
       <div class="cards" id="cards"></div>
+      </div></div>
 
-      <div class="panel" style="margin-top:12px">
+      <div class="panel fpane p-chart" style="margin-top:12px">
         <div class="chartbar">
           <span class="hint">Cuộn chuột hoặc chụm 2 ngón để phóng to, kéo để di chuyển, chạm/rê để xem giá trị.</span>
           <span class="row">
@@ -420,6 +508,7 @@ main:not([hidden]){animation:tabin .2s ease-out}
         </div>
       </div>
 
+      <div class="fpane p-seg"><div class="fit">
       <div class="panel">
         <h2>Các giai đoạn theo nhãn</h2>
         <div class="tbl"><table id="segTable"></table></div>
@@ -431,6 +520,7 @@ main:not([hidden]){animation:tabin .2s ease-out}
         <button class="btn" id="dlReport" type="button">Tải báo cáo tóm tắt (CSV)</button>
         <button class="btn" id="printBtn" type="button">In báo cáo</button>
       </div>
+      </div></div>
     </div>
   </main>
 
@@ -453,6 +543,59 @@ main:not([hidden]){animation:tabin .2s ease-out}
         <span class="legend"><span><i style="background:var(--pa)"></i>Pha A</span><span><i style="background:var(--pb)"></i>Pha B</span><span><i style="background:var(--pc)"></i>Pha C</span></span>
       </h2>
       <canvas class="ch short" id="cvLU" role="img" aria-label="Biểu đồ điện áp trực tiếp"></canvas>
+    </div>
+  </main>
+
+  <!-- ===================== TAB CÀI ĐẶT BỘ ĐO (lệnh gửi qua MQTT, xem remote_core.h) ===================== -->
+  <main id="tab-dev" hidden>
+    <div class="panel" id="devOff">
+      <p id="devOffText">Kết nối với bộ đo để xem và chỉnh cài đặt.</p>
+      <button class="btn primary" id="devOffBtn" type="button">Kết nối</button>
+    </div>
+    <div id="devOn" hidden>
+      <div class="dseg" id="dseg" role="tablist">
+        <button type="button" data-d="info" role="tab" aria-selected="true">Bộ đo</button>
+        <button type="button" data-d="cfg" role="tab" aria-selected="false">Đo, cảnh báo</button>
+        <button type="button" data-d="wifi" role="tab" aria-selected="false">WiFi</button>
+        <button type="button" data-d="sd" role="tab" aria-selected="false">Thẻ nhớ</button>
+      </div>
+      <p class="msg" id="devMsg" role="status" aria-live="polite"></p>
+
+      <section class="dpane panel" id="d-info">
+        <dl class="kv" id="infoList"></dl>
+        <div class="row"><button class="btn" id="infoBtn" type="button">Đọc lại</button><button class="btn" id="rebootBtn" type="button">Khởi động lại bộ đo</button></div>
+      </section>
+
+      <form class="dpane panel" id="d-cfg" hidden>
+        <div class="fgrid">
+          <label>Ngưỡng điện lực, kW (0 = tắt)<input type="number" name="thr" step="0.1" min="0" required></label>
+          <label>Tính trung bình (phút)<input type="number" name="dmin" min="1" max="60" required></label>
+          <label>Ghi thẻ nhớ mỗi (giây)<input type="number" name="intv" min="2" max="3600" required></label>
+          <label>Địa chỉ đồng hồ<input type="number" name="addr" min="1" max="247" required></label>
+          <label>Tốc độ baud<select name="baud"><option>2400</option><option>4800</option><option>9600</option><option>19200</option></select></label>
+          <label>Máy chủ xem từ xa<select name="mq"><option value="1">HiveMQ</option><option value="2">EMQX</option></select></label>
+        </div>
+        <details><summary>Nâng cao</summary>
+          <label class="chk"><input type="checkbox" name="excel"> File CSV kiểu Excel tiếng Việt</label>
+          <label class="chk"><input type="checkbox" name="ss"> Nhân dòng, công suất với tỉ số CT</label>
+          <label class="chk"><input type="checkbox" name="se"> Nhân kWh với tỉ số CT</label>
+          <label class="chk"><input type="checkbox" name="sw"> Ép đảo thứ tự word</label>
+        </details>
+        <button class="btn primary" type="submit" id="cfgSave">Lưu vào bộ đo</button>
+      </form>
+
+      <form class="dpane panel" id="d-wifi" hidden>
+        <div id="netList" class="nets"></div>
+        <button class="btn small" id="scanNetBtn" type="button">Tìm mạng quanh bộ đo</button>
+        <label>Tên WiFi (2,4 GHz)<input type="text" id="wfSsid" maxlength="32" autocapitalize="off" autocomplete="off" required></label>
+        <label>Mật khẩu WiFi (để trống nếu giữ nguyên)<input type="text" id="wfPass" maxlength="63" autocapitalize="off" autocomplete="off"></label>
+        <button class="btn primary" type="submit">Đổi WiFi</button>
+      </form>
+
+      <section class="dpane panel" id="d-sd" hidden>
+        <div id="sdList" class="files"></div>
+        <button class="btn small" id="sdBtn" type="button">Đọc danh sách file</button>
+      </section>
     </div>
   </main>
 
@@ -504,7 +647,7 @@ main:not([hidden]){animation:tabin .2s ease-out}
         </section>
         <div class="kpis" id="kpis">
           <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3 0 3-10 6-10s3 8 6 8 3-5 6-5"/></svg><div class="k">Trung bình 15 phút</div><div class="v" id="kAvg">--</div><div class="s" id="kAvgS"></div></div>
-          <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3zM12 10v4M12 16.5v.5"/></svg><label class="k" for="kThr">Ngưỡng điện lực</label><div class="v"><input id="kThr" class="thrin" type="number" min="0" step="1" inputmode="decimal" placeholder="chưa đặt"> <small>kW</small></div><div class="s" id="kThrS"></div></div>
+          <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3zM12 10v4M12 16.5v.5"/></svg><label class="k" for="kThr">Ngưỡng điện lực</label><div class="v"><input id="kThr" class="thrin" type="number" min="0" step="1" inputmode="decimal" placeholder="--"> <small>kW</small></div><div class="s" id="kThrS"></div></div>
           <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13h6l-1 9 9-12h-6z"/></svg><div class="k">Điện năng đồng hồ</div><div class="v" id="kKwh">--</div></div>
           <div class="kpi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-10 4 5 3-7 5 12zM16 4h4v4"/></svg><div class="k">Đỉnh từ lúc bật</div><div class="v" id="kPeak">--</div></div>
         </div>
@@ -1215,7 +1358,7 @@ class Chart {
       for (let k = a; k < b; k++) {
         const x = Math.round(xOf(lt[k])) + 0.5;
         ctx.strokeStyle = P.muted; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
-        if (cfg.labels) {
+        if (cfg.labels && pw > 460) {   // màn hẹp: tên giai đoạn chồng nhau, xem ở bảng Giai đoạn
           let name = labs[k].name; if (name.length > 24) name = name.slice(0, 23) + '…';
           const w = ctx.measureText(name).width + 6;
           const row = x >= ends[0] ? 0 : (x >= ends[1] ? 1 : -1);
@@ -1299,6 +1442,26 @@ const chP = new Chart($('cvP'), grp, { series: [{ k: 'p', name: 'P', c: 0 }, { k
 const chI = new Chart($('cvI'), grp, { series: [{ k: 'ia', name: 'Ia', c: 3 }, { k: 'ib', name: 'Ib', c: 4 }, { k: 'ic', name: 'Ic', c: 5 }], unit: 'A', dec: 1, left: 54, minSpan: 10 });
 const chU = new Chart($('cvU'), grp, { series: [{ k: 'ua', name: 'Ua', c: 3 }, { k: 'ub', name: 'Ub', c: 4 }, { k: 'uc', name: 'Uc', c: 5 }], unit: 'V', dec: 1, left: 54, minSpan: 20 });
 function redrawAll() { grp.draw(); liveGrp.draw(); }
+
+/* ---------- vừa một màn hình trên điện thoại ---------- */
+const phone = window.matchMedia('(max-width: 620px)');
+function fitPanes() {
+  document.querySelectorAll('.fit').forEach(function (el) {
+    el.style.zoom = '';
+    const box = el.parentElement;
+    if (phone.matches && box.clientHeight && el.scrollHeight > box.clientHeight) el.style.zoom = String(Math.max(0.72, box.clientHeight / el.scrollHeight));
+  });
+}
+function setPane(name) {
+  $('result').setAttribute('data-f', name);
+  document.querySelectorAll('#fseg button').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-f') === name)); });
+  if (name === 'dev') devShow();
+  setTimeout(function () { fitPanes(); for (const c of grp.charts) c.resize(); redrawAll(); }, 0);
+}
+document.querySelectorAll('#fseg button').forEach(function (b) { b.addEventListener('click', function () { setPane(b.getAttribute('data-f')); }); });
+$('result').setAttribute('data-f', 'sum');
+window.addEventListener('resize', function () { fitPanes(); });
+new MutationObserver(function () { setTimeout(fitPanes, 0); }).observe($('cards'), { childList: true });
 window.addEventListener('beforeprint', function () {
   document.documentElement.classList.add('print-light');
   for (const c of grp.charts) { c.resize(); }
@@ -1483,11 +1646,11 @@ $('dlReport').addEventListener('click', function () {
 /* ---------- tab ---------- */
 function setTab(name) {
   setSheet(false);
-  for (const t of ['file', 'live', 'chart']) {
+  for (const t of ['file', 'live', 'chart', 'dev']) {
     $('tab-' + t).hidden = t !== name;
     $('tabbtn-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false');
   }
-  setTimeout(function () { for (const c of grp.charts.concat(liveGrp.charts)) c.resize(); redrawAll(); }, 0);
+  setTimeout(function () { fitPanes(); for (const c of grp.charts.concat(liveGrp.charts)) c.resize(); redrawAll(); }, 0);
 }
 document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); }); });
 
@@ -1536,22 +1699,31 @@ const Sec = (function () {
     return { enc: hmac(h, enc('enc')), mac: hmac(h, enc('mac')) };
   }
   function isSealed(u) { return u.length >= 30 && u[0] === 69 && u[1] === 49; }   // 'E' '1'
-  function open(k, u) {
+  function crypt(k, nonce, data) {
+    const out = new Uint8Array(data.length), be = new Uint8Array(4);
+    let ks;
+    for (let i = 0; i < data.length; i++) {
+      if (i % 32 === 0) { new DataView(be.buffer).setUint32(0, i / 32); ks = hmac(k.enc, join(nonce, be)); }
+      out[i] = data[i] ^ ks[i % 32];
+    }
+    return out;
+  }
+  function seal(k, text, nonce) {
+    nonce = nonce || crypto.getRandomValues(new Uint8Array(12));
+    const c = crypt(k, nonce, enc(text));
+    return join(enc('E1'), nonce, c, hmac(k.mac, join(nonce, c)).subarray(0, 16));
+  }
+  function openBytes(k, u) {
     if (!isSealed(u)) return null;
     const nonce = u.subarray(2, 14), c = u.subarray(14, u.length - 16), tag = u.subarray(u.length - 16);
     const want = hmac(k.mac, join(nonce, c));
     let diff = 0; for (let i = 0; i < 16; i++) diff |= want[i] ^ tag[i];
     if (diff) return null;
-    const out = new Uint8Array(c.length), be = new Uint8Array(4);
-    let ks;
-    for (let i = 0; i < c.length; i++) {
-      if (i % 32 === 0) { new DataView(be.buffer).setUint32(0, i / 32); ks = hmac(k.enc, join(nonce, be)); }
-      out[i] = c[i] ^ ks[i % 32];
-    }
-    return new TextDecoder().decode(out);
+    return crypt(k, nonce, c);
   }
+  function open(k, u) { const b = openBytes(k, u); return b === null ? null : new TextDecoder().decode(b); }
   function norm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
-  return { derive: derive, open: open, isSealed: isSealed, norm: norm };
+  return { derive: derive, open: open, openBytes: openBytes, seal: seal, isSealed: isSealed, norm: norm };
 })();
 /*SEC-END*/
 
@@ -1591,6 +1763,7 @@ const MQ = {
   pkt: function (h, body) { return new Uint8Array([h].concat(MQ.len(body.length), body)); },
   connect: function (cid, ka) { return MQ.pkt(0x10, MQ.str('MQTT').concat([4, 2, ka >> 8, ka & 255], MQ.str(cid))); },
   subscribe: function (topic) { return MQ.pkt(0x82, [0, 1].concat(MQ.str(topic), [0])); },
+  publishBytes: function (topic, data) { return MQ.pkt(0x30, MQ.str(topic).concat(Array.from(data))); },
   publish: function (topic, text) { return MQ.pkt(0x30, MQ.str(topic).concat(Array.from(new TextEncoder().encode(text)))); },
   ping: function () { return new Uint8Array([0xC0, 0]); },
   // lấy các gói đầy đủ ra khỏi bộ đệm byte, trả danh sách {type, flags, body}
@@ -1726,6 +1899,7 @@ function onPacket(p, ws, token) {
     let text = new TextDecoder().decode(raw);
     const key = topic.split('/').pop();
     if (key === 'online') { setOnline(text === 'online'); checkStale(); }
+    else if (key === 'res') rpcResult(raw);
     else if (key === 'live') {
       if (Sec.isSealed(raw)) {
         live.seen = true; live.sealed = raw;
@@ -1748,6 +1922,7 @@ function onPacket(p, ws, token) {
       if (live.online === null) setOnline(true);  // có số liệu mới đến thì chắc chắn đang chạy
       onLive(j);
       checkStale();
+      if (!$('tab-dev').hidden && $('devOn').hidden) devShow();
     }
   }
 }
@@ -1760,6 +1935,185 @@ function checkStale() {
   else setLiveMsg('Đang nhận số liệu trực tiếp từ thiết bị ' + prettyId(live.id) + '.', 'ok');
 }
 
+/* ---------- lệnh tới bộ đo (cùng giao thức với tools/dev/lib.mjs) ---------- */
+const rpc = { waiting: {}, sid: '', seq: 0, id: '', busy: false };
+function rpcResult(raw) {
+  const plain = live.keys ? Sec.openBytes(live.keys, raw) : null;
+  if (!plain) return;                                    // trả lời cho DevLink (khoá khác) thì bỏ qua
+  const nl = plain.indexOf(10);
+  let j; try { j = JSON.parse(new TextDecoder().decode(plain.subarray(0, nl))); } catch (e) { return; }
+  const done = rpc.waiting[j.re];
+  if (done) { j.bin = plain.subarray(nl + 1); done(j); }
+}
+function rpcSend(params, timeout) {
+  return new Promise(function (resolve, reject) {
+    if (!live.ws || live.ws.readyState !== 1 || !live.keys) { reject(new Error('Chưa kết nối với bộ đo')); return; }
+    const rid = Math.random().toString(36).slice(2, 12);
+    params.id = rid;
+    const text = Object.keys(params).map(function (k) { return k + '=' + String(params[k]).replace(/[\r\n]/g, ' '); }).join('\n') + '\n\n';
+    const t = setTimeout(function () { delete rpc.waiting[rid]; reject(new Error('Bộ đo không trả lời. Kiểm tra nó đang trực tuyến và đã nạp firmware mới.')); }, timeout);
+    rpc.waiting[rid] = function (r) { clearTimeout(t); delete rpc.waiting[rid]; resolve(r); };
+    live.ws.send(MQ.publishBytes('vtb669/' + live.id + '/req', Sec.seal(live.keys, text)));
+  });
+}
+async function rpcCall(cmd, params, opt) {
+  const o = opt || {}, tries = o.tries || 1, timeout = o.timeout || 9000;
+  let last;
+  if (rpc.id !== live.id) { rpc.id = live.id; rpc.sid = ''; rpc.seq = 0; }
+  for (let k = 0; k < tries + 1; k++) {
+    try {
+      if (!rpc.sid) { const h = await rpcSend({ cmd: 'hello' }, timeout); rpc.sid = h.sid; rpc.seq = Math.max(rpc.seq, h.seq, Date.now()); }
+      rpc.seq = Math.max(rpc.seq + 1, Date.now());
+      const r = await rpcSend(Object.assign({ cmd: cmd, sid: rpc.sid, seq: rpc.seq }, params || {}), timeout);
+      if (r.ok) return r;
+      if (r.err === 'sid' || r.err === 'seq') { rpc.sid = ''; last = new Error('Bộ đo vừa khởi động lại, thử lại.'); continue; }
+      throw Object.assign(new Error(r.err), { fatal: true });
+    } catch (e) {
+      if (e.fatal || k + 1 >= tries) throw e;
+      last = e;
+    }
+  }
+  throw last;
+}
+function devSay(t, kind) { const m = $('devMsg'); m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+// chạy một thao tác, khoá nút trong lúc chờ để không gửi chồng lệnh
+async function devRun(doing, fn) {
+  if (rpc.busy) return;
+  rpc.busy = true; devSay(doing);
+  $('devOn').setAttribute('aria-busy', 'true');
+  try { devSay(await fn() || '', 'ok'); }
+  catch (e) { devSay(e.message, 'err'); }
+  finally { rpc.busy = false; $('devOn').removeAttribute('aria-busy'); }
+}
+let devPane = 'info', devLoaded = {};
+function devReady() { return !!(live.ws && live.keys && live.seen && !usb.mode); }
+function devShow() {
+  const ok = devReady();
+  $('devOff').hidden = ok; $('devOn').hidden = !ok;
+  if (!ok) {
+    $('devOffText').textContent = usb.mode ? 'Cài đặt từ xa cần kết nối qua Internet, không dùng được qua cáp.' : live.ws ? 'Đang chờ bộ đo trả lời. Nhập mật khẩu thiết bị nếu được hỏi.' : 'Kết nối với bộ đo để xem và chỉnh cài đặt.';
+    $('devOffBtn').hidden = !!live.ws;
+    return;
+  }
+  if (rpc.id !== live.id) devLoaded = {};
+  devSetPane(devPane);
+}
+function devSetPane(name) {
+  devPane = name;
+  for (const b of $('dseg').children) b.setAttribute('aria-selected', String(b.getAttribute('data-d') === name));
+  for (const n of ['info', 'cfg', 'wifi', 'sd']) $('d-' + n).hidden = n !== name;
+  devSay('');
+  if (!devLoaded[name] && !rpc.busy) devLoad(name);
+}
+function devLoad(name) {
+  if (name === 'info') return devRun('Đang đọc bộ đo…', async function () { showInfo(await rpcCall('info', {}, { tries: 2 })); devLoaded.info = true; });
+  if (name === 'cfg') return devRun('Đang đọc cài đặt…', async function () {
+    const r = await rpcCall('get', {}, { tries: 2 }), f = $('d-cfg');
+    for (const el of f.elements) if (el.name in r) { if (el.type === 'checkbox') el.checked = !!r[el.name]; else el.value = String(+(+r[el.name]).toFixed(2)); }
+    devLoaded.cfg = true;
+  });
+  if (name === 'sd') return devRun('Đang đọc thẻ nhớ…', loadSd);
+  if (name === 'wifi') return devRun('Đang đọc bộ đo…', async function () { const r = await rpcCall('info', {}, { tries: 2 }); $('wfSsid').value = r.ssid || ''; devLoaded.wifi = true; return 'Đang dùng mạng ' + (r.ssid || '(chưa rõ)'); });
+}
+function showInfo(r) {
+  const up = r.up < 3600 ? Math.round(r.up / 60) + ' phút' : (r.up / 3600).toFixed(1) + ' giờ';
+  const rows = [['Mạng WiFi', r.ssid], ['Địa chỉ IP', r.ip], ['Sóng', r.rssi ? r.rssi + ' dBm' : ''], ['Đã chạy', up + ' (' + r.reset + ')'],
+    ['Đồng hồ', r.meter_ok ? 'đọc được' : 'lỗi: ' + r.meter_err, !r.meter_ok], ['Số lần lỗi / dòng đã ghi', r.errs + ' / ' + r.rows],
+    ['Thẻ nhớ', r.sd_ok ? 'trống ' + r.free_mb + ' MB' : 'lỗi', !r.sd_ok], ['Firmware', r.fw]];
+  $('infoList').innerHTML = rows.map(function (x) { return '<dt>' + x[0] + '</dt><dd' + (x[2] ? ' class="bad"' : '') + '>' + esc(x[1] || '--') + '</dd>'; }).join('');
+}
+async function loadSd() {
+  const r = await rpcCall('ls', {}, { tries: 2 });
+  const files = new TextDecoder().decode(r.bin).split('\n').filter(Boolean).map(function (l) { const i = l.lastIndexOf(' '); return { name: l.slice(0, i), size: +l.slice(i + 1) }; })
+    .sort(function (a, b) { return b.name.localeCompare(a.name); });
+  const box = $('sdList');
+  box.textContent = '';
+  if (!files.length) box.textContent = 'Thẻ nhớ chưa có file nào.';
+  for (const f of files) {
+    const row = document.createElement('div'), n = document.createElement('span'), z = document.createElement('small');
+    n.textContent = f.name; z.textContent = f.size < 1048576 ? Math.ceil(f.size / 1024) + ' KB' : (f.size / 1048576).toFixed(1) + ' MB';
+    row.append(n, z);
+    const csv = /\.csv$/i.test(f.name);
+    for (const act of csv ? ['Mở', 'Tải'] : ['Tải']) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn small'; b.textContent = act;
+      b.addEventListener('click', function () { fetchSd(f.name, act === 'Mở'); });
+      row.append(b);
+    }
+    box.append(row);
+  }
+  devLoaded.sd = true;
+}
+function fetchSd(name, openIt) {
+  devRun('Đang tải ' + name + '…', async function () {
+    const parts = [];
+    let off = 0, size = 1;
+    while (off < size) {
+      const r = await rpcCall('read', { f: name, off: off, len: 4096 }, { tries: 4 });
+      size = r.size;
+      if (!r.bin.length) break;
+      parts.push(r.bin); off += r.bin.length;
+      devSay('Đang tải ' + name + ': ' + Math.min(100, Math.round(off * 100 / size)) + '%');
+    }
+    const file = new File(parts, name, { type: 'text/csv' });
+    if (openIt) { setTab('file'); await addFiles([file]); return ''; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    return 'Đã tải ' + name;
+  });
+}
+$('dseg').addEventListener('click', function (e) { const d = e.target.getAttribute('data-d'); if (d) devSetPane(d); });
+$('devOffBtn').addEventListener('click', function () { $('tabbtn-live').click(); setSheet(true); });
+$('infoBtn').addEventListener('click', function () { devLoad('info'); });
+$('sdBtn').addEventListener('click', function () { devLoad('sd'); });
+// hỏi lại trước khi làm bộ đo ngừng một lúc
+function devConfirm(title, text, yes, fn) {
+  openModal('<h2 id="mTitle">' + title + '</h2><p>' + esc(text) + '</p><div class="row"><button class="btn primary" id="cfYes" type="button">' + yes + '</button><button class="btn" data-close type="button">Huỷ</button></div>');
+  $('cfYes').addEventListener('click', function () { closeModal(); fn(); });
+}
+$('rebootBtn').addEventListener('click', function () {
+  devConfirm('Khởi động lại bộ đo?', 'Bộ đo ngừng đo khoảng nửa phút. Đỉnh công suất từ lúc bật sẽ tính lại.', 'Khởi động lại', function () {
+    devRun('Đang gửi lệnh…', async function () { await rpcCall('restart'); devLoaded = {}; rpc.sid = ''; return 'Bộ đo đang khởi động lại, đợi khoảng 30 giây.'; });
+  });
+});
+$('d-cfg').addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (!devLoaded.cfg) { devLoad('cfg'); return; }       // chưa đọc được cài đặt hiện tại thì không ghi đè
+  const p = {};
+  for (const el of e.target.elements) if (el.name) p[el.name] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value;
+  devRun('Đang lưu…', async function () {
+    await rpcCall('set', p);
+    lsSet('vtb669.thr', '');                             // từ nay trang dùng ngưỡng lưu trong bộ đo
+    devLoaded = {}; rpc.sid = '';
+    return 'Đã lưu. Bộ đo khởi động lại, đợi khoảng 30 giây.';
+  });
+});
+$('scanNetBtn').addEventListener('click', function () {
+  devRun('Bộ đo đang tìm mạng…', async function () {
+    const r = await rpcCall('scan', {}, { timeout: 20000 }), box = $('netList');
+    box.textContent = '';
+    for (const n of r.nets) {
+      const b = document.createElement('button'), a = document.createElement('span'), z = document.createElement('small');
+      b.type = 'button'; a.textContent = n.s; z.textContent = n.r > -60 ? 'sóng mạnh' : n.r > -75 ? 'sóng vừa' : 'sóng yếu';
+      b.append(a, z);
+      b.addEventListener('click', function () { $('wfSsid').value = n.s; $('wfPass').focus(); });
+      box.append(b);
+    }
+    return r.nets.length ? 'Chạm vào tên mạng để chọn.' : 'Không thấy mạng 2,4 GHz nào.';
+  });
+});
+$('d-wifi').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const ssid = $('wfSsid').value.trim(), pass = $('wfPass').value;
+  if (pass && pass.length < 8) { devSay('Mật khẩu WiFi có ít nhất 8 ký tự.', 'err'); return; }
+  devConfirm('Đổi WiFi của bộ đo?', 'Bộ đo sẽ khởi động lại và vào mạng "' + ssid + '". Nếu không vào được, nó tự quay về mạng cũ sau khoảng 1 phút.', 'Đổi WiFi', function () {
+    devRun('Đang gửi…', async function () { await rpcCall('wifi', { ssid: ssid, pass: pass }); $('wfPass').value = ''; devLoaded = {}; rpc.sid = ''; return 'Đã gửi. Đợi khoảng 1 phút rồi xem lại mục Bộ đo.'; });
+  });
+});
+
+$('liveFoot').addEventListener('click', function (e) { if (e.target.classList.contains('ctbtn')) askCt(); });
 $('devId').value = lsGet('vtb669.id') ? prettyId(lsGet('vtb669.id')) : '';
 const savedBroker = function () { const v = lsGet('vtb669.broker'); return v && BROKERS[v] ? v : 'hivemq'; };
 function doConnect() {
@@ -1794,13 +2148,39 @@ function paintTicks(value, thrFrac) {
     ticks[k].setAttribute('class', 'tk' + (on ? ' on' : '') + (hot ? ' hot' : ''));
   }
 }
+function agoText(sec) { return !isFinite(sec) ? '' : sec < 90 ? Math.round(sec) + ' giây trước' : sec < 5400 ? Math.round(sec / 60) + ' phút trước' : Math.round(sec / 3600) + ' giờ trước'; }
+// Tỉ số CT do người dùng đặt trên trang (trống = theo bộ đo). Bộ đo gửi kèm tỉ số nó đã nhân nên quy đổi lại được.
+function ownCt() { const v = parseFloat(String(lsGet('vtb669.ct') || '').replace(',', '.')); return isFinite(v) && v >= 1 && v <= 9999 ? v : 0; }
+function withOwnCt(j) {
+  const want = ownCt(), used = nv(j.ct);
+  if (!want || !(used > 0) || want === used) return j;
+  const out = Object.assign({}, j);
+  for (const k of ['ia', 'ib', 'ic', 'p', 'avg', 'peak', 'peak_avg']) if (isFinite(nv(j[k]))) out[k] = nv(j[k]) * want / used;
+  return out;
+}
+function askCt() {
+  const used = lastJ ? nv(lastJ.ct) : NaN;
+  openModal('<h2 id="mTitle">Tỉ số biến dòng (CT)</h2><p>Bộ đo đang nhân dòng và công suất với <b>' + (isFinite(used) ? used : '--') + '</b>. Nếu khác với biến dòng thật (ví dụ 400/5 là 80), nhập số đúng để trang này tính lại.</p>' +
+    '<input type="number" id="ctIn" min="1" max="9999" step="1" placeholder="theo bộ đo" aria-label="Tỉ số CT">' +
+    '<p class="msg">Chỉ đổi cách trang này hiển thị; file trên thẻ nhớ và cảnh báo của bộ đo vẫn theo số của bộ đo.</p>' +
+    '<div class="row"><button class="btn primary" id="ctOk" type="button">Áp dụng</button><button class="btn" id="ctClear" type="button">Theo bộ đo</button><button class="btn" data-close type="button">Đóng</button></div>');
+  $('ctIn').value = ownCt() || '';
+  const save = function (v) { lsSet('vtb669.ct', v); clearLive(); closeModal(); if (lastJ) onLive(lastJ); };
+  $('ctOk').addEventListener('click', function () { save($('ctIn').value); });
+  $('ctClear').addEventListener('click', function () { save(''); });
+}
 function ownThr() { const v = parseFloat(String(lsGet('vtb669.thr') || '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; }
 let lastJ = null;
 function onLive(j) {
   if (!j || typeof j !== 'object') throw new SyntaxError('bad');
   $('liveBody').hidden = false; $('waitBox').hidden = true;
   lastJ = j;
+  const fromDevice = !demo.timer && usb.mode !== 'meter';
+  const ctUsed = nv(j.ct), ctWant = fromDevice && ctUsed > 0 ? ownCt() : 0;
+  if (fromDevice) j = withOwnCt(j);
   const own = ownThr();
+  // chưa đọc được đồng hồ lần nào: các số 0 bộ đo gửi không phải số đo, hiện dấu gạch
+  if (truth(j.have) === false) j = Object.assign({}, j, { p: null, kwh: null, peak: null, ia: null, ib: null, ic: null, ua: null, ub: null, uc: null, pf: null, hz: null });
   const p = nv(j.p), kwh = nv(j.kwh), avg = nv(j.avg), peak = nv(j.peak), th = own || nv(j.thr);
   const ready = truth(j.avg_ready);
   const over = own ? ready !== false && isFinite(avg) && avg > own : truth(j.over);
@@ -1828,6 +2208,9 @@ function onLive(j) {
   else if (hasThr && avgOk) { const room = th - avg; state = 'Dưới ngưỡng, còn ' + F(room, 1) + ' kW'; scls = room < th * 0.1 ? 'warn' : 'good'; }
   else if (hasThr) { state = 'Đang tích lũy trung bình 15 phút'; }
   else { state = 'Chưa đặt ngưỡng cảnh báo'; }
+  const stale = truth(j.meter_ok) === false && truth(j.have) !== false;   // bộ đo đang gửi lại số đọc được lần cuối
+  if (stale) { state = 'Lỗi đọc đồng hồ: số cũ ' + agoText(nv(j.age)); scls = 'bad'; }
+  $('liveBody').classList.toggle('stale', stale);
   setTxt('gNum', F(p, 1)); setTxt('gState', state); $('gState').className = 'gstate ' + scls;
   $('gWrap').className = 'gwrap ' + (over ? 'bad' : scls === 'warn' ? 'warn' : '');
   paintTicks(isFinite(p) ? frac(p) : NaN, hasThr ? frac(th) : 2);
@@ -1856,6 +2239,7 @@ function onLive(j) {
   });
   setTxt('kPf', F(nv(j.pf), 3)); $('kHz').innerHTML = F(nv(j.hz), 2) + ' <small>Hz</small>';
   const foot = [];
+  if (fromDevice && ctUsed > 0) foot.push('<button type="button" class="ctbtn">CT ' + (ctWant || ctUsed) + (ctWant && ctWant !== ctUsed ? ' (đặt trên trang)' : '') + ', sửa</button>');
   if (j.time) foot.push('Giờ thiết bị: ' + esc(j.time));
   if (j.rows !== undefined) foot.push('Số dòng đã ghi: ' + esc(j.rows));
   if (j.errs !== undefined) foot.push('Lỗi đọc: ' + esc(j.errs));
@@ -1937,23 +2321,23 @@ function askPassword(err) {
 function wifiHelp() {
   openModal('<div id="wifiHelp"><h2 id="mTitle">Chưa thấy bộ đo trên mạng</h2><p>Bộ đo cần nối WiFi có Internet thì mới xem được từ xa. Cấp điện cho bộ đo rồi làm:</p>' +
     '<ol><li>Trên điện thoại, nối WiFi <b>BoDoCongSuat</b>, mật khẩu là mật khẩu thiết bị.</li>' +
-    '<li>Mở <a href="http://192.168.4.1/config" target="_blank" rel="noopener">192.168.4.1/config</a>.</li>' +
-    '<li>Nhập tên và mật khẩu WiFi nhà xưởng (loại 2,4 GHz), bấm <b>Lưu và khởi động lại</b>.</li>' +
+    '<li>Trang cài đặt tự bật lên. Nếu không, mở <a href="http://192.168.4.1/config" target="_blank" rel="noopener">192.168.4.1</a>.</li>' +
+    '<li>Chọn WiFi nhà xưởng (loại 2,4 GHz), nhập mật khẩu, bấm <b>Lưu và kết nối</b>.</li>' +
     '<li>Nối điện thoại lại mạng thường rồi quay về trang này.</li></ol>' +
     '<div class="row"><button class="btn primary" data-close type="button">Đã hiểu</button><button class="btn" id="helpMore" type="button">Xem hướng dẫn đầy đủ</button></div></div>');
   $('helpMore').addEventListener('click', function () { openGuide('g-wifi'); });
 }
 const GUIDE = [
   ['g-start', 'Bắt đầu: xem bộ đo trên điện thoại', '<ol><li>Cấp điện cho bộ đo.</li><li>Mở camera điện thoại, quét mã QR dán trên bộ đo. Trang này tự mở đúng thiết bị.</li><li>Nhập mật khẩu in dưới mã QR.</li></ol><p>Máy nhớ thiết bị và mật khẩu, lần sau chỉ cần mở trang.</p>'],
-  ['g-wifi', 'Nối WiFi lần đầu', '<p>Khi chưa nối được mạng nào, bộ đo tự phát WiFi riêng.</p><ol><li>Nối điện thoại vào WiFi <b>BoDoCongSuat</b>, mật khẩu là mật khẩu thiết bị (gõ chữ HOA, không dấu cách). Điện thoại báo “không có Internet” thì cứ giữ kết nối.</li><li>Mở <a href="http://192.168.4.1/config" target="_blank" rel="noopener">192.168.4.1/config</a>.</li><li>Điền “Tên WiFi” và “Mật khẩu” của nhà xưởng, bấm <b>Lưu và khởi động lại</b>.</li><li>Đợi khoảng 20 giây, nối điện thoại lại mạng thường.</li></ol><p>Bộ đo chỉ dùng được WiFi 2,4 GHz. Nối xong thì WiFi BoDoCongSuat tự tắt.</p>'],
-  ['g-change', 'Đổi sang WiFi khác', '<p><b>Mạng cũ không còn</b> (đổi chỗ, đổi mật khẩu): rút điện bộ đo rồi cắm lại, đợi khoảng 20 giây, WiFi BoDoCongSuat sẽ hiện ra. Làm lại như nối lần đầu.</p><p><b>Mạng cũ vẫn chạy</b>: nối điện thoại cùng mạng đó rồi mở <code>http://&lt;địa chỉ IP của bộ đo&gt;/config</code>. Xem địa chỉ IP trong danh sách thiết bị của router.</p><p><b>Dùng cáp USB</b>: bấm Kết nối, chọn Cáp USB, đọc từ ESP32, rồi bấm “WiFi của bộ đo”.</p>'],
-  ['g-screen', 'Đọc màn hình', '<ul><li><b>Vòng tròn</b>: công suất đang tiêu thụ. Vạch đỏ là ngưỡng điện lực cho phép, chấm trắng là trung bình 15 phút.</li><li><b>Trạng thái</b> dưới vòng tròn: xanh là còn dư, cam là còn dưới 10%, đỏ là đã vượt ngưỡng. Vượt ngưỡng tính theo trung bình 15 phút.</li><li><b>Ngưỡng điện lực</b>: chạm vào số để sửa. Sửa ở đây chỉ đổi cách trang này hiển thị; muốn bộ đo cũng cảnh báo theo thì đặt trong trang Cài đặt của bộ đo.</li><li><b>Điện năng đồng hồ</b>: tổng kWh trên đồng hồ, dùng để đối chiếu hoá đơn.</li><li>Tab <b>Biểu đồ</b>: công suất, dòng và áp theo thời gian, tính từ lúc mở trang.</li><li>Tab <b>File CSV</b>: mở file lấy từ bộ đo để xem lại và xuất Excel.</li></ul>'],
+  ['g-wifi', 'Nối WiFi lần đầu', '<p>Khi chưa nối được mạng nào, bộ đo tự phát WiFi riêng.</p><ol><li>Nối điện thoại vào WiFi <b>BoDoCongSuat</b>, mật khẩu là mật khẩu thiết bị (gõ chữ HOA, không dấu cách). Điện thoại báo “không có Internet” thì cứ giữ kết nối.</li><li>Trang cài đặt tự bật lên. Nếu không, mở <a href="http://192.168.4.1/config" target="_blank" rel="noopener">192.168.4.1</a>.</li><li>Chọn WiFi nhà xưởng trong danh sách, nhập mật khẩu, bấm <b>Lưu và kết nối</b>.</li><li>Đợi khoảng 20 giây. Điện thoại về lại mạng thường thì trang số đo tự mở.</li></ol><p>Bộ đo chỉ dùng được WiFi 2,4 GHz. Nối xong thì WiFi BoDoCongSuat tự tắt.</p>'],
+  ['g-change', 'Đổi sang WiFi khác', '<p><b>Mạng cũ không còn</b> (đổi chỗ, đổi mật khẩu): rút điện bộ đo rồi cắm lại, đợi khoảng 20 giây, WiFi BoDoCongSuat sẽ hiện ra. Làm lại như nối lần đầu.</p><p><b>Mạng cũ vẫn chạy</b>: mở tab <b>Cài đặt</b>, mục WiFi, chọn mạng mới. Nếu bộ đo không vào được mạng mới, nó tự quay về mạng cũ.</p><p><b>Dùng cáp USB</b>: bấm Kết nối, chọn Cáp USB, đọc từ ESP32, rồi bấm “WiFi của bộ đo”.</p>'],
+  ['g-screen', 'Đọc màn hình', '<ul><li><b>Vòng tròn</b>: công suất đang tiêu thụ. Vạch đỏ là ngưỡng điện lực cho phép, chấm trắng là trung bình 15 phút.</li><li><b>Trạng thái</b> dưới vòng tròn: xanh là còn dư, cam là còn dưới 10%, đỏ là đã vượt ngưỡng. Vượt ngưỡng tính theo trung bình 15 phút.</li><li><b>Ngưỡng điện lực</b>: chạm vào số để sửa. Sửa ở đây chỉ đổi cách trang này hiển thị; muốn bộ đo cũng cảnh báo theo thì đặt trong tab Cài đặt.</li><li><b>Điện năng đồng hồ</b>: tổng kWh trên đồng hồ, dùng để đối chiếu hoá đơn.</li><li>Tab <b>Biểu đồ</b>: công suất, dòng và áp theo thời gian, tính từ lúc mở trang.</li><li>Tab <b>Cài đặt</b>: xem tình trạng bộ đo, chỉnh ngưỡng và đồng hồ, đổi WiFi, khởi động lại, lấy file trên thẻ nhớ.</li><li>Tab <b>File CSV</b>: mở file lấy từ bộ đo để xem lại và xuất Excel.</li></ul>'],
   ['g-usb', 'Xem qua cáp USB (không cần mạng)', '<p>Cắm bộ đo vào máy tính (Chrome hoặc Edge) hoặc điện thoại Android (cần đầu OTG). Bấm Kết nối, chọn Cáp USB, rồi làm theo hướng dẫn trên màn hình. Đọc qua cáp không cần mật khẩu. iPhone không đọc được cáp.</p>'],
   ['g-pass', 'Mật khẩu thiết bị và sự cố', '<p><b>Mật khẩu</b> thiết bị được in dưới mã QR. Số liệu gửi qua Internet được mã hoá bằng mật khẩu này. Mất nhãn: cắm cáp USB, đọc từ ESP32 rồi bấm “Mã QR” để tải nhãn mới.</p><p><b>Trang báo ngoại tuyến hoặc không có số liệu</b>: kiểm tra bộ đo còn điện, WiFi nhà xưởng còn Internet, sóng tại chỗ lắp đủ mạnh.</p><p><b>Đồng hồ: lỗi đọc</b>: kiểm tra hai dây A, B và địa chỉ, tốc độ của đồng hồ.</p>']
 ];
 function openGuide(open) {
   openModal('<h2 id="mTitle">Hướng dẫn sử dụng</h2><div class="guidebox">' + GUIDE.map(function (g) {
-    return '<details id="' + g[0] + '"' + (g[0] === (open || 'g-start') ? ' open' : '') + '><summary>' + g[1] + '</summary>' + g[2] + '</details>';
+    return '<details name="guide" id="' + g[0] + '"' + (g[0] === (open || 'g-start') ? ' open' : '') + '><summary>' + g[1] + '</summary>' + g[2] + '</details>';
   }).join('') + '</div><div class="row"><button class="btn primary" data-close type="button">Đóng</button></div>');
   $('mBox').classList.add('wide');
 }
@@ -2259,17 +2643,17 @@ function usbDialog() {
   const ok = usbSupported();
   openModal('<div class="mbox-in"><h2 id="mTitle">Đọc qua cáp USB</h2>' +
     (ok ? '<p>Không cần Internet. Chọn cách nối, trình duyệt sẽ hỏi cổng. Trên điện thoại Android, dùng cáp OTG.</p>' : '<p style="color:var(--bad)">Trình duyệt này không đọc được cổng USB. Hãy dùng Chrome hoặc Edge trên máy tính, hoặc Chrome trên điện thoại Android. Trang phải mở bằng https hoặc từ file đã tải về.</p>') +
-    '<div class="usbopt"><b>1. Từ ESP32 qua cáp USB</b><p>Cắm cáp USB của ESP32 (ESP32-CAM-MB hoặc bộ USB-TTL nối chân U0T/U0R). Cần firmware mới, bộ đo gửi số liệu ra cổng USB mỗi 2 giây, vẫn ghi thẻ SD như thường.</p>' +
-    '<button class="btn primary" id="uEsp" type="button"' + (ok ? '' : ' disabled') + '>Chọn cổng ESP32</button></div>' +
-    '<div class="usbopt"><b>2. Đọc thẳng đồng hồ DTSU666 (không cần ESP32)</b><p>Nối A/B của module USB-RS485 (hoặc USB-TTL cộng module TTL-RS485) vào đồng hồ. Trang tự hỏi đồng hồ, tính trung bình 15 phút và ghi phiên đo để tải CSV.</p>' +
+    '<details class="usbopt" name="usbo" open><summary id="usbEspSum">Đọc từ bộ đo (ESP32)</summary><p>Cắm cáp USB của bộ đo vào máy này. Bộ đo vẫn ghi thẻ nhớ như thường.</p>' +
+    '<button class="btn primary" id="uEsp" type="button"' + (ok ? '' : ' disabled') + '>Chọn cổng ESP32</button></details>' +
+    '<details class="usbopt" name="usbo"><summary id="usbMeterSum">Đọc thẳng đồng hồ DTSU666</summary><p>Dùng module USB-RS485 nối A/B vào đồng hồ. Phiên đo tự lưu trên máy này.</p>' +
     '<div class="fgrid"><label>Địa chỉ<input id="uAddr" type="number" min="1" max="247" value="' + c.addr + '"></label>' +
     '<label>Baud<select id="uBaud">' + [2400, 4800, 9600, 19200].map(function (b) { return '<option' + (b === c.baud ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
     '<label>Chu kỳ (giây)<input id="uInt" type="number" min="1" max="60" value="' + c.interval + '"></label>' +
     '<label>Ngưỡng (kW)<input id="uThr" type="number" min="0" step="0.1" value="' + (ownThr() || c.thr) + '"></label>' +
     '<label>Cửa sổ (phút)<input id="uDem" type="number" min="1" max="60" value="' + c.demand + '"></label>' +
     '<label>Tự dừng sau (giờ, 0 = không)<input id="uHours" type="number" min="0" max="240" step="0.5" value="' + c.hours + '"></label></div>' +
-    '<p>Cắm sạc và đừng gập máy. Dữ liệu được lưu tự động trong trình duyệt.</p>' +
-    '<button class="btn primary" id="uMeter" type="button"' + (ok ? '' : ' disabled') + '>Chọn cổng và đọc đồng hồ</button></div>' +
+    '<p>Cắm sạc và đừng gập máy.</p>' +
+    '<button class="btn primary" id="uMeter" type="button"' + (ok ? '' : ' disabled') + '>Chọn cổng và đọc đồng hồ</button></details>' +
     '<div class="row" style="margin-top:14px"><button class="btn" data-close type="button">Đóng</button></div></div>');
   $('mBox').classList.add('wide');
   $('uEsp').addEventListener('click', function () { startUsb('esp', usbCfg()); });

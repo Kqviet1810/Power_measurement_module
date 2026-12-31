@@ -7,3 +7,4 @@ logs/
 cai_dat.json
 loi.log
 .pytest_cache/
+firmware/esp32_power_logger/devkey.h

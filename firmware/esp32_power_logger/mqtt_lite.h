@@ -142,7 +142,7 @@ class Client {
       return;
     }
     // đọc tối đa một lượng byte mỗi vòng để không chiếm chu trình đo
-    for (int i = 0; i < 512; i++) {
+    for (int i = 0; i < 2048; i++) {
       int c = net_.read();
       if (c < 0) break;
       lastRx_ = nowMs;
@@ -289,9 +289,9 @@ class Client {
   uint8_t hdr_ = 0;
   size_t remLen_ = 0, got_ = 0;
   uint32_t mult_ = 1;
-  uint8_t rx_[512];
+  uint8_t rx_[4608];  // đủ một khối firmware 4 KB đã mã hoá
   char topicBuf_[96];
-  uint8_t tx_[1400];
+  uint8_t tx_[4608];
 };
 
 }  // namespace mqtt

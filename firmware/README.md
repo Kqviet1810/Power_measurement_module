@@ -22,7 +22,7 @@ firmware/test/check_ino.sh     # kiểm cú pháp .ino với thư viện giả
 ## Nạp vào ESP32-CAM
 
 1. Arduino IDE, cài core **esp32 của Espressif** (2.0.17 hoặc 3.x).
-2. Board: **ESP32 Dev Module**, PSRAM: **Disabled**. Không dùng profile "AI Thinker ESP32-CAM" vì PSRAM bật sẽ chiếm GPIO16.
+2. Board: **ESP32 Dev Module**, PSRAM: **Disabled**, Partition Scheme: **Minimal SPIFFS (1.9MB APP with OTA)**. Không dùng profile "AI Thinker ESP32-CAM" vì PSRAM bật sẽ chiếm GPIO16.
 3. Mở `esp32_power_logger/esp32_power_logger.ino`, nạp bằng đế ESP32-CAM-MB.
 4. Thẻ SD định dạng FAT32.
 
@@ -54,11 +54,10 @@ Khi bật nguồn: đèn trắng sáng ngắn, đèn đỏ nháy 3 lần.
 
 ## WiFi và trang web
 
-- Chưa cài WiFi nhà máy: thiết bị phát WiFi **BoDoCongSuat**, mật khẩu là mật khẩu thiết bị (xem mục dưới), mở `http://192.168.4.1/`.
-- Đã nhập WiFi nhà máy ở trang Cài đặt: thiết bị vào mạng đó và lấy giờ NTP; nếu mất mạng vẫn phát WiFi riêng.
-- Không có internet: bấm "Đặt giờ theo điện thoại/máy tính" trên trang chủ.
-- Trang chủ: số liệu trực tiếp, ô đánh dấu mốc giai đoạn (ví dụ "Giữ nhiệt 1200"), tải file, cài đặt.
-- Trang xem tĩnh `docs/index.html` (đưa lên GitHub Pages): kéo thả file CSV để xem biểu đồ, thống kê, báo cáo. Trang https không gọi trực tiếp được ESP32 (trình duyệt chặn); xem trực tiếp thì mở `http://<IP>/` của ESP32.
+- Chưa vào được WiFi nào: thiết bị phát WiFi **BoDoCongSuat** (mật khẩu là mật khẩu thiết bị), trang nối WiFi tự bật; nếu không thì mở `http://192.168.4.1/`. Trang trong bộ đo chỉ để nối/đổi WiFi.
+- Mọi thứ khác nằm ở web chính: số liệu, biểu đồ, file CSV, và tab **Cài đặt** (tình trạng bộ đo, ngưỡng và đồng hồ, đổi WiFi, khởi động lại, lấy file trên thẻ nhớ). Đổi WiFi mà không vào được mạng mới thì bộ đo tự quay về mạng cũ.
+- Đọc đồng hồ lỗi liên tục: firmware khởi tạo lại cổng RS485; đã từng đọc được mà lỗi quá 10 phút thì tự khởi động lại.
+- Nạp firmware và xem nhật ký từ xa: `tools/dev/README.md`.
 
 ## Định dạng CSV
 
@@ -71,11 +70,11 @@ Mất điện: mỗi dòng ghi theo kiểu mở-ghi-đóng nên chỉ có thể 
 
 Trang xem: https://kqviet1810.github.io/Power_measurement_module/ (tab "Trực tiếp").
 
-- Khi đã nối WiFi có Internet, ESP32 tự gửi số liệu lên máy chủ MQTT công cộng (mặc định HiveMQ, đổi được sang EMQX hoặc tắt ở trang Cài đặt). Mở trang là thấy ngay bảng điều khiển (chạy dữ liệu mẫu cho tới khi nối thiết bị). Để nối thiết bị thật: **quét mã QR** (trang chủ của bộ đo có sẵn mã QR, in ra dán lên tủ được qua nút "Mã QR" sau khi đã nối) hoặc nhập mã thiết bị. Không cần biết IP.
-- Mã thiết bị gồm 8 ký tự ngẫu nhiên, tạo một lần ở lần bật đầu tiên, hiện ở trang chủ của bộ đo và trên Serial Monitor. Trang chủ của bộ đo có sẵn nút "Xem từ xa" đã điền mã.
+- Khi đã nối WiFi có Internet, ESP32 tự gửi số liệu lên máy chủ MQTT công cộng (mặc định HiveMQ, đổi được sang EMQX ở tab Cài đặt). Mở trang là thấy ngay bảng điều khiển (chạy dữ liệu mẫu cho tới khi nối thiết bị). Để nối thiết bị thật: **quét mã QR** (in ra dán lên tủ được qua nút "Mã QR" sau khi đã nối) hoặc nhập mã thiết bị. Không cần biết IP.
+- Mã thiết bị gồm 8 ký tự ngẫu nhiên, tạo một lần ở lần bật đầu tiên, hiện ở trang nối WiFi của bộ đo và trên Serial Monitor. Trang nối WiFi có sẵn đường dẫn đã điền mã.
 - **Mật khẩu thiết bị** đặt ở `DEVICE_PASS` trong `.ino` (hiện là `12345678`, nên đổi nếu cần kín). Đọc qua cáp USB trên trang web rồi bấm "Mã QR" để tải nhãn in sẵn mã QR và mật khẩu.
-- Số liệu gửi lên máy chủ công cộng được **mã hoá** bằng mật khẩu thiết bị (`secure.h`). Người vận hành máy chủ chỉ thấy mã thiết bị và gói đã mã hoá. **Giới hạn:** máy chủ công cộng không cam kết hoạt động liên tục; lệnh gửi ngược về bộ đo (`cmd`) chưa được xác thực; dữ liệu đầy đủ luôn nằm trong thẻ SD.
-- Mạng chỉ phát WiFi riêng (không có Internet): vẫn xem được tại `http://192.168.4.1/`.
+- Số liệu gửi lên máy chủ công cộng được **mã hoá** bằng mật khẩu thiết bị (`secure.h`). Người vận hành máy chủ chỉ thấy mã thiết bị và gói đã mã hoá. **Giới hạn:** máy chủ công cộng không cam kết hoạt động liên tục; ai biết mã và mật khẩu thiết bị thì cũng đổi được cài đặt, WiFi và khởi động lại bộ đo (riêng nạp firmware cần khoá phát triển); dữ liệu đầy đủ luôn nằm trong thẻ SD.
+- Không có Internet thì xem qua cáp USB; dữ liệu trên thẻ lấy bằng cách rút thẻ.
 - Thử kiểm: `firmware/test/run_tests.sh` (có test MQTT) và `firmware/test/e2e_mqtt.sh` (chạy với mosquitto thật). Firmware chưa được biên dịch bằng lõi ESP32 thật trong môi trường này, chỉ kiểm cú pháp bằng bản giả thư viện.
 - Mất nhãn mật khẩu: cắm cáp USB, mở Serial Monitor (115200) hoặc đọc qua trang web.
 

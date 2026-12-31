@@ -117,6 +117,7 @@ struct ByteLink {
   virtual void write(const uint8_t* d, size_t n) = 0;
   virtual int readByte(uint32_t timeoutMs) = 0;  // -1 nếu hết giờ
   virtual void delayMs(uint32_t ms) = 0;
+  virtual void reset() {}  // khởi tạo lại cổng khi lỗi kéo dài
 };
 
 struct Snapshot {

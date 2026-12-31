@@ -24,3 +24,8 @@ g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-
 g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
     -I../esp32_power_logger test_secure.cpp -o build/test_secure
 ./build/test_secure
+
+# --- lệnh từ xa (web chính, DevLink)
+g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+    -I../esp32_power_logger test_remote.cpp -o build/test_remote
+./build/test_remote

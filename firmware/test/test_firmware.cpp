@@ -327,6 +327,29 @@ static bool validUtf8(const char* s) {
   return true;
 }
 
+// đổi tỉ số CT trên đồng hồ lúc đang đo: dòng phải quy đổi theo tỉ số mới trong vòng khoảng một phút
+static void testCtChange() {
+  FakeClock clk;
+  SimMeter meter(clk);
+  char tmpl[] = "/tmp/vtb-ct-XXXXXX";
+  DirStorage st(mkdtemp(tmpl));
+  LedRec leds;
+  logger::Settings set;
+  logger::PowerLogger app(meter, st, clk, leds, set);
+  app.begin("test");
+  auto run = [&](int seconds) {
+    for (int i = 0; i < seconds * 10; i++) {
+      app.tick();
+      clk.advance(100);
+    }
+  };
+  run(20);
+  CHECK(app.client().ctRatio() == 80, "CT ban đầu %.0f", (double)app.client().ctRatio());
+  meter.ct = 40;
+  run(70);
+  CHECK(app.client().ctRatio() == 40 && app.last().ct_ratio == 40, "CT sau khi đổi %.0f", (double)app.client().ctRatio());
+}
+
 static void testSmall() {
   section("Hàm nhỏ: nhãn, tên file, hàng đợi, đèn");
   char lab[24];
@@ -729,6 +752,7 @@ int main() {
   if (system("mkdir -p build/out") != 0) return 2;
   testGolden();
   testClient();
+  testCtChange();
   testSmall();
   testNormal();
   testNoTime();

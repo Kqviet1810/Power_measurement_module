@@ -44,7 +44,7 @@ struct Settings {
 class PowerLogger {
  public:
   PowerLogger(dtsu::ByteLink& link, Storage& st, Clock& clk, Leds& leds, const Settings& s)
-      : st_(st), clk_(clk), leds_(leds), set_(s), client_(link, makeOptions(s)) {
+      : link_(link), st_(st), clk_(clk), leds_(leds), set_(s), client_(link, makeOptions(s)) {
     clampSettings();
     stats_.configure((double)set_.intervalS, (double)set_.demandMin, (double)set_.thresholdKw);
   }
@@ -109,6 +109,11 @@ class PowerLogger {
   const dtsu::Snapshot& last() const { return last_; }
   const dtsu::StatsAccumulator& stats() const { return stats_; }
   const dtsu::Client& client() const { return client_; }
+  const Settings& settings() const { return set_; }
+  const char* lastErrorText() const { return dtsu::statusText(lastStatus_); }
+  // Đã từng đọc được mà nay lỗi liên tục quá 10 phút: nên khởi động lại cả bộ. Chưa đọc được lần nào thì không
+  // (đồng hồ tắt hẳn thì khởi động lại cũng vô ích, tránh khởi động lặp).
+  bool needsRestart() const { return haveLast_ && meterError_ && mono_ - lastOkMono_ > RESTART_AFTER_MS; }
 
   const char* statusText() {
     if (sdError_) return "Lỗi thẻ SD";
@@ -144,6 +149,10 @@ class PowerLogger {
   }
 
  private:
+  static const uint32_t REINIT_EVERY = 12;
+  static const uint32_t RATIO_EVERY_MS = 60000;
+  static const uint64_t RESTART_AFTER_MS = 600000;
+
   static dtsu::Options makeOptions(const Settings& s) {
     dtsu::Options o;
     o.addr = s.addr;
@@ -184,10 +193,23 @@ class PowerLogger {
       st = client_.readRatios();
       if (st == dtsu::ST_OK) {
         ratiosOk_ = true;
+        lastRatioMs_ = ms;
         char m[100];
         snprintf(m, sizeof m, "Đã đọc tỉ số CT=%.0f, đảo word=%d", (double)client_.ctRatio(),
                  client_.options().swapWords ? 1 : 0);
         logEvent(m);
+      }
+    }
+    else if ((uint32_t)(ms - lastRatioMs_) >= RATIO_EVERY_MS) {
+      // tỉ số CT có thể được cài lại trên đồng hồ trong lúc đang đo; đọc hỏng thì giữ số cũ
+      float old = client_.ctRatio();
+      if (client_.readRatios() == dtsu::ST_OK) {
+        lastRatioMs_ = ms;
+        if (client_.ctRatio() != old) {
+          char m[80];
+          snprintf(m, sizeof m, "Tỉ số CT đổi từ %.0f thành %.0f", (double)old, (double)client_.ctRatio());
+          logEvent(m);
+        }
       }
     }
     dtsu::Snapshot s;
@@ -218,6 +240,10 @@ class PowerLogger {
       readErrs_++;
       fails_++;
       lastStatus_ = st;
+      if (fails_ % REINIT_EVERY == 0) {  // cổng RS485 có thể bị treo: khởi tạo lại
+        link_.reset();
+        if (fails_ == REINIT_EVERY) logEvent("Khởi tạo lại cổng RS485 do lỗi liên tục");
+      }
       if (fails_ == 3) {
         meterError_ = true;
         ratiosOk_ = false;  // đọc lại tỉ số CT khi đồng hồ trở lại
@@ -311,6 +337,7 @@ class PowerLogger {
     leds_.red(o.red);
   }
 
+  dtsu::ByteLink& link_;
   Storage& st_;
   Clock& clk_;
   Leds& leds_;
@@ -324,7 +351,7 @@ class PowerLogger {
   uint64_t mono_ = 0, lastOkMono_ = 0;
   bool sdError_ = false, meterError_ = false, over_ = false, ratiosOk_ = false, haveLast_ = false;
   bool headerOk_ = false, leadNl_ = false, firstFileThisBoot_ = true;
-  uint32_t fails_ = 0, rows_ = 0, readErrs_ = 0;
+  uint32_t fails_ = 0, rows_ = 0, readErrs_ = 0, lastRatioMs_ = 0;
   dtsu::Status lastStatus_ = dtsu::ST_OK;
   dtsu::Snapshot last_;
   char label_[40] = "";

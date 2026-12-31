@@ -122,6 +122,8 @@ with sync_playwright() as pw:
         check("dữ liệu mẫu nạp được, kW đỉnh > 109", st > 109, st)
         ov = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("không tràn ngang", ov <= 0, ov)
+        if w < 620:
+            pg.click("#fsegChart"); pg.wait_for_timeout(400)
         # chart không rỗng: đếm pixel khác nền trong canvas P
         nz = pg.evaluate("""() => { const c=document.getElementById('cvP'); const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=4) if(d[i]>0) n++; return n; }""")
         check("canvas P có nét vẽ", nz > 2000, nz)
@@ -177,6 +179,11 @@ with sync_playwright() as pw:
         pg.click("#tabbtn-chart"); pg.wait_for_timeout(400)
         ink = pg.evaluate("""() => ['cvL','cvLI','cvLU'].map(id => { const c=document.getElementById(id); const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=4) if(d[i]) n++; return n; })""")
         check("tab Biểu đồ vẽ đủ công suất, dòng, áp", pg.is_visible("#tab-chart") and min(ink) > 1000, ink)
+        if w < 620:
+            still = "() => { const m=[...document.querySelectorAll('main')].find(x=>!x.hidden); return [document.documentElement.scrollHeight - innerHeight, m.scrollHeight - m.clientHeight]; }"
+            v = pg.evaluate(still); check("điện thoại: tab Biểu đồ không cuộn", max(v) <= 1, v)
+            pg.click("#tabbtn-live"); pg.wait_for_timeout(300)
+            v = pg.evaluate(still); check("điện thoại: tab Trực tiếp không cuộn", max(v) <= 1, v)
         pg.click("#tabbtn-live")
         open_conn(pg)
         check("có nút quét QR và ô nhập mã", pg.is_visible("#scanBtn") and pg.is_visible("#devId"))
@@ -256,7 +263,7 @@ with sync_playwright() as pw:
         pg.add_init_script(MOCK_SERIAL + "window.__mock=%r;" % mode)
         pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1200)
         open_conn(pg); pg.click("#usbBtn"); pg.wait_for_timeout(200)
-        check(f"[usb {mode}] hộp thoại cáp USB mở", pg.is_visible("#uEsp") and pg.is_visible("#uMeter"))
+        check(f"[usb {mode}] hộp thoại cáp USB mở", pg.is_visible("#uEsp") and pg.is_visible("#usbMeterSum"))
         if mode == "esp":
             pg.click("#uEsp"); pg.wait_for_timeout(1800)
             lg = pg.evaluate("window.__serialLog")
@@ -269,7 +276,7 @@ with sync_playwright() as pw:
             lg = pg.evaluate("window.__serialLog")
             check("[usb esp] Đổi thiết bị: đóng cổng và về dữ liệu mẫu", lg["closed"] == 1 and "mẫu" in pg.inner_text("#gMode").lower(), (lg["closed"], pg.inner_text("#gMode")))
         else:
-            pg.fill("#uInt", "1"); pg.fill("#uThr", "50")
+            pg.click("#usbMeterSum"); pg.fill("#uInt", "1"); pg.fill("#uThr", "50")
             pg.click("#uMeter"); pg.wait_for_timeout(3500)
             if mode == "silent":
                 check("[usb silent] đồng hồ không trả lời: báo lỗi dây A/B", "không có phản hồi" in pg.inner_text("#liveMsg").lower() or "Không có phản hồi" in pg.inner_text("#liveMsg"), pg.inner_text("#liveMsg"))
@@ -298,7 +305,7 @@ with sync_playwright() as pw:
     pg.on("dialog", lambda d: d.accept())
     pg.add_init_script(MOCK_SERIAL + "window.__mock='meter';")
     pg.goto(PAGE); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
-    open_conn(pg); pg.click("#usbBtn"); pg.fill("#uInt", "1"); pg.fill("#uThr", "50"); pg.fill("#uHours", "0.0015"); pg.click("#uMeter")
+    open_conn(pg); pg.click("#usbBtn"); pg.click("#usbMeterSum"); pg.fill("#uInt", "1"); pg.fill("#uThr", "50"); pg.fill("#uHours", "0.0015"); pg.click("#uMeter")
     pg.wait_for_timeout(2500)
     check("[phiên] đang ghi: có thanh trạng thái và nút Dừng đo", pg.is_visible("#recBar") and pg.inner_text("#discBtn") == "Dừng đo", pg.inner_text("#discBtn"))
     pg.screenshot(path=os.path.join(OUT, "recording.png"), full_page=True)
@@ -412,6 +419,52 @@ with sync_playwright() as pw:
     check("[qr] ảnh tải về quét ra đúng thiết bị", dl.value.suggested_filename == "qr_UITE-ST01.png" and qv.startswith("https://") and "#id=UITEST01" in qv, qv)
     check("[wifi] không có lỗi JS", not errs, errs[:3])
     ctx.close()
+    # tab Cài đặt: điều khiển bộ đo qua MQTT, bộ đo giả nói đúng giao thức (tools/dev/fake_device.mjs)
+    fake = subprocess.Popen(["node", os.path.join(REPO, "tools", "dev", "fake_device.mjs"), "ws://127.0.0.1:9001", "DEVTEST2", "ABCDE23456"])
+    atexit.register(fake.kill)
+    time.sleep(1.5)
+    for w, h in ((360, 640), (1280, 850)):
+        ctx = br.new_context(viewport={"width": w, "height": h}, has_touch=w < 620, is_mobile=w < 620, accept_downloads=True); pg = ctx.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        tag = f"[cài đặt {w}]"
+        pg.goto(PAGE + "#id=DEVTEST2&b=ws%3A%2F%2F127.0.0.1%3A9001"); pg.wait_for_timeout(2500)
+        pg.fill("#pwIn", "ABCDE23456"); pg.click("#pwOk"); pg.wait_for_timeout(800)
+        said = lambda t: pg.wait_for_function("t => document.getElementById('devMsg').textContent.includes(t)", arg=t, timeout=30000)
+        def fits(name):
+            if w >= 620: return
+            v = pg.evaluate("(() => { const m=document.getElementById('tab-dev'); return [document.documentElement.scrollHeight - innerHeight, m.scrollHeight - m.clientHeight]; })()")
+            check(f"{tag} mục {name} không cuộn cả trang", max(v) <= 1, v)
+            pg.screenshot(path=os.path.join(OUT, f"dev_{name}_{w}.png"))
+        pg.click("#liveFoot .ctbtn"); pg.fill("#ctIn", "160"); pg.click("#ctOk"); pg.wait_for_timeout(300)
+        check(f"{tag} đặt CT trên trang thì dòng được tính lại", pg.inner_text("#iA").startswith("80,2"), pg.inner_text("#iA"))
+        pg.click("#liveFoot .ctbtn"); pg.click("#ctClear"); pg.wait_for_timeout(300)
+        check(f"{tag} trả về theo bộ đo", pg.inner_text("#iA").startswith("40,1"), pg.inner_text("#iA"))
+        pg.click("#tabbtn-dev"); pg.wait_for_function("document.getElementById('infoList').textContent.includes('192.168.1.50')")
+        check(f"{tag} hiện thông tin bộ đo", "192.168.1.50" in pg.inner_text("#infoList")); fits("info")
+        pg.click("#dseg [data-d=cfg]"); pg.wait_for_function("document.querySelector('#d-cfg [name=intv]').value !== ''"); fits("cfg")
+        pg.fill("#d-cfg [name=thr]", "120"); pg.click("#cfgSave"); said("Đã lưu")
+        pg.click("#dseg [data-d=info]"); pg.click("#dseg [data-d=cfg]"); pg.wait_for_timeout(700)
+        check(f"{tag} ngưỡng đã lưu vào bộ đo", pg.input_value("#d-cfg [name=thr]") == "120", pg.input_value("#d-cfg [name=thr]"))
+        pg.click("#dseg [data-d=wifi]"); said("Đang dùng mạng"); pg.click("#scanNetBtn"); said("Chạm vào tên mạng")
+        pg.click("#netList button:nth-child(2)"); check(f"{tag} chọn mạng từ danh sách", pg.input_value("#wfSsid") == "Van-phong"); fits("wifi")
+        pg.fill("#wfPass", "ngan"); pg.click("#d-wifi [type=submit]")
+        check(f"{tag} mật khẩu WiFi ngắn bị chặn", "8 ký tự" in pg.inner_text("#devMsg") and not pg.is_visible("#modal"))
+        pg.fill("#wfPass", "matkhau123"); pg.click("#d-wifi [type=submit]"); check(f"{tag} đổi WiFi phải xác nhận", pg.is_visible("#cfYes"))
+        pg.click("#cfYes"); said("Đã gửi")
+        pg.click("#dseg [data-d=info]"); pg.click("#infoBtn"); pg.wait_for_function("document.getElementById('infoList').textContent.includes('Van-phong')")
+        pg.click("#dseg [data-d=sd]"); pg.wait_for_selector("#sdList button"); fits("sd")
+        with pg.expect_download() as dl: pg.locator("#sdList div", has_text="loi.log").get_by_role("button", name="Tải").click()
+        check(f"{tag} tải file từ thẻ nhớ đúng nội dung", "Khởi động" in open(dl.value.path(), encoding="utf-8").read())
+        pg.locator("#sdList div", has_text="data_").get_by_role("button", name="Mở").click()
+        pg.wait_for_selector("#tab-file #result:not([hidden])", timeout=30000)
+        check(f"{tag} mở file CSV của bộ đo ở tab File", pg.is_visible("#tab-file"))
+        pg.click("#tabbtn-dev"); pg.click("#dseg [data-d=info]"); pg.click("#rebootBtn"); pg.click("#cfYes"); said("khởi động lại")
+        pg.click("#infoBtn"); said("")
+        check(f"{tag} sau khởi động lại vẫn ra lệnh được", "Van-phong" in pg.inner_text("#infoList"))
+        check(f"{tag} không lỗi JS", not errs, errs[:3])
+        pg.evaluate("localStorage.clear()"); ctx.close()
+    fake.kill()
+    subprocess.run(["mosquitto_pub", "-h", "127.0.0.1", "-t", "vtb669/DEVTEST2/live", "-r", "-n"])
     # trình duyệt không có Web Serial
     ctx = br.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page()
     pg.add_init_script("Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined });")
@@ -422,6 +475,7 @@ with sync_playwright() as pw:
     # chạm 2 ngón (mô phỏng bằng CDP) và in
     ctx = br.new_context(viewport={"width": 390, "height": 800}, has_touch=True, is_mobile=True, color_scheme="dark")
     pg = ctx.new_page(); pg.goto(PAGE + "#mau"); pg.wait_for_timeout(500)
+    pg.click("#fsegChart"); pg.wait_for_timeout(400)
     b = pg.locator("#cvP").bounding_box()
     cdp = ctx.new_cdp_session(pg)
     def touch(typ, pts): cdp.send("Input.dispatchTouchEvent", {"type": typ, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)]})

@@ -11,6 +11,13 @@ class WiFiClass {
   bool mode(wifi_mode_t) { return true; }
   int begin(const char*, const char* = 0) { return 0; }
   bool reconnect() { return true; }
+  bool disconnect() { return true; }
+  int scanNetworks() { return 0; }
+  String SSID(int) { return String(); }
+  int RSSI(int) { return 0; }
+  int RSSI() { return 0; }
+  void scanDelete() {}
+  uint8_t softAPgetStationNum() { return 0; }
   bool softAP(const char*, const char* = 0) { return true; }
   wl_status_t status() { return WL_DISCONNECTED; }
   IPAddress localIP() { return IPAddress(); }
